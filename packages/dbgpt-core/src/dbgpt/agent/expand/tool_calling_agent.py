@@ -974,7 +974,11 @@ class ToolCallingReActAgent(ReActAgent):
                 }
             )
         while retry_count < 3:
-            from .evaluation_budget import before_model_call, record_model_usage
+            from .evaluation_budget import (
+                before_model_call,
+                final_call_due,
+                record_model_usage,
+            )
 
             try:
                 llm_model = await self._a_select_llm_model(last_model)
@@ -983,15 +987,32 @@ class ToolCallingReActAgent(ReActAgent):
                     raise ValueError(last_err) from error
                 raise
             try:
+                budget_state = getattr(self, "_report_repair_state", None)
+                final_call = budget_state is not None and final_call_due(budget_state)
+                call_tools = tools
+                call_messages = llm_messages
+                if final_call:
+                    call_tools = [
+                        tool for tool in tools if tool.get("function", {}).get("name") == "terminate"
+                    ]
+                    call_messages = llm_messages + [{
+                        "role": "human",
+                        "content": (
+                            "This is the remaining evaluation call. Give the final "
+                            "answer now using the SQL results and cited knowledge "
+                            "already collected. State any unresolved parts explicitly. "
+                            "Use terminate or answer directly. Skip further tool work "
+                            "and plan updates."
+                        ),
+                    }]
                 managed = await self._manage_model_context(
-                    [AgentMessage.from_llm_message(item) for item in llm_messages],
+                    [AgentMessage.from_llm_message(item) for item in call_messages],
                     llm_model,
-                    tools=tools,
+                    tools=call_tools,
                 )
                 llm_messages = [item.to_llm_message() for item in managed]
                 if not self.llm_client:
                     raise ValueError("LLM client is not initialized!")
-                budget_state = getattr(self, "_report_repair_state", None)
                 if budget_state is not None:
                     before_model_call(budget_state)
                     from .model_progress import model_call_started
@@ -1007,7 +1028,7 @@ class ToolCallingReActAgent(ReActAgent):
                     if stream_callback:
                         await stream_callback({**payload, "public_text_stream": True})
 
-                logger.info("Native request shape: %s", native_request_shape(llm_messages, tools))
+                logger.info("Native request shape: %s", native_request_shape(llm_messages, call_tools))
                 response = await self.llm_client.create_with_output(
                     context=llm_messages[-1].pop("context", None),
                     messages=llm_messages,
@@ -1020,7 +1041,7 @@ class ToolCallingReActAgent(ReActAgent):
                     sender=sender.role if sender else "?",
                     stream_out=self.stream_out,
                     stream_callback=native_stream if stream_callback else None,
-                    tools=tools,
+                    tools=call_tools,
                     tool_choice=self._native_tool_choice(),
                 )
                 if budget_state is not None:

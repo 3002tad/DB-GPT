@@ -21,7 +21,7 @@ from .query_artifact import (
     build_query_chunk,
     check_read_only,
 )
-from .sql_read_only import ReadOnlySqlError, read_only_sql
+from .sql_read_only import ReadOnlySqlError, postgres_derived_table_missing_alias, read_only_sql
 from .schema_recovery import query_schema_hint
 
 
@@ -194,6 +194,19 @@ def make_sql_query(
                 },
                 sql,
             )
+        if getattr(database_connector, "dialect", None) == "postgresql":
+            engine = getattr(database_connector, "_engine", None)
+            version = getattr(getattr(engine, "dialect", None), "server_version_info", None)
+            if (version is None or version[0] < 16) and postgres_derived_table_missing_alias(sql_stripped):
+                return with_recovery({
+                    "success": False,
+                    "error_code": "SQL_DERIVED_TABLE_ALIAS_REQUIRED",
+                    "chunks": [{"output_type": "text", "content": (
+                        "The query was not executed. PostgreSQL 15 requires an alias "
+                        "for a subquery used in FROM or JOIN."
+                    )}],
+                    "recovery_hint": "Use FROM (SELECT ...) AS result_rows. Keep existing evidence.",
+                }, sql_stripped)
         if repeated_failure(react_state, "sql_query", sql_stripped):
             return with_recovery({
                 "success": False,

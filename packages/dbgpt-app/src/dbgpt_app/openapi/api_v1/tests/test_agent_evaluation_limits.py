@@ -12,6 +12,7 @@ from dbgpt.agent.core.agent import AgentContext, AgentMessage
 from dbgpt.agent.expand.evaluation_budget import (
     before_model_call,
     configure_evaluation_budget,
+    final_call_due,
     record_model_usage,
 )
 from dbgpt.agent.expand.tool_calling_agent import ToolCallingReActAgent
@@ -23,6 +24,21 @@ from dbgpt_app.openapi.api_v1.tools.todowrite import make_todowrite
 
 
 class AgentEvaluationLimitsTest(unittest.TestCase):
+    def test_reserve_synthesis_for_last_call_or_low_remaining_tokens(self):
+        state = {}
+        configure_evaluation_budget(state, {"max_model_calls": 4, "max_provider_tokens": 130})
+        before_model_call(state)
+        record_model_usage(state, {"total_tokens": 45})
+        self.assertFalse(final_call_due(state))
+        before_model_call(state)
+        record_model_usage(state, {"total_tokens": 50})
+        self.assertTrue(final_call_due(state))
+        before_model_call(state)
+        self.assertTrue(final_call_due(state))
+        before_model_call(state)
+        with self.assertRaisesRegex(ValueError, "model call limit"):
+            before_model_call(state)
+
     def test_advisory_estimate_and_tool_local_recovery(self):
         state, plan = {}, []
         todo = make_todowrite(plan, lambda *_: None, state)

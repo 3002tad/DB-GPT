@@ -116,6 +116,27 @@ def test_progress_keeps_matched_kb_excerpt_once_with_current_turn_provenance(cap
     assert "turn_knowledge" not in evidence_page(sink)
 
 
+def test_wide_summary_retains_counts_and_time_bounds(captures):
+    _, _, sink, _, _ = captures
+    count_fields = [
+        "sessions_count", "product_view_sessions", "checkout_start_sessions",
+        "cart_linked_sessions", "order_records", "order_records_on",
+    ]
+    bounds = [f"{domain}_{edge}" for domain in ("sessions", "events", "cartlinks", "orders")
+              for edge in ("min", "max")]
+    counts = [101750, 57475, 3709, 5661, 2539, 2428]
+    timestamps = ["2025-11-01T00:00:02+00:00", "2026-11-04T23:56:42+00:00"] * 4
+    artifact_id = capture_sql_execution(
+        sql="SELECT COUNT(*) FROM example", database="fixture", duration_ms=1,
+        columns=count_fields + bounds, rows=[counts + timestamps], artifact_sink=sink,
+    )
+    entry, = evidence_page(sink, include_turn_aggregates=True)["turn_aggregates"]
+    assert entry["artifact_id"] == artifact_id
+    assert entry["columns"] == count_fields + bounds
+    assert entry["rows"] == [counts + timestamps]
+    assert entry["omitted_columns"] == 0
+
+
 def test_recorded_scope_quality_and_private_locators_are_not_guessed_or_leaked(captures):
     _, first, sink, sql, _ = captures
     item = next(a for a in first.snapshot() if a.artifact_id == sql).model_copy(deep=True)

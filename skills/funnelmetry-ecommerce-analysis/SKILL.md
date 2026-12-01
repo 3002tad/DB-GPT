@@ -1,7 +1,7 @@
 ---
 name: funnelmetry-ecommerce-analysis
 description: Hướng dẫn phân tích dữ liệu thương mại điện tử Funnelmetry bằng metadata có phiên bản, SQL và các công cụ phân tích sẵn có.
-version: 1.0.23
+version: 1.0.24
 ---
 
 # Phân tích dữ liệu Funnelmetry
@@ -41,6 +41,10 @@ Cùng một câu hỏi, dùng đoạn KB đã truy hồi kèm định danh ngu�
 khi còn thiếu một định nghĩa hoặc phạm vi cụ thể. Khi dữ liệu chỉ cho phép
 đề xuất các chỉ số đếm riêng, có thể nêu tên, grain và nguồn của chỉ số mà
 không cần tính thêm giá trị nếu người dùng chưa yêu cầu.
+Khi contract áp dụng cho dữ liệu quan sát đã nêu thiếu correlation, hãy nêu
+giới hạn đó ngay trong câu trả lời. Một phép nối khám phá trên dữ liệu synthetic
+không khắc phục binding thiếu của dữ liệu quan sát. Chỉ nghiên cứu phép nối đó
+khi người dùng yêu cầu xác minh chính dataset synthetic.
 Với câu hỏi đếm đơn giản, ưu tiên một tổng hợp lấy cả số đếm và biên thời gian,
 và dùng coverage đã có. Cập nhật tiến độ cùng bước phân tích hữu ích, rồi trả
 lời trực tiếp khi đủ bằng chứng.

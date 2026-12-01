@@ -104,7 +104,7 @@ def _turn_aggregates(artifacts, run_id):
             continue
         rows = result.get("rows") or []
         columns = artifact.columns
-        if len(rows) != artifact.row_count or not columns or len(columns) > 10:
+        if len(rows) != artifact.row_count or not columns:
             continue
         if any(len(key) > 64 or key.lower() in PRIVATE_FIELDS for key in columns):
             continue
@@ -114,23 +114,27 @@ def _turn_aggregates(artifacts, run_id):
                 row = [row[key] for key in columns]
             if not isinstance(row, list) or len(row) != len(columns):
                 break
-            if any(
-                cell is not None and type(cell) is not int
-                and (not isinstance(cell, str) or len(cell) > 64)
-                for cell in row
-            ):
-                break
             values.append(row)
-        if len(values) != len(rows) or not any(
-            type(cell) is int for row in values for cell in row
-        ):
+        if len(values) != len(rows):
+            continue
+        compact_columns = [
+            index for index in range(len(columns))
+            if all(
+                row[index] is None or type(row[index]) is int
+                or (isinstance(row[index], str) and len(row[index]) <= 64)
+                for row in values
+            )
+        ]
+        if not any(type(row[i]) is int for row in values for i in compact_columns):
             continue
         item = _entry(artifact)
         entry = {name: item[name] for name in (
             "artifact_id", "database", "columns", "sql", "sql_truncated",
             "recorded_scope", "captured_at",
         )}
-        entry["rows"] = values
+        entry["columns"] = [columns[i] for i in compact_columns]
+        entry["rows"] = [[row[i] for i in compact_columns] for row in values]
+        entry["omitted_columns"] = len(columns) - len(compact_columns)
         # Exactly repeated SQL keeps its position but exposes the latest capture.
         captures[(item["database"], sql)] = entry
     entries = []

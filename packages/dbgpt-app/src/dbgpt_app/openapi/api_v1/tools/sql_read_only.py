@@ -15,6 +15,22 @@ class ReadOnlySqlError(ValueError):
     """Raised when SQL is not one read-only SELECT/WITH statement."""
 
 
+def postgres_derived_table_missing_alias(sql: str) -> bool:
+    """Detect missing aliases on derived tables for the PostgreSQL 15 runtime."""
+    import sqlglot
+    from sqlglot import exp
+
+    try:
+        query = sqlglot.parse_one(_EXPLAIN_PREFIX.sub("", sql, count=1), read="postgres")
+    except sqlglot.errors.SqlglotError:
+        # PostgreSQL remains the parser of record for syntax outside this check.
+        return False
+    return any(
+        isinstance(table.parent, (exp.From, exp.Join)) and not table.alias
+        for table in query.find_all(exp.Subquery)
+    )
+
+
 def read_only_sql(sql: str) -> str:
     """Normalize ``sql`` and reject anything that could modify the database.
 

@@ -48,6 +48,22 @@ def before_model_call(state: Dict[str, Any]) -> None:
     budget["calls"] += 1
 
 
+def final_call_due(state: Dict[str, Any]) -> bool:
+    """Reserve the last call using the preceding provider call as a cost estimate."""
+    budget = state.get("_evaluation_budget")
+    if not budget or not budget["calls"] or budget["usage_unknown"]:
+        return False
+    call_limit = budget.get("max_model_calls")
+    token_limit = budget.get("max_provider_tokens")
+    last_tokens = budget.get("last_call_tokens")
+    return (
+        call_limit is not None and call_limit - budget["calls"] == 1
+    ) or (
+        token_limit is not None and last_tokens is not None
+        and 0 < token_limit - budget["provider_tokens"] <= last_tokens
+    )
+
+
 def record_model_usage(state: Dict[str, Any], usage: Any) -> None:
     budget = state.get("_evaluation_budget")
     if not budget or budget.get("max_provider_tokens") is None:
@@ -57,3 +73,4 @@ def record_model_usage(state: Dict[str, Any], usage: Any) -> None:
         budget["usage_unknown"] = True
     else:
         budget["provider_tokens"] += total
+        budget["last_call_tokens"] = total

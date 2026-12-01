@@ -18,6 +18,21 @@ from dbgpt_app.openapi.api_v1.tools.tool_catalog import make_tool_search
 
 
 @pytest.mark.asyncio
+async def test_postgres_missing_derived_alias_returns_hint_without_execution():
+    class Connector:
+        dialect = "postgresql"
+
+        def run(self, sql):
+            raise AssertionError("Invalid SQL must not reach the connector")
+
+    result = json.loads(await make_sql_query({}, Connector())(
+        sql="SELECT (SELECT COUNT(*) FROM (SELECT DISTINCT dataset_id, session_id FROM visits))"
+    ))
+    assert result["error_code"] == "SQL_DERIVED_TABLE_ALIAS_REQUIRED"
+    assert "AS result_rows" in result["recovery_hint"]
+
+
+@pytest.mark.asyncio
 async def test_postgres_composite_count_hint_does_not_rewrite_or_retry():
     class Connector:
         dialect = "postgresql"
