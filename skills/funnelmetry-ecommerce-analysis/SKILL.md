@@ -1,7 +1,7 @@
 ---
 name: funnelmetry-ecommerce-analysis
 description: Hướng dẫn phân tích dữ liệu thương mại điện tử Funnelmetry bằng metadata có phiên bản, SQL và các công cụ phân tích sẵn có.
-version: 1.0.24
+version: 1.0.25
 ---
 
 # Phân tích dữ liệu Funnelmetry
@@ -21,8 +21,10 @@ kỹ năng và workflow khác của DB-GPT vẫn có thể được sử dụng.
    chính thức, dùng đúng định nghĩa, binding và quality/evidence contract.
    Khi gọi `sql_query`, truyền đối tượng có khóa `sql` chứa câu truy vấn.
    Phân biệt số liệu khám phá với metric đã công bố. Chỉ chạy script có thật
-   trong skill tương ứng; khi tool báo thiếu cột hoặc script, đọc gợi ý và sửa
-   lời gọi thay vì lặp nguyên lệnh hoặc đoán tên khác.
+   trong skill tương ứng. Khi SQL báo thiếu cột, dùng gợi ý schema hoặc tra schema
+   và relationship đã khai báo để sửa truy vấn, giữ nguyên tín hiệu, grain và
+   phạm vi cần kiểm tra. Nếu chưa có khóa nối, ghi rõ bước chưa xác minh. Các
+   số đếm từ tín hiệu khác chỉ dùng với nhãn mô tả đúng nguồn.
 4. Giữ nguyên nhãn quality và provenance của kết quả. Trình bày nguồn, grain,
    khoảng thời gian, phiên bản metadata nếu biết và giới hạn ảnh hưởng đến kết
    luận. Không biến dữ liệu thiếu thành số 0, trạng thái reference hiện tại
@@ -166,13 +168,20 @@ bằng `(dataset_id, session_id)` khi có nhiều dataset. Khi kết quả đã 
 artifact hiện có để trả lời ngay. Không chia số đơn cho tổng phiên, tách thêm
 theo dataset hoặc chạy lại phép đếm chỉ để làm bảng nếu người dùng chưa yêu cầu.
 
-Với câu hỏi khả thi về conversion, kiểm tra binding và coverage trước khi thử
-nối. Search đo nhu cầu theo lượt gửi. Cart link là bằng chứng liên hệ phiên
-với giỏ. Trạng thái order `ON` thể hiện bản ghi tham chiếu đang hiện diện.
+Với câu hỏi khả thi về conversion, đọc bằng chứng binding và coverage khớp
+nguồn và cửa sổ trước khi thử nối. Khi còn thiếu coverage, kiểm tra view hoặc
+metadata nguồn phù hợp và ghi riêng các phạm vi chưa xác minh. Giữ rõ dữ liệu
+synthetic, số đo chồng lấn và coverage của nguồn quan sát.
+Search đo nhu cầu theo lượt gửi. Cart link liên hệ phiên với giỏ. Khi cần
+kiểm tra thao tác thêm hàng, lấy sự kiện hoặc mutation có ngữ nghĩa thêm hàng
+và mốc thời gian của chính nó. Trạng thái order `ON` thể hiện bản ghi tham
+chiếu đang hiện diện.
 Nếu contract hiện hành chưa liên kết được các tín hiệu với cùng cohort, thứ
 tự và kết quả đơn được định nghĩa, nêu các điều kiện còn thiếu rồi trả lời.
-Phép nối demo chỉ phục vụ khám phá synthetic khi phù hợp yêu cầu. Phải giữ
-`dataset_id` trong cả phép nhóm lẫn điều kiện nối. Dùng tên CTE có nghĩa như
-`matched_sessions` để tránh từ khóa SQL dành riêng.
+Phép nối demo chỉ phục vụ khám phá synthetic khi phù hợp yêu cầu. Giữ
+`dataset_id` trong cả phép nhóm lẫn điều kiện nối. Đối với chuỗi qua giỏ,
+giữ cùng khóa giỏ và thứ tự của từng mốc trước khi gộp theo phiên. Khi báo
+tỷ lệ mô tả, kiểm tra tử số nằm trong chính cohort của mẫu số. Dẫn bằng chứng
+cho từng điều kiện đã xác minh, gồm kết quả coverage nếu câu hỏi yêu cầu.
 Dùng lại kết quả khớp nguồn, grain, thời gian, bộ lọc và freshness. Khi cần
 refresh hoặc gặp mâu thuẫn, vẫn chủ động dùng SQL/tool; không áp trần số bước.
