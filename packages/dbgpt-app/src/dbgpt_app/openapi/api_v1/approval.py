@@ -941,6 +941,8 @@ def make_approval_gate(
     center: Optional[ApprovalCenter] = None,
     policy: Optional[ToolRiskPolicy] = None,
     intent_analyzer: Optional["IntentAnalyzer"] = None,
+    *,
+    read_only_sql_tool: bool = False,
 ):
     """Build the tool_action gate closure for one conversation round."""
     center = center or approval_center
@@ -952,6 +954,26 @@ def make_approval_gate(
             invalid = python_preflight_error(args)
             if invalid:
                 return json.dumps(invalid, ensure_ascii=False)
+        if name == "sql_query" and read_only_sql_tool:
+            # Approval cannot make a statement acceptable to this executor.
+            from .tools.sql_read_only import ReadOnlySqlError, read_only_sql
+
+            sql = args.get("sql")
+            try:
+                if not isinstance(sql, str):
+                    raise ReadOnlySqlError("Missing sql argument")
+                read_only_sql(sql)
+            except ReadOnlySqlError:
+                return json.dumps({
+                    "success": False,
+                    "error_code": "SQL_READ_ONLY_REQUIRED",
+                    "recovery_hint": (
+                        "Send one valid read-only SELECT, WITH ... SELECT, or EXPLAIN "
+                        "in the sql argument. Check CTE aliases for reserved words "
+                        "such as BOTH. Nothing ran. Reuse successful evidence and "
+                        "repair only the missing query."
+                    ),
+                }, ensure_ascii=False)
         mode = approval_mode()
         ov = center.conv_mode(conv_id)
         if ov == "open":

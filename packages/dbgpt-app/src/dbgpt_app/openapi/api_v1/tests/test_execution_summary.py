@@ -40,7 +40,7 @@ def test_duration_freezes_on_terminal_and_does_not_grow_during_reload():
     assert timer.snapshot() == {"duration_ms": 60100, "duration_complete": True}
 
 
-@pytest.mark.parametrize("status", [None, "failed", "interrupted", "running"])
+@pytest.mark.parametrize("status", [None, "failed", "interrupted", "running", "incomplete"])
 def test_history_and_terminal_event_preserve_exact_same_summary(status):
     timer = TurnDuration(clock=lambda: 10)
     timing = timer.snapshot(terminal=status != "running")
@@ -48,6 +48,7 @@ def test_history_and_terminal_event_preserve_exact_same_summary(status):
         final_content="Retained result", steps=[dict(step) for step in STEPS],
         task_plan=[], generated_images=[], sub_agents=[], input_files=[],
         execution_status=status, execution_timing=timing,
+        execution_reason="max_provider_tokens" if status == "incomplete" else None,
     )
     stored = json.loads(history)
     expected = {"version": 1, "recorded_steps": 3, "tool_steps": 3, **timing}
@@ -55,7 +56,10 @@ def test_history_and_terminal_event_preserve_exact_same_summary(status):
     storage = MagicMock()
     final, _ = api._react_terminal_events(storage, history, AgentFinalAnswer("Retained result"))
     storage.add_view_message.assert_called_once_with(history)
-    assert json.loads(final.removeprefix("data: "))["execution_summary"] == expected
+    event = json.loads(final.removeprefix("data: "))
+    assert event["execution_summary"] == expected
+    assert event.get("execution_status") == stored.get("execution_status") == status
+    assert event.get("execution_reason") == stored.get("execution_reason")
 
 
 def test_old_history_without_timing_does_not_invent_duration_or_provider_calls():

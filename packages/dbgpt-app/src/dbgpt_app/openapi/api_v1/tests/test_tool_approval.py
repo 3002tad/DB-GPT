@@ -164,6 +164,22 @@ def test_mode_off_disables(monkeypatch):
     assert tier == TIER_AUTO
 
 
+def test_read_only_chat_rejects_invalid_cte_before_approval():
+    events = []
+
+    async def callback(name, payload):
+        events.append(name)
+
+    gate = make_approval_gate("read-only-chat", callback, read_only_sql_tool=True)
+    invalid = "WITH first_rows AS (SELECT 1), both AS (SELECT * FROM first_rows) SELECT * FROM both"
+    valid = invalid.replace("both", "matched_rows")
+    for sql in (invalid, "WITH changed AS (DELETE FROM orders RETURNING *) SELECT * FROM changed"):
+        result = asyncio.run(gate("sql_query", {"sql": sql}))
+        assert "SQL_READ_ONLY_REQUIRED" in result
+    assert asyncio.run(gate("sql_query", {"sql": valid})) is None
+    assert events == []
+
+
 def test_mode_always_confirms_reads_but_keeps_deny(monkeypatch):
     monkeypatch.setenv("DBGPT_APPROVAL_MODE", "always")
     tier, rule = ToolRiskPolicy().classify("kb_ls", {"space": "x"})

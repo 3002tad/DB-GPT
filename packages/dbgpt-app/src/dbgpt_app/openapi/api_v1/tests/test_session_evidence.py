@@ -70,6 +70,28 @@ def test_exact_old_sql_and_python_values_survive_restart(captures):
     assert '3.5' not in inventory_prompt(sink)
 
 
+def test_progress_counts_only_include_compact_current_turn_sql(captures):
+    _, _, sink, old_sql, _ = captures
+    current = capture_sql_execution(
+        sql="SELECT event_type, COUNT(*) AS sessions FROM fixture GROUP BY event_type",
+        database="fixture", columns=["event_type", "sessions"],
+        rows=[["product_viewed", 57475], ["checkout_started", 3709]],
+        duration_ms=1, artifact_sink=sink,
+    )
+    for index in range(7):
+        capture_sql_execution(
+            sql=f"SELECT {index} AS diagnostic", database="fixture",
+            columns=["diagnostic"], rows=[[index]], duration_ms=1, artifact_sink=sink,
+        )
+    page = evidence_page(sink, limit=6, include_turn_aggregates=True)
+    assert current not in {item["artifact_id"] for item in page["artifacts"]}
+    item, = page["turn_aggregates"]
+    assert item["artifact_id"] == current and item["artifact_id"] != old_sql
+    assert item["columns"] == ["event_type", "sessions"]
+    assert item["rows"] == [["product_viewed", 57475], ["checkout_started", 3709]]
+    assert "turn_aggregates" not in evidence_page(sink, artifact_id=current)
+
+
 def test_recorded_scope_quality_and_private_locators_are_not_guessed_or_leaked(captures):
     _, first, sink, sql, _ = captures
     item = next(a for a in first.snapshot() if a.artifact_id == sql).model_copy(deep=True)

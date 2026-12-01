@@ -10,6 +10,9 @@ import json
 import re
 from typing import Any, Iterable, Optional
 
+import sqlglot
+from sqlglot import exp
+
 
 def _successful_sql(steps: Iterable[dict[str, Any]]) -> list[str]:
     queries = []
@@ -144,14 +147,58 @@ _PROPOSAL = re.compile(
 
 
 def _dataset_session_grain_supported(queries: list[str]) -> bool:
-    return any(
-        "dataset_id" in sql and "session_id" in sql and (
+    for sql in queries:
+        if (
             re.search(r"(?:select|group\s+by)\s+(?:distinct\s+)?dataset_id\s*,\s*session_id", sql)
             or re.search(r"count\s*\(\s*distinct\s*\(\s*dataset_id\s*,\s*session_id", sql)
-            or (re.search(r"\bwhere\b[\s\S]*\bdataset_id\s*=", sql)
-                and re.search(r"count\s*\(\s*distinct\s+session_id", sql))
-        ) for sql in queries
-    )
+        ):
+            return True
+        try:
+            tree = sqlglot.parse_one(sql, read="postgres")
+        except sqlglot.errors.SqlglotError:
+            continue
+        for select in tree.find_all(exp.Select):
+            source = select.args.get("from")
+            table = source.this if source else None
+            if (
+                not isinstance(table, exp.Table) or select.args.get("joins")
+                or not isinstance(table.this, exp.Identifier)
+            ):
+                continue
+            where = select.args.get("where")
+            dataset_filter = where.this.unnest() if where else None
+            filters = (
+                dataset_filter.flatten() if isinstance(dataset_filter, exp.And)
+                else [dataset_filter]
+            )
+            one_dataset = any(
+                isinstance(predicate, exp.EQ)
+                and isinstance(predicate.left, exp.Column)
+                and predicate.left.name == "dataset_id"
+                and predicate.left.table in {"", table.alias_or_name}
+                and isinstance(predicate.right, exp.Literal)
+                for predicate in filters
+            )
+            # The published demo session view has grain (dataset_id, session_id).
+            demo_session_rows = (
+                table.db == "funnelmetry_demo" and table.name == "sessions"
+                and not table.catalog
+            )
+            for column in select.expressions:
+                count = column.unalias()
+                if not isinstance(count, exp.Count):
+                    continue
+                if demo_session_rows and isinstance(count.this, exp.Star):
+                    return True
+                if one_dataset and isinstance(count.this, exp.Distinct):
+                    keys = count.this.expressions
+                    if (
+                        len(keys) == 1 and isinstance(keys[0], exp.Column)
+                        and keys[0].name == "session_id"
+                        and keys[0].table in {"", table.alias_or_name}
+                    ):
+                        return True
+    return False
 
 
 def _has_unverified_sql_examples(content: str, queries: list[str]) -> bool:

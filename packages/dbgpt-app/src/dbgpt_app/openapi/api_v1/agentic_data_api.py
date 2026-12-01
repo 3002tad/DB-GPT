@@ -1596,6 +1596,7 @@ def _build_react_history_payload(
     dashboard_refs: Optional[List[Dict[str, Any]]] = None,
     dashboard_generation_failure: Optional[Dict[str, Any]] = None,
     execution_status: Optional[str] = None,
+    execution_reason: Optional[str] = None,
     financial_report: Optional[Dict[str, Any]] = None,
     context_snapshots: Optional[Dict[str, Any]] = None,
     user_decisions: Optional[List[Dict[str, Any]]] = None,
@@ -1636,6 +1637,8 @@ def _build_react_history_payload(
         value["report_status"] = report_status
     if execution_status:
         value["execution_status"] = execution_status
+    if execution_reason:
+        value["execution_reason"] = execution_reason
     if financial_report:
         value["financial_report"] = financial_report
     if user_decisions:
@@ -1887,6 +1890,9 @@ def _react_terminal_events(
         final_payload["todo_meta"] = task_plan_meta(history["task_plan"])
     if isinstance(history.get("execution_summary"), dict):
         final_payload["execution_summary"] = history["execution_summary"]
+    for field in ("execution_status", "execution_reason"):
+        if isinstance(history.get(field), str):
+            final_payload[field] = history[field]
     return (
         _sse_event(final_payload),
         _sse_event({"type": "done"}),
@@ -4630,16 +4636,17 @@ or substitute a textual summary for a requested report.
     workflow_prompt += tool_availability_guidance(
         [resource.name for resource in tool_pack.sub_resources], discovery_catalog_names
     )
-    # Rebuilt before each native model call; metadata only, never result blobs.
+    # Rebuilt before each native model call without loading result blobs.
     from .tools.session_evidence import evidence_page
 
     def analysis_progress():
-        page = evidence_page(artifact_sink, limit=6)
+        page = evidence_page(artifact_sink, limit=6, include_turn_aggregates=True)
         return {
             "selected_database": database_name,
             "tasks": [{"content": str(t.get("content", ""))[:240],
                        "status": t.get("status")} for t in _todo_list[:16]],
             "evidence_total": page["total"],
+            "turn_aggregates": page.get("turn_aggregates", []),
             "recent_evidence": [{k: item.get(k) for k in (
                 "artifact_id", "type", "database", "captured_at", "columns", "row_count",
                 "sql", "sql_truncated", "recorded_scope", "freshness", "result",
@@ -4776,6 +4783,7 @@ or substitute a textual summary for a requested report.
     _base_gate = make_approval_gate(
         conv_id,
         stream_callback,
+        read_only_sql_tool=True,
         intent_analyzer=(
             make_intent_analyzer(llm_client, dialogue.model_name, lang=_ui_locale)
             if approval_intent_enabled()
@@ -5641,6 +5649,12 @@ or substitute a textual summary for a requested report.
                 or react_state.get("_report_html_error")
                 or str(e),
             )
+        budget_stop = (react_state.get("_evaluation_budget") or {}).get("stop_reason")
+        if budget_stop:
+            err_msg = (
+                unfinished_message(requested_locale, "incomplete")
+                + "\n\n" + execution_copy(requested_locale)["evaluation_budget_stopped"]
+            )
         fail_running_subagent_history(subagent_history)
         error_answer = AgentFinalAnswer(content=err_msg)
         error_answer = await _finalize_turn_report_persistence(
@@ -5667,6 +5681,8 @@ or substitute a textual summary for a requested report.
             report_status=error_answer.report_status,
             dashboard_refs=react_state.get("dashboard_refs", []),
             dashboard_generation_failure=incomplete,
+            execution_status="incomplete" if budget_stop else "failed",
+            execution_reason=budget_stop,
             context_snapshots=react_state.get("_context_snapshots"),
             user_decisions=react_state.get("_user_decisions"),
             resource_context=dialogue.ext_info or {},
@@ -5686,6 +5702,8 @@ or substitute a textual summary for a requested report.
     stopped = not reply.success or (
         reply.action_report and not reply.action_report.terminate
     )
+    execution_status = None
+    execution_reason = None
     if stopped:
         from .tools.report_repair import render_saved_report, save_execution_checkpoint
 
@@ -5715,6 +5733,10 @@ or substitute a textual summary for a requested report.
             ("TOOL_PROTOCOL_RETRY_EXHAUSTED:", "FINANCIAL_NO_PROGRESS:")
         ):
             execution_status = "failed"
+        budget_stop = (react_state.get("_evaluation_budget") or {}).get("stop_reason")
+        if budget_stop:
+            execution_status = "incomplete"
+            execution_reason = budget_stop
         status_label = {
             "timeout": "运行超时",
             "step_limit": "达到执行步数上限",
@@ -5757,6 +5779,8 @@ or substitute a textual summary for a requested report.
             execution_error, report_recovered,
             is_skill_mode and _skill_name == "skill-creator",
         )
+        if budget_stop:
+            final_content += "\n\n" + fallback_copy["evaluation_budget_stopped"]
         if not report_recovered:
             try:
                 await asyncio.to_thread(
@@ -5772,6 +5796,8 @@ or substitute a textual summary for a requested report.
             final_content = extract_terminate_output(raw_content)
         except ValueError:
             final_content = execution_copy(requested_locale)["invalid_final"]
+            execution_status = "incomplete"
+            execution_reason = "invalid_final"
     else:
         final_content = reply.content or ""
 
@@ -5855,6 +5881,10 @@ or substitute a textual summary for a requested report.
         artifact_sink=artifact_sink,
         react_state=react_state,
     )
+    if not execution_status and react_state.get("_evaluation_budget") is not None:
+        execution_status = (
+            "completed" if final_answer.content.strip() and not incomplete else "incomplete"
+        )
 
     # Persist AI reply with structured history payload
     history_payload = _build_react_history_payload(
@@ -5873,6 +5903,8 @@ or substitute a textual summary for a requested report.
         report_status=final_answer.report_status,
         dashboard_refs=react_state.get("dashboard_refs", []),
         dashboard_generation_failure=incomplete,
+        execution_status=execution_status,
+        execution_reason=execution_reason,
         context_snapshots=react_state.get("_context_snapshots"),
         user_decisions=react_state.get("_user_decisions"),
         resource_context=dialogue.ext_info or {},

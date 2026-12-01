@@ -4,6 +4,7 @@ import re
 
 _COPY = {
     "vi": {
+        "evaluation_budget_stopped": "Lượt đánh giá đã dừng do giới hạn số lượt gọi, số token hoặc thiếu số đo từ nhà cung cấp.",
         "unfinished": "Tác vụ chưa hoàn thành",
         "saved": "Kết quả đã thực hiện được giữ lại.",
         "completed": "Đã hoàn thành",
@@ -26,6 +27,7 @@ _COPY = {
         "statuses": {"timeout": "hết thời gian", "step_limit": "đạt giới hạn bước thực thi", "failed": "thực thi thất bại", "report_failed": "kết xuất báo cáo thất bại", "incomplete": "tác vụ chưa hoàn thành"},
     },
     "en": {
+        "evaluation_budget_stopped": "The evaluation stopped due to the call or token limit, or missing provider usage.",
         "unfinished": "Task incomplete", "saved": "Existing results have been preserved.",
         "completed": "Completed", "remaining": "Remaining", "partial": "Partially completed subtasks", "reason": "Reason",
         "recovered": "The HTML analysis report was generated from existing artifacts.",
@@ -43,6 +45,7 @@ _COPY = {
         "statuses": {"timeout": "timed out", "step_limit": "reached the step limit", "failed": "execution failed", "report_failed": "report rendering failed", "incomplete": "task incomplete"},
     },
     "zh": {
+        "evaluation_budget_stopped": "评估因调用或令牌达到上限，或缺少供应商用量数据而停止。",
         "unfinished": "任务未完成", "saved": "已有执行结果已保留。",
         "completed": "已完成", "remaining": "待完成", "partial": "部分完成的子任务", "reason": "原因",
         "recovered": "HTML 分析报告已复用现有产物生成。",

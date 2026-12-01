@@ -1,6 +1,7 @@
 """Bounded, owner/session-scoped discovery of previously captured evidence."""
 import json
 import logging
+import re
 import sqlite3
 from decimal import Decimal
 from typing import Annotated
@@ -84,7 +85,66 @@ def _entry(artifact, *, detail=False, scalar_fields=None):
     return item
 
 
-def evidence_page(sink, *, artifact_id=None, query="", offset=0, limit=8, prior_only=False):
+def _turn_aggregates(artifacts, run_id):
+    """Keep complete small count tables under a separate prompt budget."""
+    captures = {}
+    # Earlier count evidence survives later exploratory calls.
+    for artifact in reversed(artifacts):
+        sql = getattr(artifact, "sql", None)
+        if (
+            artifact.type != "sql" or artifact.execution.run_id != run_id
+            or not sql or not re.search(r"\bcount\s*\(", sql, re.I)
+            or not 1 <= (artifact.row_count or 0) <= 12
+        ):
+            continue
+        result = artifact.result.inline if artifact.result else None
+        if not isinstance(result, dict) or (artifact.metadata or {}).get(
+            "output_summary", {}
+        ).get("preview_truncated"):
+            continue
+        rows = result.get("rows") or []
+        columns = artifact.columns
+        if len(rows) != artifact.row_count or not columns or len(columns) > 10:
+            continue
+        if any(len(key) > 64 or key.lower() in PRIVATE_FIELDS for key in columns):
+            continue
+        values = []
+        for row in rows:
+            if isinstance(row, dict) and all(key in row for key in columns):
+                row = [row[key] for key in columns]
+            if not isinstance(row, list) or len(row) != len(columns):
+                break
+            if any(
+                cell is not None and type(cell) is not int
+                and (not isinstance(cell, str) or len(cell) > 64)
+                for cell in row
+            ):
+                break
+            values.append(row)
+        if len(values) != len(rows) or not any(
+            type(cell) is int for row in values for cell in row
+        ):
+            continue
+        item = _entry(artifact)
+        entry = {name: item[name] for name in (
+            "artifact_id", "database", "columns", "sql", "sql_truncated",
+            "recorded_scope", "captured_at",
+        )}
+        entry["rows"] = values
+        # Exactly repeated SQL keeps its position but exposes the latest capture.
+        captures[(item["database"], sql)] = entry
+    entries = []
+    remaining = 3200
+    for entry in captures.values():
+        size = len(json.dumps(entry, ensure_ascii=False, separators=(",", ":"))) + 1
+        if size <= remaining:
+            entries.append(entry)
+            remaining -= size
+    return entries
+
+
+def evidence_page(sink, *, artifact_id=None, query="", offset=0, limit=8,
+                  prior_only=False, include_turn_aggregates=False):
     if offset < 0 or not 1 <= limit <= 40:
         raise ValueError("Use nonnegative offset and limit 1..40; paginate for more evidence")
     artifacts = list(reversed(_artifacts(sink, prior_only)))
@@ -105,10 +165,18 @@ def evidence_page(sink, *, artifact_id=None, query="", offset=0, limit=8, prior_
             ensure_ascii=False).casefold() or any(needle in str(m.get("label", "")).casefold()
                 for m in scalar_index.get(a.artifact_id, []))]
     page = artifacts[offset:offset + limit]
-    return {"scope": "current_owner_and_conversation", "total": len(artifacts),
-            "offset": offset, "next_offset": offset + len(page) if offset + len(page) < len(artifacts) else None,
-            "artifacts": [_entry(a, detail=bool(artifact_id), scalar_fields=scalar_index.get(a.artifact_id))
-                          for a in page]}
+    entries = []
+    for artifact in page:
+        entry = _entry(artifact, detail=bool(artifact_id),
+                       scalar_fields=scalar_index.get(artifact.artifact_id))
+        entries.append(entry)
+    result = {"scope": "current_owner_and_conversation", "total": len(artifacts),
+              "offset": offset,
+              "next_offset": offset + len(page) if offset + len(page) < len(artifacts) else None,
+              "artifacts": entries}
+    if include_turn_aggregates:
+        result["turn_aggregates"] = _turn_aggregates(artifacts, sink.context.run_id) if sink else []
+    return result
 
 
 def inventory_prompt(sink, *, current_database=None, max_chars=6500):

@@ -20,3 +20,13 @@ def test_provider_failure_or_oversize_is_fail_open():
     assert pin_analysis_progress("original", {"_analysis_progress_provider": failing}) == "original"
     assert pin_analysis_progress("original", {"_analysis_progress_provider": lambda: {"x": "a" * 8000}}) == "original"
     assert pin_analysis_progress("original", {}) == "original"
+
+
+def test_oversized_evidence_keeps_aggregates_without_mutating_source():
+    data = {
+        "recent_evidence": [{"sql": "x" * 8000}],
+        "turn_aggregates": [{"columns": ["sessions"], "rows": [[100]]}],
+    }
+    result = pin_analysis_progress("original", {"_analysis_progress_provider": lambda: data})
+    assert '"rows":[[100]]' in result
+    assert len(data["recent_evidence"]) == 1

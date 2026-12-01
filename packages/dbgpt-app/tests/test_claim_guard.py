@@ -205,6 +205,31 @@ class TraceRegressionTests(unittest.TestCase):
         )
         self.assertEqual((guarded, issues), (answer, []))
 
+    def test_demo_monthly_count_respects_known_grain_inside_cte(self):
+        answer = "Grain: (dataset_id, session_id)."
+        sql = (
+            "WITH monthly AS (SELECT s.utm_source, COUNT(*) AS n "
+            "FROM funnelmetry_demo.sessions s WHERE s.dataset_id = 'seed' "
+            "GROUP BY s.utm_source) SELECT * FROM monthly"
+        )
+        self.assertEqual(guard_final_claims(answer, [sql_step(sql)]), (answer, []))
+        fanout = sql.replace(
+            "WHERE", "JOIN funnelmetry_demo.cart_links c ON c.session_id=s.session_id WHERE"
+        )
+        self.assertIn(
+            "review_required:unsupported_grain",
+            guard_final_claims(answer, [sql_step(fanout)])[1],
+        )
+
+    def test_distinct_qualified_session_id_requires_single_dataset(self):
+        answer = "Grain: (dataset_id, session_id)."
+        sql = ("SELECT COUNT(DISTINCT s.session_id) FROM funnelmetry_demo.sessions s "
+               "WHERE s.dataset_id = 'seed' AND s.started_at >= '2025-11-01'")
+        self.assertEqual(guard_final_claims(answer, [sql_step(sql)]), (answer, []))
+        self.assertIn("unsupported_grain", guard_final_claims(
+            answer, [sql_step(sql.replace(" AND ", " OR "))]
+        )[1])
+
     def test_unverified_sql_proposal_is_retained_with_review_note(self):
         answer = (
             "Observed ON orders.\n```sql\nSELECT SUM(amount_minor) "

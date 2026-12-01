@@ -31,16 +31,20 @@ def before_model_call(state: Dict[str, Any]) -> None:
     budget = state.get("_evaluation_budget")
     if not budget:
         return
+    reason = None
     if (
         budget.get("max_model_calls") is not None
         and budget["calls"] >= budget["max_model_calls"]
     ):
-        raise ValueError("AGENT_EVALUATION_BUDGET: model call limit reached")
-    if budget.get("max_provider_tokens") is not None:
+        reason = ("max_model_calls", "model call limit reached")
+    elif budget.get("max_provider_tokens") is not None:
         if budget["usage_unknown"]:
-            raise ValueError("AGENT_EVALUATION_BUDGET: provider usage unavailable")
-        if budget["provider_tokens"] >= budget["max_provider_tokens"]:
-            raise ValueError("AGENT_EVALUATION_BUDGET: provider token limit reached")
+            reason = ("provider_usage_unavailable", "provider usage unavailable")
+        elif budget["provider_tokens"] >= budget["max_provider_tokens"]:
+            reason = ("max_provider_tokens", "provider token limit reached")
+    if reason:
+        budget["stop_reason"], message = reason
+        raise ValueError(f"AGENT_EVALUATION_BUDGET: {message}")
     budget["calls"] += 1
 
 

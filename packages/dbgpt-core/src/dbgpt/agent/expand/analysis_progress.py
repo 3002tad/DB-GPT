@@ -13,9 +13,21 @@ def pin_analysis_progress(prompt, state):
         return base
     try:
         data = provider()
-        encoded = json.dumps(data, ensure_ascii=False, default=str)
+        encoded = json.dumps(data, ensure_ascii=False, default=str, separators=(",", ":"))
         if len(encoded) > 7000:
-            return base  # Do not inject broken JSON or discard original evidence.
+            if not isinstance(data, dict) or not isinstance(data.get("recent_evidence"), list):
+                return base
+            data = dict(data, recent_evidence=list(data["recent_evidence"]))
+            while data["recent_evidence"] and len(encoded) > 7000:
+                data["recent_evidence"].pop()
+                encoded = json.dumps(data, ensure_ascii=False, default=str, separators=(",", ":"))
+            if isinstance(data.get("tasks"), list):
+                data["tasks"] = list(data["tasks"])
+                while data["tasks"] and len(encoded) > 7000:
+                    data["tasks"].pop()
+                    encoded = json.dumps(data, ensure_ascii=False, default=str, separators=(",", ":"))
+            if len(encoded) > 7000:
+                return base
     except Exception:
         return base
     return base + "\n" + START + "\n" + (
@@ -29,6 +41,12 @@ def pin_analysis_progress(prompt, state):
         "rediscover files. Read omitted captures only when they fill a real gap. "
         "Query missing evidence or resolve contradictions; do not add cohort/join "
         "audits for independent counts unless needed for the requested conclusion. "
+        "turn_aggregates are complete small SQL results with original labels and IDs. "
+        "Check scope and reuse them, or read the saved result if a filter is truncated. "
+        "For several independent counts, combine compatible checks and select "
+        "separate scalar subqueries or conditional aggregates at their own grains. "
+        "Do not repeat those counts for a different presentation, add unrequested "
+        "ratios, or use another tool turn merely to mark the final response complete. "
         "When the requested objectives have evidence, synthesize now and update "
         "the plan honestly. Extra analyses and files for a possible future question "
         "are optional, not prerequisites. All authorized tools remain available.\n"

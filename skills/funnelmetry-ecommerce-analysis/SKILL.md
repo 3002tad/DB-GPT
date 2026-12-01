@@ -1,7 +1,7 @@
 ---
 name: funnelmetry-ecommerce-analysis
 description: Hướng dẫn phân tích dữ liệu thương mại điện tử Funnelmetry bằng metadata có phiên bản, SQL và các công cụ phân tích sẵn có.
-version: 1.0.19
+version: 1.0.21
 ---
 
 # Phân tích dữ liệu Funnelmetry
@@ -33,6 +33,13 @@ khi có cùng cohort, khóa nối, quy tắc thời gian/thứ tự, loại fano
 metric phù hợp. Khi chưa đủ điều kiện, trình bày các số đếm riêng và dữ kiện
 còn thiếu. Không suy ra thanh toán, giao hàng hay doanh thu từ trạng thái đơn
 hàng nếu không có evidence vòng đời tương ứng.
+
+Khi contract khớp nguồn và phạm vi câu hỏi đã xác định thiếu binding hoặc
+correlation, nêu phần chưa thể tính ngay. Chỉ chạy SQL thêm nếu có thể làm
+sáng tỏ điều kiện còn thiếu hoặc trả lời một phần khác mà người dùng yêu cầu.
+Với câu hỏi đếm đơn giản, ưu tiên một tổng hợp lấy cả số đếm và biên thời gian,
+và dùng coverage đã có. Cập nhật tiến độ cùng bước phân tích hữu ích, rồi trả
+lời trực tiếp khi đủ bằng chứng.
 
 Dùng lại schema, coverage và kết quả SQL đã đủ bằng chứng trong cùng lượt phân
 tích; chỉ đọc lại khi đầu vào, nguồn, freshness thay đổi hoặc kết quả trước
@@ -142,5 +149,19 @@ Khi đủ bằng chứng cho yêu cầu chính, tổng hợp trả lời và c�
 không coi kiểm tra bổ sung hay tệp cho câu hỏi tương lai là điều kiện hoàn tất.
 Với các số đếm độc lập, không tự thêm phân tích giao nhau/cohort hoặc chuỗi
 chuyển đổi. Chỉ kiểm tra khóa nối khi kết luận thực sự dùng quan hệ đó.
+Dùng truy vấn tổng hợp gọn trên cùng phạm vi, với truy vấn con riêng cho từng
+grain và `FILTER` khi các số đếm dùng cùng nguồn. Xác minh grain của số phiên
+bằng `(dataset_id, session_id)` khi có nhiều dataset. Khi kết quả đã đủ, dùng
+artifact hiện có để trả lời ngay. Không chia số đơn cho tổng phiên, tách thêm
+theo dataset hoặc chạy lại phép đếm chỉ để làm bảng nếu người dùng chưa yêu cầu.
+
+Với câu hỏi khả thi về conversion, kiểm tra binding và coverage trước khi thử
+nối. Search đo nhu cầu theo lượt gửi. Cart link là bằng chứng liên hệ phiên
+với giỏ. Trạng thái order `ON` thể hiện bản ghi tham chiếu đang hiện diện.
+Nếu contract hiện hành chưa liên kết được các tín hiệu với cùng cohort, thứ
+tự và kết quả đơn được định nghĩa, nêu các điều kiện còn thiếu rồi trả lời.
+Phép nối demo chỉ phục vụ khám phá synthetic khi phù hợp yêu cầu. Phải giữ
+`dataset_id` trong cả phép nhóm lẫn điều kiện nối. Dùng tên CTE có nghĩa như
+`matched_sessions` để tránh từ khóa SQL dành riêng.
 Dùng lại kết quả khớp nguồn, grain, thời gian, bộ lọc và freshness. Khi cần
 refresh hoặc gặp mâu thuẫn, vẫn chủ động dùng SQL/tool; không áp trần số bước.
