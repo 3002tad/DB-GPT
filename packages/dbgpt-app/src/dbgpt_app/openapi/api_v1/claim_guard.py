@@ -102,6 +102,14 @@ _DATASET_SESSION_GRAIN = re.compile(
     r"\(?\s*dataset_id\s*,\s*session_id\s*\)?", re.IGNORECASE,
 )
 _SQL_RELATION = re.compile(r"\b(?:from|join)\s+([\w.]+)", re.IGNORECASE)
+_SESSION_SOURCE_AGREEMENT = re.compile(
+    r"\b(?:khớp(?:\s+chính\s+xác|\s+từng\s+phiên)|nhất quán|trùng khớp|"
+    r"(?:match|agree)(?:es|s)?\s+exactly|same\s+sessions)\b", re.IGNORECASE
+)
+_COUNT_ONLY_AGREEMENT = re.compile(
+    r"\b(?:về số lượng|chỉ khớp (?:về )?số lượng|(?:same|equal)\s+counts?)\b",
+    re.IGNORECASE,
+)
 
 _CONCEPTUAL_REQUEST = re.compile(
     r"\b(?:giải thích|định nghĩa|khái niệm|là gì|explain|define|definition|what is)\b",
@@ -148,16 +156,30 @@ _PROPOSAL = re.compile(
 
 def _dataset_session_grain_supported(queries: list[str]) -> bool:
     for sql in queries:
-        if (
-            re.search(r"(?:select|group\s+by)\s+(?:distinct\s+)?dataset_id\s*,\s*session_id", sql)
-            or re.search(r"count\s*\(\s*distinct\s*\(\s*dataset_id\s*,\s*session_id", sql)
-        ):
+        if re.search(r"(?:select|group\s+by)\s+(?:distinct\s+)?dataset_id\s*,\s*session_id", sql):
             return True
         try:
             tree = sqlglot.parse_one(sql, read="postgres")
         except sqlglot.errors.SqlglotError:
             continue
         for select in tree.find_all(exp.Select):
+            for column in select.expressions:
+                count = column.unalias()
+                if not isinstance(count, exp.Count) or not isinstance(count.this, exp.Distinct):
+                    continue
+                keys = count.this.expressions
+                if len(keys) == 1 and isinstance(keys[0], exp.Tuple):
+                    dataset_key, session_key = (
+                        keys[0].expressions if len(keys[0].expressions) == 2 else (None, None)
+                    )
+                    if (
+                        isinstance(dataset_key, exp.Column)
+                        and isinstance(session_key, exp.Column)
+                        and dataset_key.name == "dataset_id"
+                        and session_key.name == "session_id"
+                        and dataset_key.table == session_key.table
+                    ):
+                        return True
             source = select.args.get("from")
             table = source.this if source else None
             if (
@@ -368,6 +390,25 @@ def _check_sentence(
     assertion = re.sub(r"\*\*|__|`", "", assertion).lstrip("# ")
     if not assertion:
         output.append(line)
+        return
+    agreement = _SESSION_SOURCE_AGREEMENT.search(assertion)
+    if (
+        agreement and "cart_links" in assertion.lower()
+        and re.search(r"browser_events|context\.cart_linked", assertion, re.IGNORECASE)
+        and not _COUNT_ONLY_AGREEMENT.search(assertion)
+        and not _is_limitation(assertion, agreement)
+    ):
+        # A keyed reconciliation query is compatible evidence only. The SQL
+        # text alone cannot certify that the unmatched result was zero.
+        if _has_query_scope(
+            queries, r"\bcart_links\b", r"\bbrowser_events\b",
+            r"\bdataset_id\b", r"\bsession_id\b",
+            r"\b(?:except|full\s+(?:outer\s+)?join|not\s+exists)\b",
+        ):
+            issues.append("review_required:session_source_agreement")
+            output.append(line)
+        else:
+            issues.append("session_source_agreement")
         return
     scope = _claim_scope(assertion, request_text)
     if scope == "conceptual":

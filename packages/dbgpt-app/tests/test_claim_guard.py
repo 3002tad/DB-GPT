@@ -189,6 +189,18 @@ class ClaimGuardTest(unittest.TestCase):
 
 
 class TraceRegressionTests(unittest.TestCase):
+    def test_equal_source_counts_do_not_prove_matching_session_keys(self):
+        counts = [
+            sql_step(f"SELECT count(DISTINCT session_id) FROM funnelmetry_demo.{name}")
+            for name in ("cart_links", "browser_events")
+        ]
+        count_statement = "Hai nguồn cart_links và browser_events cùng ghi nhận 2 phiên."
+        exact_statement = "Các phiên của cart_links khớp chính xác từng khóa với browser_events."
+        guarded, issues = guard_final_claims(count_statement + "\n" + exact_statement, counts)
+        self.assertIn(count_statement, guarded)
+        self.assertNotIn(exact_statement, guarded)
+        self.assertEqual(issues, ["session_source_agreement"])
+
     def test_dataset_session_grain_requires_both_keys_in_query(self):
         answer = "Grain: (dataset_id, session_id).\nCount: 2,241 sessions."
         guarded, issues = guard_final_claims(
@@ -204,6 +216,20 @@ class TraceRegressionTests(unittest.TestCase):
             answer, [sql_step("SELECT COUNT(DISTINCT (dataset_id, session_id)) FROM funnelmetry_demo.cart_links")]
         )
         self.assertEqual((guarded, issues), (answer, []))
+
+    def test_qualified_composite_distinct_uses_keys_from_one_source(self):
+        answer = "Grain: (dataset_id, session_id)."
+        sql = (
+            "SELECT COUNT(DISTINCT (s.dataset_id, s.session_id)) AS session_count "
+            "FROM funnelmetry_demo.sessions s JOIN funnelmetry_demo.cart_links c "
+            "ON s.dataset_id=c.dataset_id AND s.session_id=c.session_id"
+        )
+        self.assertEqual(guard_final_claims(answer, [sql_step(sql)]), (answer, []))
+        mixed = sql.replace("(s.dataset_id, s.session_id)", "(s.dataset_id, c.session_id)")
+        self.assertIn(
+            "review_required:unsupported_grain",
+            guard_final_claims(answer, [sql_step(mixed)])[1],
+        )
 
     def test_demo_monthly_count_respects_known_grain_inside_cte(self):
         answer = "Grain: (dataset_id, session_id)."

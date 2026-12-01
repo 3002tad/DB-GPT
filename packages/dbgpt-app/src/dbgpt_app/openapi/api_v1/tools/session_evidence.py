@@ -143,8 +143,58 @@ def _turn_aggregates(artifacts, run_id):
     return entries
 
 
+def _turn_knowledge(artifacts, run_id):
+    """Reuse retrieved text and provenance from this turn's authorized KB reads."""
+    by_chunk = {}
+    for artifact in reversed(artifacts):
+        if (
+            artifact.type != "reference" or artifact.reference_type != "knowledge"
+            or artifact.execution.run_id != run_id or not artifact.excerpt
+        ):
+            continue
+        locator = artifact.locator or {}
+        key = tuple(str(locator.get(k) or "") for k in (
+            "knowledge_id", "document_id", "chunk_id"
+        ))
+        if not all(key):
+            continue
+        excerpt = artifact.excerpt.strip()
+        start_line = locator.get("chunk_start_line")
+        if isinstance(start_line, int) and isinstance(locator.get("matched_lines"), list):
+            matched = set(locator["matched_lines"])
+            excerpt = "\n".join(
+                line.strip() for number, line in enumerate(
+                    artifact.excerpt.splitlines(), start_line
+                ) if number in matched
+            ) or excerpt
+        if not excerpt:
+            continue
+        # A targeted read can fill in a clipped grep line from the same chunk.
+        entry = by_chunk.get(key)
+        if entry is None or (
+            len(entry["excerpt"]) < min(len(excerpt), 400)
+            and entry["excerpt"] in excerpt[:400]
+        ):
+            by_chunk[key] = {
+                "artifact_id": artifact.artifact_id,
+                "source": _safe_metadata(artifact.source_name or locator.get("path")),
+                "chunk_id": key[2],
+                "excerpt": excerpt[:400],
+                "excerpt_truncated": len(excerpt) > 400,
+            }
+    entries = []
+    remaining = 1900
+    for entry in by_chunk.values():
+        size = len(json.dumps(entry, ensure_ascii=False, separators=(",", ":"))) + 1
+        if size <= remaining:
+            entries.append(entry)
+            remaining -= size
+    return entries
+
+
 def evidence_page(sink, *, artifact_id=None, query="", offset=0, limit=8,
-                  prior_only=False, include_turn_aggregates=False):
+                  prior_only=False, include_turn_aggregates=False,
+                  include_turn_knowledge=False):
     if offset < 0 or not 1 <= limit <= 40:
         raise ValueError("Use nonnegative offset and limit 1..40; paginate for more evidence")
     artifacts = list(reversed(_artifacts(sink, prior_only)))
@@ -176,6 +226,8 @@ def evidence_page(sink, *, artifact_id=None, query="", offset=0, limit=8,
               "artifacts": entries}
     if include_turn_aggregates:
         result["turn_aggregates"] = _turn_aggregates(artifacts, sink.context.run_id) if sink else []
+    if include_turn_knowledge:
+        result["turn_knowledge"] = _turn_knowledge(artifacts, sink.context.run_id) if sink else []
     return result
 
 

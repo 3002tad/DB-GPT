@@ -1,7 +1,7 @@
 ---
 name: funnelmetry-ecommerce-analysis
 description: Hướng dẫn phân tích dữ liệu thương mại điện tử Funnelmetry bằng metadata có phiên bản, SQL và các công cụ phân tích sẵn có.
-version: 1.0.21
+version: 1.0.23
 ---
 
 # Phân tích dữ liệu Funnelmetry
@@ -37,6 +37,10 @@ hàng nếu không có evidence vòng đời tương ứng.
 Khi contract khớp nguồn và phạm vi câu hỏi đã xác định thiếu binding hoặc
 correlation, nêu phần chưa thể tính ngay. Chỉ chạy SQL thêm nếu có thể làm
 sáng tỏ điều kiện còn thiếu hoặc trả lời một phần khác mà người dùng yêu cầu.
+Cùng một câu hỏi, dùng đoạn KB đã truy hồi kèm định danh nguồn. Chỉ tìm thêm
+khi còn thiếu một định nghĩa hoặc phạm vi cụ thể. Khi dữ liệu chỉ cho phép
+đề xuất các chỉ số đếm riêng, có thể nêu tên, grain và nguồn của chỉ số mà
+không cần tính thêm giá trị nếu người dùng chưa yêu cầu.
 Với câu hỏi đếm đơn giản, ưu tiên một tổng hợp lấy cả số đếm và biên thời gian,
 và dùng coverage đã có. Cập nhật tiến độ cùng bước phân tích hữu ích, rồi trả
 lời trực tiếp khi đủ bằng chứng.
@@ -75,6 +79,9 @@ mẫu số vẫn theo phạm vi đã chọn, không tự đổi sang tổng các
 Đối chiếu tổng nhóm với tổng cùng grain, bộ lọc và khoảng thời gian bằng SQL
 hoặc tool khi cần kết luận coverage; không cộng các subtotal/total chồng lấn.
 COUNT(cột) bỏ NULL, còn COUNT(*) đếm dòng: chọn đúng theo grain và mẫu số.
+Hai nguồn có cùng số lượng chỉ chứng minh các tổng bằng nhau. Muốn xác nhận
+hai tập phiên khớp từng khóa, đối chiếu phần chênh lệch theo cả hai chiều với
+(dataset_id, session_id), cùng bộ lọc và cửa sổ thời gian, rồi dẫn kết quả.
 Dấu hiệu result_coverage của sql_query chỉ mô tả các dòng được trả về, không
 chứng nhận coverage của bảng nguồn hoặc lịch sử. Nếu preview bị cắt, dùng
 artifact đầy đủ hoặc truy vấn tổng hợp gọn để đối chiếu trước khi kết luận.

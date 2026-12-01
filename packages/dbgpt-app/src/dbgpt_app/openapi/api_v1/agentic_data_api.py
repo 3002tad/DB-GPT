@@ -90,7 +90,7 @@ from .public_progress import (
     public_assistant_text,
     react_public_intention,
 )
-from .react_final import AgentFinalAnswer, FinalAnswerAssembler
+from .react_final import AgentFinalAnswer, FinalAnswerAssembler, strip_todo_progress
 from .execution_fallback import execution_copy, unfinished_message, report_failure_answer
 from .react_history import ReactHistoryCheckpoint, save_history_view
 from .execution_summary import TurnDuration, summarize_execution
@@ -1839,13 +1839,25 @@ def _capture_subagent_step_artifact(
         logger.warning("Unable to capture sub-agent SQL artifact", exc_info=True)
 
 
-def _react_final_chunk_event(content: str, state: Dict[str, Any]) -> Optional[str]:
-    """Keep financial drafts off the wire until final-answer validation completes."""
+def _react_final_chunk_event(
+    content: str, state: Dict[str, Any], *, draft: Optional[str] = None
+) -> Optional[str]:
+    """Hold financial drafts and leading JSON for final-answer validation."""
     from .tools.financial_tools import defer_financial_answer
 
     if defer_financial_answer(state):
         return None
-    return _sse_event({"type": "final.chunk", "content": content})
+    full_text = draft if draft is not None else content
+    marker = re.search(
+        r"(?im)^[ \t]*(?:\{|(?:```+|~~~+)[ \t]*(?:json\b|$)|(?:`{1,2}|~{1,2})$)",
+        full_text,
+    )
+    if marker:
+        # Keep valid prose before a candidate block. The authoritative final
+        # event handles the block and everything after it.
+        start = len(full_text) - len(content)
+        content = content[:max(0, marker.start() - start)]
+    return _sse_event({"type": "final.chunk", "content": content}) if content else None
 
 
 def _sse_event_type(event: Any) -> Optional[str]:
@@ -4640,13 +4652,16 @@ or substitute a textual summary for a requested report.
     from .tools.session_evidence import evidence_page
 
     def analysis_progress():
-        page = evidence_page(artifact_sink, limit=6, include_turn_aggregates=True)
+        page = evidence_page(
+            artifact_sink, limit=6, include_turn_aggregates=True, include_turn_knowledge=True
+        )
         return {
             "selected_database": database_name,
             "tasks": [{"content": str(t.get("content", ""))[:240],
                        "status": t.get("status")} for t in _todo_list[:16]],
             "evidence_total": page["total"],
             "turn_aggregates": page.get("turn_aggregates", []),
+            "turn_knowledge": page.get("turn_knowledge", []),
             "recent_evidence": [{k: item.get(k) for k in (
                 "artifact_id", "type", "database", "captured_at", "columns", "row_count",
                 "sql", "sql_truncated", "recorded_scope", "freshness", "result",
@@ -5210,7 +5225,7 @@ or substitute a textual summary for a requested report.
                         new_text = decoded
                     if new_text:
                         streamed_final_text[round_num] = decoded
-                        chunk_event = _react_final_chunk_event(new_text, react_state)
+                        chunk_event = _react_final_chunk_event(new_text, react_state, draft=decoded)
                         if chunk_event:
                             yield chunk_event
 
@@ -5236,7 +5251,7 @@ or substitute a textual summary for a requested report.
                         if new_text:
                             text_terminate_emitted[round_num] = decoded
                             chunk_event = _react_final_chunk_event(
-                                new_text, react_state
+                                new_text, react_state, draft=decoded
                             )
                             if chunk_event:
                                 yield chunk_event
@@ -5800,6 +5815,15 @@ or substitute a textual summary for a requested report.
             execution_reason = "invalid_final"
     else:
         final_content = reply.content or ""
+
+    cleaned_content = strip_todo_progress(
+        final_content, preserve_fenced_json=bool(re.search(r"\bjson\b", user_input, re.I))
+    )
+    if not cleaned_content and final_content:
+        execution_status = "incomplete"
+        execution_reason = "invalid_final"
+        cleaned_content = execution_copy(requested_locale)["invalid_final"]
+    final_content = cleaned_content
 
     presentation = react_state.get("_report_presentation")
     if (

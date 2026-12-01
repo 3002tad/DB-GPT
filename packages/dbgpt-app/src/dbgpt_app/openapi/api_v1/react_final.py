@@ -127,6 +127,69 @@ def strip_legacy_references(content: Any) -> str:
     return _LEGACY_REFERENCES_PATTERN.sub("", text).rstrip()
 
 
+_FENCED_BLOCK = re.compile(
+    r"^[ \t]*(?P<fence>`{3,}|~{3,})(?P<language>[^\r\n]*)\r?\n"
+    r"(?P<body>.*?)(?P<close>^[ \t]*(?P=fence)[ \t]*(?:\r?\n|\Z)|\Z)",
+    re.MULTILINE | re.DOTALL,
+)
+_TODO_OBJECT_START = re.compile(r"(?m)^[ \t]*(\{)")
+
+
+def _todo_progress_end(text: str, start: int) -> int:
+    try:
+        value, end = json.JSONDecoder().raw_decode(text, start)
+    except ValueError:
+        return start
+    if (
+        isinstance(value, dict)
+        and value.keys() == {"chunks", "__todos__"}
+        and isinstance(value["__todos__"], list)
+        and isinstance(value["chunks"], list)
+        and len(value["chunks"]) == 1
+        and isinstance(value["chunks"][0], dict)
+        and value["chunks"][0].get("output_type") == "text"
+        and re.fullmatch(
+            r"Todo list updated: \d+/\d+ completed",
+            str(value["chunks"][0].get("content", "")),
+        )
+    ):
+        return end
+    return start
+
+
+def _strip_plain_todo_progress(text: str) -> str:
+    parts, cursor = [], 0
+    for match in _TODO_OBJECT_START.finditer(text):
+        start = match.start(1)
+        if start < cursor:
+            continue
+        end = _todo_progress_end(text, start)
+        if end > start:
+            parts.append(text[cursor:match.start()])
+            cursor = end
+    if not parts:
+        return text
+    return "".join(parts) + text[cursor:]
+
+
+def strip_todo_progress(content: str, *, preserve_fenced_json: bool = True) -> str:
+    """Strip standalone control envelopes, preserving other JSON and code."""
+    parts, cursor = [], 0
+    for match in _FENCED_BLOCK.finditer(content):
+        parts.append(_strip_plain_todo_progress(content[cursor:match.start()]))
+        body = match["body"].strip()
+        if (
+            preserve_fenced_json or not match["close"]
+            or match["language"].strip().lower() not in {"", "json"}
+            or not body.startswith("{") or _todo_progress_end(body, 0) != len(body)
+        ):
+            parts.append(match[0])
+        cursor = match.end()
+    parts.append(_strip_plain_todo_progress(content[cursor:]))
+    result = "".join(parts)
+    return result.strip() if result != content else result
+
+
 def extract_terminate_content(raw_content: str, parser: Any) -> str:
     """Extract the answer from registered or legacy terminate arguments.
 
@@ -262,7 +325,7 @@ class FinalAnswerAssembler:
             for index, draft in enumerate(self._drafts, start=1)
         )
         return AgentFinalAnswer(
-            content=strip_legacy_references(content),
+            content=strip_todo_progress(strip_legacy_references(content)),
             citations=citations,
         )
 

@@ -409,6 +409,21 @@ def test_unvalidated_financial_terminate_text_is_never_sent_as_a_final_chunk(sta
     assert _decode_sse_event(events[0])["content"] == "已核对的最终回答"
 
 
+def test_leading_json_is_held_until_final_answer_validation():
+    state = {"financial_user_query": "Count demo sessions"}
+    assert agentic_data_api._react_final_chunk_event("{", state, draft="{") is None
+    assert agentic_data_api._react_final_chunk_event(
+        "\n\nThe answer", state, draft='{"chunks": [], "__todos__": []}\n\nThe answer'
+    ) is None
+    event = agentic_data_api._react_final_chunk_event(
+        'Summary.\n{"chunks":', state, draft='Summary.\n{"chunks":'
+    )
+    assert _decode_sse_event(event)["content"] == "Summary.\n"
+    assert agentic_data_api._react_final_chunk_event(
+        ' []}', state, draft='Summary.\n{"chunks": []}'
+    ) is None
+
+
 @pytest.mark.parametrize(
     "state",
     [

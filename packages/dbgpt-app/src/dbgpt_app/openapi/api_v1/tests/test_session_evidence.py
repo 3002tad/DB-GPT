@@ -92,6 +92,30 @@ def test_progress_counts_only_include_compact_current_turn_sql(captures):
     assert "turn_aggregates" not in evidence_page(sink, artifact_id=current)
 
 
+def test_progress_keeps_matched_kb_excerpt_once_with_current_turn_provenance(captures):
+    _, first, sink, _, _ = captures
+    locator = {"knowledge_id": "kb", "document_id": 7, "chunk_id": "correlation"}
+    rule = "Observed search-to-cart has insufficient correlation."
+    with report_capture.bind_artifact_sink(first):
+        report_capture.capture_reference_artifact(
+            reference_type="knowledge", source_id="old", source_name="old KB",
+            action="knowledge.cat", duration_ms=1, excerpt="Prior rule.",
+            locator={**locator, "chunk_id": "old"},
+        )
+    with report_capture.bind_artifact_sink(sink):
+        for _ in range(2):
+            report_capture.capture_reference_artifact(
+                reference_type="knowledge", source_id="correlation",
+                source_name="Semantic guide", action="knowledge.grep", duration_ms=1,
+                excerpt="Other context " * 32 + "\n" + rule,
+                locator={**locator, "chunk_start_line": 20, "matched_lines": [21]},
+            )
+    entry, = evidence_page(sink, include_turn_knowledge=True)["turn_knowledge"]
+    assert entry["source"] == "Semantic guide"
+    assert entry["chunk_id"] == "correlation" and entry["excerpt"] == rule
+    assert "turn_knowledge" not in evidence_page(sink)
+
+
 def test_recorded_scope_quality_and_private_locators_are_not_guessed_or_leaked(captures):
     _, first, sink, sql, _ = captures
     item = next(a for a in first.snapshot() if a.artifact_id == sql).model_copy(deep=True)

@@ -8,7 +8,28 @@ from dbgpt_app.openapi.api_v1.react_final import (
     MAX_TOTAL_CITATION_CHARS,
     FinalAnswerAssembler,
     strip_legacy_references,
+    strip_todo_progress,
 )
+
+
+def test_echoed_todo_progress_is_removed_without_stripping_user_json() -> None:
+    envelope = json.dumps({
+        "chunks": [{"output_type": "text", "content": "Todo list updated: 3/3 completed"}],
+        "__todos__": [{"content": "Verify evidence", "status": "completed"}],
+    })
+    assembler = FinalAnswerAssembler()
+    assert assembler.finalize(envelope + "\n\n# Analysis").content == "# Analysis"
+    assert assembler.finalize(envelope).content == ""
+    legitimate = '{"__todos__": [], "chunks": [{"output_type": "text", "content": "Report"}]}'
+    assert assembler.finalize(legitimate).content == legitimate
+    fenced = f"```json\n{envelope}\n```"
+    assert assembler.finalize(fenced).content == fenced
+    assert strip_todo_progress(f"Summary.\n\n{envelope}\n\nDetails.").split() == [
+        "Summary.", "Details."
+    ]
+    assert strip_todo_progress(fenced, preserve_fenced_json=False) == ""
+    python_code = f"```python\n{envelope}\n```"
+    assert strip_todo_progress(python_code, preserve_fenced_json=False) == python_code
 
 
 def test_code_and_navigation_tool_outputs_are_not_citations() -> None:

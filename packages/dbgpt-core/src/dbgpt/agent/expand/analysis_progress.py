@@ -43,6 +43,10 @@ def pin_analysis_progress(prompt, state):
         "audits for independent counts unless needed for the requested conclusion. "
         "turn_aggregates are complete small SQL results with original labels and IDs. "
         "Check scope and reuse them, or read the saved result if a filter is truncated. "
+        "turn_knowledge contains excerpts already retrieved this turn. Reuse them "
+        "with their source and chunk ID when they resolve an objective. Search or "
+        "read only missing rules, scope or context. If those excerpts establish a "
+        "limitation for the requested source, explain it before attempting alternate joins. "
         "For several independent counts, combine compatible checks and select "
         "separate scalar subqueries or conditional aggregates at their own grains. "
         "Do not repeat those counts for a different presentation, add unrequested "
@@ -50,4 +54,5 @@ def pin_analysis_progress(prompt, state):
         "When the requested objectives have evidence, synthesize now and update "
         "the plan honestly. Extra analyses and files for a possible future question "
         "are optional, not prerequisites. All authorized tools remain available.\n"
-    ) + encoded + "\n" + END
+    # Literal tag strings in retrieved text must not delimit the next refresh.
+    ) + encoded.replace("<", r"\u003c") + "\n" + END
