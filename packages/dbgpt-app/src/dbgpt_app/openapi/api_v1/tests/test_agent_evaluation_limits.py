@@ -86,8 +86,11 @@ class AgentEvaluationLimitsTest(unittest.TestCase):
         agent = SimpleNamespace(
             _report_repair_state={}, _build_native_tools=lambda: [],
             _a_select_llm_model=lambda _: asyncio.sleep(0, result="model"),
+            _manage_model_context=lambda messages, *_args, **_kwargs:
+                asyncio.sleep(0, result=messages),
+            _request_max_new_tokens=lambda: 300, _native_tool_choice=lambda: "auto",
             llm_client=SimpleNamespace(create_with_output=call),
-            not_null_agent_context=SimpleNamespace(max_new_tokens=300, temperature=0, verbose=False, conv_id="test"),
+            not_null_agent_context=SimpleNamespace(gpts_app_code="react_agent", temperature=0, verbose=False, conv_id="test"),
             memory=SimpleNamespace(gpts_memory=None), stream_out=False,
         )
         asyncio.run(ToolCallingReActAgent._thinking_native(
@@ -184,8 +187,11 @@ class AgentEvaluationLimitsTest(unittest.TestCase):
         agent = SimpleNamespace(
             _report_repair_state=state, _build_native_tools=lambda: [],
             _a_select_llm_model=lambda _: asyncio.sleep(0, result="model"),
+            _manage_model_context=lambda messages, *_args, **_kwargs:
+                asyncio.sleep(0, result=messages),
+            _request_max_new_tokens=lambda: 300, _native_tool_choice=lambda: "auto",
             llm_client=SimpleNamespace(create_with_output=call),
-            not_null_agent_context=SimpleNamespace(max_new_tokens=300, temperature=0, verbose=False, conv_id="test"),
+            not_null_agent_context=SimpleNamespace(gpts_app_code="react_agent", temperature=0, verbose=False, conv_id="test"),
             memory=SimpleNamespace(gpts_memory=None), stream_out=False,
         )
         messages = [AgentMessage(role="human", content="test")]
@@ -193,6 +199,7 @@ class AgentEvaluationLimitsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "token limit"):
             asyncio.run(ToolCallingReActAgent._thinking_native(agent, messages))
         self.assertEqual(len(count), 1)
+        self.assertEqual(state["_evaluation_budget"]["stop_reason"], "max_provider_tokens")
 
 
 class AgentDisconnectTest(unittest.IsolatedAsyncioTestCase):
@@ -210,7 +217,7 @@ class AgentDisconnectTest(unittest.IsolatedAsyncioTestCase):
             finally:
                 stopped.set()
 
-        async def stream_impl(dialogue, tool_mode="full", agent_task_holder=None, attachment_ctx=None):
+        async def stream_impl(dialogue, tool_mode="full", agent_task_holder=None, attachment_ctx=None, history_checkpoint=None):
             task = asyncio.create_task(agent_work())
             tasks.append(task)
             agent_task_holder.append(task)
