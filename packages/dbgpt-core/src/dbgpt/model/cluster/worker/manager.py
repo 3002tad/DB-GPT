@@ -292,10 +292,7 @@ class LocalWorkerManager(WorkerManager):
         else:
             deploy_params = cfg.parse_config(LLMDeployModelParameters)
 
-        logger.debug(
-            f"start model, model name {model_name}, worker type {worker_type},  params:"
-            f" {params}"
-        )
+        logger.debug("Starting model %s with worker type %s", model_name, worker_type)
         worker_params: ModelWorkerParameters = ModelWorkerParameters.from_dict(
             {
                 "worker_type": worker_type.value,

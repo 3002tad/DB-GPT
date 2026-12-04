@@ -92,6 +92,7 @@ class ModelProviderConfigAdapter(
             api_key=item.api_key,
             api_base=item.api_base,
             enabled_models=json.dumps(item.enabled_models, ensure_ascii=False),
+            catalog_models=json.dumps(item.catalog_models, ensure_ascii=False),
         )
 
     def from_storage_format(
@@ -104,6 +105,9 @@ class ModelProviderConfigAdapter(
             api_base=entity.api_base,
             enabled_models=json.loads(entity.enabled_models)
             if entity.enabled_models
+            else [],
+            catalog_models=json.loads(entity.catalog_models)
+            if entity.catalog_models
             else [],
         )
 

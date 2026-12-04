@@ -290,6 +290,7 @@ class ModelProviderConfigItem(StorageItem):
         default_factory=list,
         metadata={"help": "The enabled model names under this provider"},
     )
+    catalog_models: List[str] = field(default_factory=list)
 
     _identifier: ModelProviderConfigIdentifier = field(init=False)
 
@@ -312,6 +313,10 @@ class ModelProviderConfigItem(StorageItem):
         """Whether this is a user-defined (OpenAI-compatible) provider."""
         return self.provider.startswith("custom/")
 
+    @property
+    def listed_models(self) -> List[str]:
+        return list(dict.fromkeys(self.catalog_models + self.enabled_models))
+
     def merge(self, other: "ModelProviderConfigItem") -> None:
         if not isinstance(other, ModelProviderConfigItem):
             raise ValueError(f"Cannot merge with {type(other)}")
@@ -319,6 +324,7 @@ class ModelProviderConfigItem(StorageItem):
         self.api_key = other.api_key
         self.api_base = other.api_base
         self.enabled_models = other.enabled_models
+        self.catalog_models = other.catalog_models
 
     def to_dict(self) -> Dict:
         return {
@@ -327,6 +333,7 @@ class ModelProviderConfigItem(StorageItem):
             "api_key": self.api_key,
             "api_base": self.api_base,
             "enabled_models": self.enabled_models,
+            "catalog_models": self.catalog_models,
         }
 
     def from_object(self, other: "ModelProviderConfigItem") -> None:
@@ -334,6 +341,7 @@ class ModelProviderConfigItem(StorageItem):
         self.api_key = other.api_key
         self.api_base = other.api_base
         self.enabled_models = other.enabled_models
+        self.catalog_models = other.catalog_models
 
 
 class ModelProviderConfigStorage:
@@ -355,6 +363,15 @@ class ModelProviderConfigStorage:
 
     def save_or_update(self, item: ModelProviderConfigItem) -> None:
         """Save or update a provider configuration."""
+        if item.is_custom:
+            existing = self.get(item.provider)
+            # A toggle or credential update changes the active set, while the
+            # catalog retains models already registered for this provider.
+            item.catalog_models = list(
+                dict.fromkeys(
+                    (existing.listed_models if existing else []) + item.listed_models
+                )
+            )
         self._storage.save_or_update(item)
 
     def delete(self, provider: str) -> None:

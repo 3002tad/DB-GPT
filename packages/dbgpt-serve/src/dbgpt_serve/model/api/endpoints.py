@@ -251,6 +251,8 @@ async def _start_provider_model(
     worker_manager: WorkerManager,
     item: ModelProviderConfigItem,
     model: str,
+    *,
+    refresh_existing: bool = True,
 ) -> None:
     """Reuse a running worker, or refresh it when its credentials changed."""
     from dbgpt.core.interface.parameter import LLMDeployModelParameters
@@ -287,6 +289,8 @@ async def _start_provider_model(
             for instance in instances
         ):
             return
+        if not refresh_existing:
+            raise
         # Reconnecting with another key must not keep using the old key.
         await worker_manager.model_shutdown(
             WorkerStartupRequest(
@@ -389,9 +393,9 @@ async def model_providers(
                         "function_calling": None,
                         "link": None,
                         "description": None,
-                        "enabled": True,
+                        "enabled": m in item.enabled_models,
                     }
-                    for m in item.enabled_models
+                    for m in item.listed_models
                 ],
             }
 
@@ -610,10 +614,19 @@ async def _finish_connect(
     from dbgpt.model.utils.provider_test import test_provider_connection
 
     existing = storage.get(provider)
-    ok, reason = await test_provider_connection(provider, api_key, api_base)
+    is_custom = provider.startswith("custom/")
+    if is_custom and (not existing or not api_base):
+        return False, "custom providers require a saved configuration and API base", []
+    ok, reason = await test_provider_connection(
+        "proxy/openai" if is_custom else provider, api_key, api_base
+    )
     if not ok:
         return False, reason, []
-    model_names = _default_enable_model_names(provider)
+    model_names = (
+        list(existing.enabled_models)
+        if is_custom
+        else _default_enable_model_names(provider)
+    )
     if provider == "proxy/xm4":
         from dbgpt.model.proxy.llms.xm4 import list_xm4_models
 
@@ -632,6 +645,8 @@ async def _finish_connect(
         api_base=api_base,
     )
     enabled = await _start_provider_models(worker_manager, item, model_names)
+    if is_custom and model_names and not enabled:
+        return False, "none of the configured models could be started", []
     if provider == "proxy/xm4" and existing:
         for model in set(existing.enabled_models) - set(model_names):
             try:
@@ -647,9 +662,14 @@ async def _finish_connect(
                 )
             except Exception:
                 logger.warning("Unable to stop unavailable XM4 model %s", model)
-    item.enabled_models = enabled
+    # Keep the configured custom models eligible for retry after a transient
+    # startup failure during credential rotation.
+    item.enabled_models = model_names if is_custom else enabled
     storage.save_or_update(item)
-    return True, "", enabled
+    if is_custom and len(enabled) != len(model_names):
+        failed = [model for model in model_names if model not in enabled]
+        return False, "could not start configured models: " + ", ".join(failed), enabled
+    return True, "", item.enabled_models
 
 
 @router.put("/providers/models")
@@ -779,7 +799,7 @@ async def create_custom_provider(
     storage: ModelProviderConfigStorage = Depends(get_provider_config_storage),
     worker_manager: WorkerManager = Depends(get_worker_manager),
 ):
-    """Create (or update) a custom OpenAI-compatible provider and start its models."""
+    """Create a custom provider or add models to its existing configuration."""
     import re
     from uuid import uuid4
 
@@ -795,35 +815,64 @@ async def create_custom_provider(
     slug = re.sub(r"[^a-z0-9]+", "-", request.label.strip().lower()).strip("-")
     provider_id = f"custom/{slug or uuid4().hex[:8]}"
 
+    existing = storage.get(provider_id)
+    previous_models = list(existing.enabled_models) if existing else []
+    requested_models = list(dict.fromkeys(previous_models + request.models))
+    if not requested_models:
+        return Result.failed(err_code="E000X", msg="At least one model is required")
+    other_models = {
+        model
+        for config in storage.list_all()
+        if config.provider != provider_id
+        for model in config.enabled_models
+    }
+    conflicts = [model for model in requested_models if model in other_models]
+    if conflicts:
+        return Result.failed(
+            err_code="E000X",
+            msg="Models already enabled under another provider: "
+            + ", ".join(conflicts),
+        )
+
     item = ModelProviderConfigItem(
         provider=provider_id,
         label=request.label,
         api_key=request.api_key,
         api_base=request.api_base,
-        enabled_models=request.models,
+        enabled_models=previous_models,
     )
-    storage.save_or_update(item)
 
-    enabled = []
-    for model in request.models:
+    enabled = list(previous_models)
+    failures = []
+    for model in requested_models:
         try:
-            await worker_manager.model_startup(
-                WorkerStartupRequest(
-                    host="",
-                    port=0,
-                    model=model,
-                    worker_type=WorkerType.LLM,
-                    params=_model_startup_params(item, model),
-                )
+            await _start_provider_model(
+                worker_manager, item, model, refresh_existing=model in previous_models
             )
-            enabled.append(model)
+            if model not in enabled:
+                enabled.append(model)
         except Exception as e:
             logger.warning(f"enable custom model {model} failed: {e}")
+            failures.append(model)
 
-    item.enabled_models = enabled
-    storage.save_or_update(item)
+    if len(failures) < len(requested_models):
+        # Include additions saved by another request while workers were starting.
+        latest = storage.get(provider_id)
+        item.enabled_models = list(
+            dict.fromkeys((list(latest.enabled_models) if latest else []) + enabled)
+        )
+        storage.save_or_update(item)
+    if failures:
+        return Result.failed(
+            err_code="E000X",
+            msg="Could not enable models: " + ", ".join(failures),
+        )
     return Result.succ(
-        {"provider": provider_id, "label": request.label, "enabled_models": enabled}
+        {
+            "provider": provider_id,
+            "label": request.label,
+            "enabled_models": item.enabled_models,
+        }
     )
 
 

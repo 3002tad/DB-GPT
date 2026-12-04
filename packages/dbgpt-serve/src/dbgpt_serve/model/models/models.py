@@ -5,7 +5,16 @@ You can define your own models and DAOs here
 from datetime import datetime
 from typing import Any, Dict, Union
 
-from sqlalchemy import Column, DateTime, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Column,
+    DateTime,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    inspect,
+    text,
+)
 
 from dbgpt.storage.metadata import BaseDao, Model
 
@@ -112,5 +121,21 @@ class ModelProviderConfigEntity(Model):
     enabled_models = Column(
         Text, nullable=True, comment="JSON encoded list of enabled model names"
     )
+    catalog_models = Column(
+        Text, nullable=True, comment="JSON encoded model catalog for custom providers"
+    )
     gmt_created = Column(DateTime, default=datetime.now, comment="Record creation time")
     gmt_modified = Column(DateTime, default=datetime.now, comment="Record update time")
+
+
+def ensure_provider_catalog_schema(engine):
+    """Add the catalog column to existing provider tables."""
+    table = ModelProviderConfigEntity.__tablename__
+    with engine.begin() as conn:
+        inspector = inspect(conn)
+        if inspector.has_table(table) and all(
+            column["name"] != "catalog_models" for column in inspector.get_columns(table)
+        ):
+            conn.execute(
+                text(f"ALTER TABLE {table} ADD COLUMN catalog_models TEXT")
+            )

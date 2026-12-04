@@ -79,13 +79,18 @@ class Serve(BaseServe):
             ModelProviderConfigAdapter,
             ModelStorageAdapter,
         )
-        from .models.models import ModelProviderConfigEntity, ServeEntity
+        from .models.models import (
+            ModelProviderConfigEntity,
+            ServeEntity,
+            ensure_provider_catalog_schema,
+        )
 
         self._db_manager = self.create_or_get_db_manager()
         from dbgpt.model.cluster.manual_metadata import ensure_manual_metadata_schema
 
         if self.config.model_storage != "memory":
             ensure_manual_metadata_schema(self._db_manager)
+            ensure_provider_catalog_schema(self._db_manager.engine)
         serializer = JsonSerializer()
         if self.config.model_storage == "memory":
             self._model_storage = InMemoryStorage(serializer)
