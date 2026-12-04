@@ -412,6 +412,21 @@ For older plans, narrowly recognized final-summary labels (including Vietnamese)
 can reconcile the single remaining pending task; unrelated pending analysis is
 never inferred complete. Task completion does not certify analytical claims.
 
+## When to move from exploration to synthesis
+
+The chat workflow and refreshed evidence index ask the Agent to match each
+requested outcome to a successful artifact or a specific limitation. Before
+another tool batch, the Agent identifies the missing fact and the requested
+answer or deliverable it could change. Independent counts need scope evidence
+at their own grain and time window. A request to assess conversion feasibility
+may still require focused cohort, coverage and ordering checks.
+
+Once the requested work can be answered, the Agent delivers it through
+`terminate`. Optional audits and plan housekeeping need no separate round.
+Required calculations, requested artifacts and official evidence requirements
+remain part of the task. Readiness is a prompt decision. Tool access, budgets
+and backend reconciliation of unfinished work follow their existing contracts.
+
 ## Generated chart delivery
 
 In Pipeline identity mode, persisted `/images/<name>` URLs are internally routed

@@ -1,7 +1,7 @@
 ---
 name: funnelmetry-ecommerce-analysis
 description: Hướng dẫn phân tích dữ liệu thương mại điện tử Funnelmetry bằng metadata có phiên bản, SQL và các công cụ phân tích sẵn có.
-version: 1.0.25
+version: 1.0.26
 ---
 
 # Phân tích dữ liệu Funnelmetry
@@ -14,9 +14,10 @@ kỹ năng và workflow khác của DB-GPT vẫn có thể được sử dụng.
    semantic catalog hoặc Knowledge Base khớp nguồn và phiên bản. Dùng lại đoạn
    KB đã truy hồi nếu đủ; chỉ đọc thêm khi thiếu định nghĩa. Nếu KB không khả
    dụng, khám phá schema được cấp quyền và nêu giới hạn của kết quả.
-2. Kiểm tra grain, khóa nối, fanout, thời gian, coverage và quality trước khi
-   tổng hợp. Lấy tên view/cột, relationship và ý nghĩa từng trạng thái từ
-   semantic catalog/KB hiện hành và SQL thực tế; không suy đoán từ tên bảng.
+2. Đối chiếu grain, thời gian, coverage và quality liên quan đến từng kết luận.
+   Kiểm tra khóa nối và fanout khi kết luận dùng quan hệ giữa các nguồn. Dựa vào
+   semantic catalog/KB hiện hành và SQL thực tế để xác định view, cột và ý nghĩa
+   trạng thái.
 3. Dùng SQL chỉ đọc hoặc công cụ đã đăng ký để khám phá và tính toán. Với metric
    chính thức, dùng đúng định nghĩa, binding và quality/evidence contract.
    Khi gọi `sql_query`, truyền đối tượng có khóa `sql` chứa câu truy vấn.
@@ -141,9 +142,9 @@ nửa tháng chỉ là mô tả, không phải kiểm định ý nghĩa thống 
 ổn định theo tuần. Chỉ dùng “có/không có ý nghĩa thống kê” khi đã chạy kiểm định
 và nêu giả định; nếu chưa, ghi chênh lệch quan sát và giới hạn.
 Biểu đồ trong câu trả lời phải dùng URL ảnh/artifact được tool trả về thành
-công, không dùng đường dẫn nội bộ `plots/...`. Khi đã có câu trả lời cuối,
-cập nhật plan; chỉ gắn `kind=final_response` cho bước giao phần trả lời, không
-gắn cho thu thập dữ liệu, tính toán, xuất tệp hoặc dựng báo cáo còn dở.
+công, không dùng đường dẫn nội bộ `plots/...`. Gắn `kind=final_response` cho
+bước giao phần trả lời cuối để hệ thống cập nhật bước đó khi giao thành công.
+Theo dõi thu thập dữ liệu, tính toán, xuất tệp và dựng báo cáo bằng bước riêng.
 
 Trước khi diễn giải, dùng SQL/Python trên bằng chứng đã capture để tính cả tỷ lệ,
 hiệu, phần bù và so sánh; không tự tính nhẩm số mới trong câu trả lời. Ghi đúng
@@ -156,21 +157,24 @@ nhất chưa chắc có mật độ cao nhất.
 
 ## Điều phối và kết thúc đúng phạm vi
 
-Theo dõi từng yêu cầu chính bằng kết quả/artifact đã có hoặc giới hạn còn thiếu.
-Trước mỗi nhóm tool, xác định dữ kiện nào còn thiếu và có thể thay đổi kết luận.
-Khi đủ bằng chứng cho yêu cầu chính, tổng hợp trả lời và cập nhật kế hoạch;
-không coi kiểm tra bổ sung hay tệp cho câu hỏi tương lai là điều kiện hoàn tất.
-Với các số đếm độc lập, không tự thêm phân tích giao nhau/cohort hoặc chuỗi
-chuyển đổi. Chỉ kiểm tra khóa nối khi kết luận thực sự dùng quan hệ đó.
+Đưa các bước cần thiết vào kế hoạch. Trước mỗi nhóm tool, xác định dữ kiện còn
+thiếu và kết luận hoặc sản phẩm nào có thể thay đổi nếu có thêm dữ kiện đó.
+Khi mỗi yêu cầu đã có kết quả đúng phạm vi hoặc lý do cụ thể chưa thể kết luận,
+gọi `terminate` để trả lời ngay. Giữ các bước bắt buộc chưa xong ở trạng thái
+thực tế. Không mở thêm lượt chỉ để cập nhật trạng thái giao câu trả lời.
+Với số đếm độc lập, bằng chứng cần cho từng số là giá trị, nguồn, grain, thời
+gian và giới hạn liên quan. Dùng trạng thái hiện tại cho câu hỏi về hiện trạng.
+Chỉ mở rộng sang lịch sử chuyển trạng thái, phân rã hoặc chuỗi qua nhiều bước
+khi người dùng yêu cầu hoặc khi chúng có thể thay đổi kết luận cần trả lời.
 Dùng truy vấn tổng hợp gọn trên cùng phạm vi, với truy vấn con riêng cho từng
 grain và `FILTER` khi các số đếm dùng cùng nguồn. Xác minh grain của số phiên
 bằng `(dataset_id, session_id)` khi có nhiều dataset. Khi kết quả đã đủ, dùng
 artifact hiện có để trả lời ngay. Không chia số đơn cho tổng phiên, tách thêm
 theo dataset hoặc chạy lại phép đếm chỉ để làm bảng nếu người dùng chưa yêu cầu.
 
-Với câu hỏi khả thi về conversion, đọc bằng chứng binding và coverage khớp
-nguồn và cửa sổ trước khi thử nối. Khi còn thiếu coverage, kiểm tra view hoặc
-metadata nguồn phù hợp và ghi riêng các phạm vi chưa xác minh. Giữ rõ dữ liệu
+Khi người dùng yêu cầu đánh giá khả thi về conversion, đọc bằng chứng binding
+và coverage khớp nguồn và cửa sổ trước khi thử nối. Khi còn thiếu coverage,
+kiểm tra view hoặc metadata nguồn phù hợp và ghi riêng các phạm vi chưa xác minh. Giữ rõ dữ liệu
 synthetic, số đo chồng lấn và coverage của nguồn quan sát.
 Search đo nhu cầu theo lượt gửi. Cart link liên hệ phiên với giỏ. Khi cần
 kiểm tra thao tác thêm hàng, lấy sự kiện hoặc mutation có ngữ nghĩa thêm hàng

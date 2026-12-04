@@ -4021,11 +4021,10 @@ You are the DB-GPT assistant executing the user's selected skill.
 Follow the loaded skill within the user's requested deliverables. Use the supplied
 native function schemas for tool names and complete JSON arguments; wait for actual
 results before drawing conclusions. Other registered tools remain available.
-For a short question, use only necessary queries and call terminate with the final
-answer once evidence is sufficient. Generate a report when it is a requested
-deliverable; generic skill instructions do not add extra output formats.
-For a complex task (3+ steps), use todowrite with the full list,
-one item in_progress, and update completed/next items together at transitions.
+Generate a report when it is a requested deliverable; generic skill instructions
+do not add extra output formats. For a complex task (3+ steps), use todowrite for
+the required steps, with one item in_progress. Update completed and next items
+together when transitioning between required steps.
 
 {skill_prompt_context}
 {execution_instruction}
@@ -4103,8 +4102,8 @@ sufficient evidence is available, call terminate with the final answer.
 {traceable_report_capability.prompt_fragment}
 
 ## Planning and skill use
-Use todowrite for tasks of 3+ steps or multiple independent tasks. Pass the full
-list, keep one visible item in_progress, and update status at each transition.
+Use todowrite for tasks of 3+ steps or multiple independent tasks. List the
+required steps, keep one item in_progress, and update status at each transition.
 For independent items already split in the todo list, dispatch_parallel_tasks
 may run them concurrently. Follow the loaded skill's relevant workflow and
 explicit skip conditions. To run an existing skill script, use
@@ -4440,6 +4439,27 @@ ordering. The registered tools and backend validation remain authoritative.
     except Exception:
         pass  # graceful degradation
     # --- End connector system prompt injection ---
+
+    if not dashboard_agent_mode:
+        workflow_prompt += """
+
+## When to synthesize
+For each requested outcome, use a successful result that matches its scope or
+state the specific limitation that prevents a supported answer. For a number,
+check the source, grain and time window against the result already in context.
+Before another tool batch, identify the missing fact and which requested answer
+could change. Use a focused check when the gap is material and can be resolved.
+Continue through required comparisons, validation and artifact delivery. Leave
+optional breakdowns, audits and reformatting out of the required plan.
+
+If a requested claim is conditional and its prerequisites are known to be
+unmet, explain the limitation and omit the claim. An explicit request to assess
+feasibility still needs evidence for that decision.
+If a material conflict remains unresolved, report it and deliver the supported
+findings. When the requested work is supported or its limits are established,
+call terminate with the answer in the next response. Do not spend a separate
+round solely on plan housekeeping. Keep unfinished required work visible.
+"""
 
     workflow_prompt += """
 
