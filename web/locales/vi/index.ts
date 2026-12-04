@@ -92,6 +92,7 @@ const vi: Record<string, string> = {
   ui_retrieval_config: 'Cấu hình truy xuất',
   ui_retrieval_results: 'Kết quả truy xuất',
   ui_loading_history: 'Đang tải lịch sử hội thoại...',
+  conversation_read_only: 'Bạn đang xem hội thoại của người dùng khác. Hãy tạo tác vụ mới để tiếp tục phân tích.',
   ui_history_load_failed: 'Không thể tải lịch sử hội thoại',
   ui_new_task_failed: 'Không thể bắt đầu tác vụ mới',
   skills_page_subtitle: 'Các kỹ năng và công cụ có thể tái sử dụng cho Agent',

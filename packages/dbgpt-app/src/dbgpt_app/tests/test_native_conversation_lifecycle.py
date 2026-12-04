@@ -27,6 +27,8 @@ from dbgpt_serve.conversation.service import service as conversation_service
 class Verifier:
     async def verify(self, authorization):
         role = authorization.removeprefix("Bearer ")
+        if role == "other-analyst":
+            return PipelineActor(id=role, role="analyst")
         return PipelineActor(id=role, role=role)
 
 
@@ -107,14 +109,48 @@ class NativeConversationLifecycleTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_missing_foreign_and_unauthenticated_history_stay_denied(self):
         uid = await self.create()
-        self.assertEqual(404, (await self.history(uid, "super_admin")).status_code)
+        self.assertEqual(200, (await self.history(uid, "super_admin")).status_code)
+        self.assertEqual(404, (await self.history(uid, "other-analyst")).status_code)
         self.assertEqual(404, (await self.history("missing")).status_code)
+        self.assertEqual(404, (await self.history("missing", "super_admin")).status_code)
         self.assertEqual(401, (await self.client.get("/api/v1/chat/dialogue/messages/history", params={"con_uid": uid})).status_code)
         for operation in ("clear", "delete"):
             denied = await self.client.post(f"/api/v1/chat/dialogue/{operation}", params={"con_uid": uid},
                 headers={"Authorization": "Bearer super_admin"})
             self.assertEqual(404, denied.status_code)
         self.assertEqual(200, (await self.history(uid)).status_code)
+
+    async def test_admin_reads_api_conversations_and_analyst_cannot_forge_owner(self):
+        analyst_uid = await self.create(mode="chat_react_agent")
+        admin_uid = await self.create("super_admin", mode="chat_react_agent")
+        conv = self.service.create_storage_conv(ServeRequest(conv_uid=analyst_uid, user_name="analyst"))
+        conv.start_new_round()
+        conv.add_user_message("API benchmark question")
+        conv.add_ai_message("API benchmark answer")
+        conv.end_current_round()
+        history = await self.history(analyst_uid, "super_admin")
+        self.assertEqual(200, history.status_code, history.text)
+        self.assertTrue(any("API benchmark" in m["context"] for m in history.json()["data"]))
+        for role, expected in (("super_admin", {analyst_uid, admin_uid}), ("analyst", {analyst_uid})):
+            headers = {"Authorization": f"Bearer {role}"}
+            listed = await self.client.get("/api/v1/chat/dialogue/list", headers=headers)
+            self.assertEqual(expected, {c["conv_uid"] for c in listed.json()["data"]})
+            paged = await self.client.post("/api/v1/chat/dialogue/query_page", json={}, headers=headers)
+            self.assertEqual(expected, {c["conv_uid"] for c in paged.json()["data"]["items"]})
+            exported = await self.client.get("/api/v1/chat/dialogue/export_messages?format=json", headers=headers)
+            self.assertEqual(expected, {c["conv_uid"] for c in exported.json()["conversations"]})
+        admin_view = await self.client.post("/api/v1/chat/dialogue/query", json={"conv_uid": analyst_uid},
+            headers={"Authorization": "Bearer super_admin"})
+        self.assertTrue(admin_view.json()["data"]["read_only"])
+        for path in ("query", "query_page"):
+            denied = await self.client.post(f"/api/v1/chat/dialogue/{path}",
+                json={"conv_uid": admin_uid, "user_name": "super_admin"},
+                headers={"Authorization": "Bearer analyst"})
+            data = denied.json()["data"]
+            self.assertEqual(None if path == "query" else [], data if path == "query" else data["items"])
+        listed = await self.client.get("/api/v1/chat/dialogue/list?user_id=super_admin",
+            headers={"Authorization": "Bearer analyst"})
+        self.assertEqual({analyst_uid}, {c["conv_uid"] for c in listed.json()["data"]})
 
     async def test_new_calls_have_distinct_persisted_ids(self):
         first = await self.create()

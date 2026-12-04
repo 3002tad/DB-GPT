@@ -53,6 +53,7 @@ export type NewDialogueParam = {
 export type ChatHistoryResponse = IChatDialogueMessageSchema[];
 
 export type IChatDialogueSchema = {
+  read_only?: boolean;
   conv_uid: string;
   user_input: UserChatContent;
   user_name: string;

@@ -451,6 +451,20 @@ function SideBar() {
   }, [fetchDialogueList, dialogueListVersion, canAnalyze]);
 
   useEffect(() => {
+    if (!canAnalyze) return;
+    // API-created conversations may arrive while this tab is in the background.
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void fetchDialogueList();
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [canAnalyze, fetchDialogueList]);
+
+  useEffect(() => {
     if (settingsOpen) {
       loadHarnessEngines();
     }
@@ -635,12 +649,12 @@ function SideBar() {
                 <UnviewedResultDot
                   visible={!!unviewedResults[conv.conv_uid] && !runningConvIds.includes(conv.conv_uid)}
                 />
-                <Tooltip title={t('ui_delete')}>
+                {!conv.read_only && <Tooltip title={t('ui_delete')}>
                   <DeleteOutlined
                     onClick={e => handleDeleteDialogue(e, conv.conv_uid)}
                     className='text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-1'
                   />
-                </Tooltip>
+                </Tooltip>}
               </Link>
             ))}
           </div>

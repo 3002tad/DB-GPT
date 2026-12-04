@@ -4,6 +4,22 @@ Funnelmetry preserves native DB-GPT SQL, Python, tools and workflows. These
 adapters carry resource selections, actual execution status and evidence across
 turns; they do not introduce a fixed analytical workflow or a model-call cap.
 
+## API conversations and history visibility
+
+API and browser conversations share the same persistent conversation storage.
+In Pipeline integration mode, Admin (`super_admin`) can list, read and export
+all users' conversations; Analyst can only access conversations owned by their
+verified Pipeline identity. Client-supplied owner IDs cannot widen Analyst access.
+Creation still records the verified owner; delete, clear and execution remain
+owner-scoped. Admin inspection of another user's chat is read-only in the UI.
+The all-tasks page includes all conversation modes with pagination; the sidebar
+refreshes when the tab regains focus or becomes visible, so external API tests
+appear without creating another browser conversation.
+
+Integrated startup does not auto-register upstream example datasources. Removing
+`Olist_Ecommerce` and `Walmart_Sales` therefore survives restart/redeploy. This
+removes their connector registrations, not the live PostgreSQL analytical data.
+
 ## Resource selections
 
 Each version-2 ReAct history envelope can contain `resource_context`: an

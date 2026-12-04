@@ -38,6 +38,7 @@ export const CommonEn = {
   ui_share_failed: 'Failed to create share link. Please try again.',
   ui_remove_example_attachment: 'Remove the example file before uploading attachments.',
   ui_loading_history: 'Loading conversation history...',
+  conversation_read_only: 'You are viewing another user’s conversation. Start a new task to continue analysis.',
   ui_send_after_upload: 'Send after upload',
   ui_deleted: 'Deleted',
   ui_delete: 'Delete',

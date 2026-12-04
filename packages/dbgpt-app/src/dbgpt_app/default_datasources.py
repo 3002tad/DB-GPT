@@ -9,6 +9,11 @@ def default_file_datasources(
 ) -> List[Tuple[str, List[str], str]]:
     """Return deterministic file data sources anchored to this checkout."""
 
+    # Integrated deployments use operator-managed analytical connectors. Do not
+    # recreate deleted upstream examples on every restart/redeploy.
+    if os.getenv("DBGPT_PIPELINE_IDENTITY_URL", "").strip():
+        return []
+
     return [
         (
             "Olist_Ecommerce",

@@ -37,7 +37,7 @@ async def test_history_and_delete_refuse_foreign_conversation(identity):
 @pytest.mark.asyncio
 async def test_owned_history_uses_verified_actor(identity):
     service = Mock()
-    service.get.return_value = object()
+    service.get.return_value = SimpleNamespace(user_name="alice")
     service.get_history_messages.return_value = []
     await endpoints.get_history_messages("mine", service=service, http_request=identity)
     assert service.get.call_args.args[0].user_name == "alice"

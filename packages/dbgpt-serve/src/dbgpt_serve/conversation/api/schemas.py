@@ -53,6 +53,8 @@ class ServerResponse(BaseModel):
         title=f"ServerResponse for {SERVE_APP_NAME_HUMP}", protected_namespaces=()
     )
 
+    read_only: bool = False
+
     conv_uid: str = Field(
         ...,
         description="The conversation uid.",

@@ -46,6 +46,7 @@ export const CommonZh: Resources['translation'] = {
   ui_share_failed: '创建分享链接失败，请稍后重试',
   ui_remove_example_attachment: '示例文件与本地上传的附件不能混用，请先清除示例文件',
   ui_loading_history: '加载对话历史...',
+  conversation_read_only: '当前为其他用户的只读会话。请新建任务继续分析。',
   ui_send_after_upload: '上传后发送',
   ui_deleted: '已删除',
   ui_delete: '删除',

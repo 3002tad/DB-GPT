@@ -17,6 +17,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./new-components/dashboard/test-setup.ts'],
     include: [
+      './tests/pages/conversations.test.tsx',
       './utils/conversation-resources.test.ts',
       './utils/conversation-model.test.ts',
       './utils/generated-file-output.test.ts',

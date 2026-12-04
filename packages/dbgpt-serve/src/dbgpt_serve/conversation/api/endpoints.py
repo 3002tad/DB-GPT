@@ -33,6 +33,19 @@ def _require_conversation_owner(service: Service, conv_uid: str, actor_id: str):
     if not service.get(ServeRequest(conv_uid=conv_uid, user_name=actor_id)):
         raise HTTPException(status_code=404, detail="Conversation not found")
 
+
+def _read_owner(actor, requested_owner=None):
+    """Admins may inspect all owners; analysts cannot override their identity."""
+    if actor and actor.role != "super_admin":
+        return actor.id
+    return requested_owner
+
+
+def _read_response(conversation, actor):
+    if conversation is not None:
+        conversation.read_only = bool(actor and conversation.user_name != actor.id)
+    return conversation
+
 # Add your API endpoints here
 
 global_system_app: Optional[SystemApp] = None
@@ -134,9 +147,8 @@ async def query(
         ServerResponse: The response
     """
     actor = _pipeline_actor(http_request)
-    if actor:
-        request.user_name = actor.id
-    return Result.succ(service.get(request))
+    request.user_name = _read_owner(actor, request.user_name)
+    return Result.succ(_read_response(service.get(request), actor))
 
 
 @router.post(
@@ -232,9 +244,11 @@ async def query_page(
         ServerResponse: The response
     """
     actor = _pipeline_actor(http_request)
-    if actor:
-        request.user_name = actor.id
-    return Result.succ(service.get_list_by_page(request, page, page_size))
+    request.user_name = _read_owner(actor, request.user_name)
+    result = service.get_list_by_page(request, page, page_size)
+    for conversation in result.items:
+        _read_response(conversation, actor)
+    return Result.succ(result)
 
 
 @router.get(
@@ -254,10 +268,13 @@ async def list_latest_conv(
     """Return latest conversations"""
     actor = _pipeline_actor(http_request)
     request = ServeRequest(
-        user_name=actor.id if actor else (user_name or user_id),
+        user_name=_read_owner(actor, user_name or user_id),
         sys_code=sys_code,
     )
-    return Result.succ(service.get_list_by_page(request, page, page_size).items)
+    return Result.succ([
+        _read_response(conversation, actor)
+        for conversation in service.get_list_by_page(request, page, page_size).items
+    ])
 
 
 @router.get(
@@ -268,10 +285,16 @@ async def list_latest_conv(
 async def get_history_messages(con_uid: str, service: Service = Depends(get_service), http_request: Request = None):
     """Get the history messages of a conversation"""
     actor = _pipeline_actor(http_request)
+    owner = None
     if actor:
-        _require_conversation_owner(service, con_uid, actor.id)
+        conversation = service.get(ServeRequest(
+            conv_uid=con_uid, user_name=_read_owner(actor)
+        ))
+        if conversation is None:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        owner = conversation.user_name
     return Result.succ(service.get_history_messages(
-        ServeRequest(conv_uid=con_uid, user_name=actor.id if actor else None)
+        ServeRequest(conv_uid=con_uid, user_name=owner)
     ))
 
 
@@ -302,8 +325,7 @@ async def export_all_messages(
         A dictionary containing all conversations and their messages
     """
     actor = _pipeline_actor(http_request)
-    if actor:
-        user_name, user_id = actor.id, None
+    user_name, user_id = _read_owner(actor, user_name or user_id), None
     # 1. Get all conversations for the user
     request = ServeRequest(
         user_name=user_name or user_id,

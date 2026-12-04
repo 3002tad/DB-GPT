@@ -45,7 +45,7 @@ function ConversationsPage() {
   }>();
 
   const { loading, run: fetchList } = useRequest(
-    async (page = 1) => await apiInterceptors(getDialogueListPaged({ chat_mode: 'chat_react_agent' }, page, PAGE_SIZE)),
+    async (page = 1) => await apiInterceptors(getDialogueListPaged({}, page, PAGE_SIZE)),
     {
       defaultParams: [1],
       onSuccess: data => {
@@ -145,7 +145,7 @@ function ConversationsPage() {
                   <UnviewedResultDot
                     visible={!!unviewedResults[conv.conv_uid] && !runningConvIds.includes(conv.conv_uid)}
                   />
-                  <Popconfirm
+                  {!conv.read_only && <Popconfirm
                     title='确认删除这条对话记录吗？'
                     onConfirm={e => handleDelete(e as React.MouseEvent, conv.conv_uid)}
                     onCancel={e => {
@@ -167,7 +167,7 @@ function ConversationsPage() {
                         <DeleteOutlined className='text-gray-300 hover:text-red-500 transition-colors' />
                       </div>
                     </Tooltip>
-                  </Popconfirm>
+                  </Popconfirm>}
                 </div>
               ))}
             </div>

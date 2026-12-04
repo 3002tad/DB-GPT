@@ -1639,6 +1639,7 @@ const Playground: NextPage = () => {
   }, [abortInFlightChat]);
 
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [conversationReadOnly, setConversationReadOnly] = useState(false);
   useForegroundResultAcknowledgement(
     conversationId,
     conversationId ? unviewedResults[conversationId] : undefined,
@@ -1688,6 +1689,7 @@ const Playground: NextPage = () => {
 
     setMessages([]);
     setConversationId(null);
+    setConversationReadOnly(false);
     setQuery('');
     setComposerCaret(0);
     setComposerFocused(false);
@@ -1945,47 +1947,63 @@ const Playground: NextPage = () => {
     const convId = router.query.id as string | undefined;
     if (convId && convId !== conversationIdRef.current) {
       resetTaskSession();
+      setConversationReadOnly(true);
       const transitionEpoch = taskEpochRef.current;
-      void loadConversationRef.current(convId);
-      // Rebuild the composer rail from the server-owned session files so a
-      // conversation switch never leaks drafts from another session scope.
-      void rehydrateSessionFiles(convId).catch(error => {
-        if (taskEpochRef.current !== transitionEpoch) return;
-        console.error('Failed to restore conversation files', error);
-      });
-      // Refresh recovery: an approval whose gate is still waiting server-side
-      // must re-show its dock after a reload even though the SSE frame that
-      // created it is gone from this page instance.
       void (async () => {
         try {
-          const res = await fetch(
-            `${process.env.API_BASE_URL ?? ''}/api/v1/chat/approval/pending?con_uid=${encodeURIComponent(convId)}`,
-          );
-          const json = await res.json();
+          const metadata: any = await axios.post('/api/v1/chat/dialogue/query', { conv_uid: convId });
           if (taskEpochRef.current !== transitionEpoch) return;
-          const rows = (json?.data ?? []) as Array<Record<string, any>>;
-          if (!rows.length) return;
-          setPendingApprovals(prev => {
-            const known = new Set(prev.map(p => p.approval_id));
-            const added = rows
-              .filter(r => r.approval_id && !known.has(r.approval_id))
-              .map(r => ({
-                type: 'approval.requested' as const,
-                approval_id: String(r.approval_id),
-                conv_id: r.conv_id,
-                tool: String(r.tool ?? ''),
-                args_preview: String(r.args_preview ?? ''),
-                rule_id: String(r.rule_id ?? ''),
-                risk: 'confirm',
-                ttl_seconds: 300,
-                ts: r.created_ts,
-                status: 'pending' as const,
-                scope: r.scope,
-              }));
-            return added.length ? [...prev, ...added] : prev;
+          if (!metadata?.success || !metadata.data) throw new Error('Conversation not found');
+          const readOnly = metadata.data.read_only === true;
+          await loadConversationRef.current(convId);
+          if (taskEpochRef.current !== transitionEpoch) return;
+          setConversationReadOnly(readOnly);
+          if (readOnly) return;
+          // Rebuild the composer rail from the server-owned session files so a
+          // conversation switch never leaks drafts from another session scope.
+          void rehydrateSessionFiles(convId).catch(error => {
+            if (taskEpochRef.current !== transitionEpoch) return;
+            console.error('Failed to restore conversation files', error);
           });
-        } catch {
-          // Recovery is best-effort; the live SSE path remains authoritative.
+          // Refresh recovery: an approval whose gate is still waiting server-side
+          // must re-show its dock after a reload even though the SSE frame that
+          // created it is gone from this page instance.
+          void (async () => {
+            try {
+              const res = await fetch(
+                `${process.env.API_BASE_URL ?? ''}/api/v1/chat/approval/pending?con_uid=${encodeURIComponent(convId)}`,
+              );
+              const json = await res.json();
+              if (taskEpochRef.current !== transitionEpoch) return;
+              const rows = (json?.data ?? []) as Array<Record<string, any>>;
+              if (!rows.length) return;
+              setPendingApprovals(prev => {
+                const known = new Set(prev.map(p => p.approval_id));
+                const added = rows
+                  .filter(r => r.approval_id && !known.has(r.approval_id))
+                  .map(r => ({
+                    type: 'approval.requested' as const,
+                    approval_id: String(r.approval_id),
+                    conv_id: r.conv_id,
+                    tool: String(r.tool ?? ''),
+                    args_preview: String(r.args_preview ?? ''),
+                    rule_id: String(r.rule_id ?? ''),
+                    risk: 'confirm',
+                    ttl_seconds: 300,
+                    ts: r.created_ts,
+                    status: 'pending' as const,
+                    scope: r.scope,
+                  }));
+                return added.length ? [...prev, ...added] : prev;
+              });
+            } catch {
+              // Recovery is best-effort; the live SSE path remains authoritative.
+            }
+          })();
+        } catch (error) {
+          if (taskEpochRef.current !== transitionEpoch) return;
+          console.error('Unable to load conversation access', error);
+          message.error(t('ui_history_load_failed'));
         }
       })();
     } else if (!convId && conversationIdRef.current) {
@@ -2930,6 +2948,10 @@ const Playground: NextPage = () => {
     overrideExtInfo?: Record<string, any>,
     overrideDashboardTemplate?: string | null,
   ) => {
+    if (conversationReadOnly) {
+      message.info(t('conversation_read_only'));
+      return;
+    }
     if (historyLoading || pendingResourceRestore) {
       message.info(t('ui_loading_history'));
       return;
@@ -5030,6 +5052,9 @@ const Playground: NextPage = () => {
         <div className={`flex-1 min-h-0 flex flex-col relative overflow-hidden ${messages.length === 0 ? 'bg-gradient-light dark:bg-gradient-dark bg-cover bg-center' : 'bg-white dark:bg-[#111217]'}`}>
           {/* From Task Banner - shown when navigating from a scheduled task */}
           {router.query.from_task && <FromTaskBanner taskId={router.query.from_task as string} />}
+          {conversationReadOnly && !historyLoading && (
+            <Alert type='info' showIcon message={t('conversation_read_only')} />
+          )}
           {templateEntry && selectedDashboardTemplate && !messages.length && (
             <Alert
               type='info'
@@ -5508,6 +5533,7 @@ const Playground: NextPage = () => {
                           {suiteMaterialGuide}
                           {suiteComposerPrefix}
                           <Input.TextArea
+                            disabled={conversationReadOnly}
                             {...composerTextareaProps}
                             placeholder={
                               suiteCreationMode
@@ -5918,6 +5944,7 @@ const Playground: NextPage = () => {
                                   icon={queuedSendAfterUpload ? undefined : <ArrowUpOutlined />}
                                   onClick={() => handleStart()}
                                   disabled={
+                                    conversationReadOnly ||
                                     (!query.trim() && !hasSessionFileDrafts && !hasLegacyFile) ||
                                     loading ||
                                     queuedSendAfterUpload
@@ -6289,6 +6316,7 @@ const Playground: NextPage = () => {
                       <div className='flex flex-col sm:flex-row items-start gap-x-3 gap-y-1 px-1 pt-2 mb-4'>
                         {suiteComposerPrefix}
                         <Input.TextArea
+                          disabled={conversationReadOnly}
                           {...composerTextareaProps}
                           placeholder={
                             suiteCreationMode
@@ -6936,6 +6964,7 @@ const Playground: NextPage = () => {
                             aria-label={t('sent')}
                             onClick={() => handleStart()}
                             disabled={
+                              conversationReadOnly ||
                               (!query.trim() && !hasSessionFileDrafts && !hasLegacyFile) ||
                               loading ||
                               queuedSendAfterUpload
