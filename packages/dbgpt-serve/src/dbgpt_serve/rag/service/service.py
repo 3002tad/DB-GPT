@@ -871,10 +871,8 @@ class Service(BaseService[KnowledgeSpaceEntity, SpaceServeRequest, SpaceServeRes
                 self._system_app
             ).create()
             reranker = RerankEmbeddingsRanker(rerank_embeddings, topk=reranker_top_k)
-            if top_k < reranker_top_k or self._top_k < 20:
-                # We use reranker, so if the top_k is less than 20,
-                # we need to set it to 20
-                top_k = max(reranker_top_k, 20)
+            # Give the reranker enough candidates without shrinking larger requests.
+            top_k = max(top_k, reranker_top_k, 20)
 
         space_retriever = KnowledgeSpaceRetriever(
             space_id=space.id,
