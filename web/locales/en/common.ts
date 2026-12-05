@@ -165,6 +165,8 @@ export const CommonEn = {
   model_manage: 'Models',
   model_config: 'Model Config',
   model_providers: 'Providers',
+  configured_model_workers: 'Models from server configuration',
+  model_worker_running: 'Running',
   proxy_provider: 'API',
   local_provider: 'Local',
   function_calling: 'Function Calling',

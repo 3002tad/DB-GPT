@@ -173,6 +173,8 @@ export const CommonZh: Resources['translation'] = {
   model_manage: '模型管理',
   model_config: '模型配置',
   model_providers: '模型提供商',
+  configured_model_workers: '服务器配置中的模型',
+  model_worker_running: '运行中',
   proxy_provider: 'API',
   local_provider: '本地',
   function_calling: '函数调用',

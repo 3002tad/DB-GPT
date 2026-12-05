@@ -880,6 +880,18 @@ async def create_custom_provider(
 async def model_list(controller: BaseModelController = Depends(get_model_controller)):
     try:
         responses = []
+        app_config = global_system_app.config.configs.get("app_config")
+        configured_models = {}
+        if app_config:
+            configured_models = {
+                WorkerType.LLM.value: {model.name for model in app_config.models.llms},
+                WorkerType.TEXT2VEC.value: {
+                    model.name for model in app_config.models.embeddings
+                },
+                WorkerType.RERANKER.value: {
+                    model.name for model in app_config.models.rerankers
+                },
+            }
         managers = await controller.get_all_instances(
             model_name="WorkerManager@service", healthy_only=True
         )
@@ -900,6 +912,7 @@ async def model_list(controller: BaseModelController = Depends(get_model_control
                     manager_host=manager_host,
                     manager_port=manager_port,
                     healthy=model.healthy,
+                    configured=worker_name in configured_models.get(worker_type, ()),
                     check_healthy=model.check_healthy,
                     last_heartbeat=model.str_last_heartbeat,
                     prompt_template=model.prompt_template,

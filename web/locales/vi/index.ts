@@ -16,6 +16,8 @@ const vi: Record<string, string> = {
   scheduled_tasks: 'Tác vụ theo lịch',
   management: 'Quản lý',
   model_providers: 'Nhà cung cấp mô hình',
+  configured_model_workers: 'Mô hình từ cấu hình máy chủ',
+  model_worker_running: 'Đang chạy',
   home_title: 'Trợ lý dữ liệu AI',
   home_subtitle: 'Ra quyết định dựa trên dữ liệu',
   Knowledge_Space: 'Kho tri thức',

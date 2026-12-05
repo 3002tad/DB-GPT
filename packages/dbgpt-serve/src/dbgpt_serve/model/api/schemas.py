@@ -50,6 +50,7 @@ class ModelResponse(BaseModel):
     manager_port: int = Field(description="Model worker manager port")
     """healthy: healthy"""
     healthy: bool = Field(True, description="Model health status")
+    configured: bool = Field(False, description="Declared in server configuration")
 
     """check_healthy: check_healthy"""
     check_healthy: bool = Field(True, description="Check model health status")

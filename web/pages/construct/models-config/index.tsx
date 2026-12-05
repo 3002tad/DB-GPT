@@ -7,6 +7,7 @@ import {
   disableProviderModel,
   disconnectModelProvider,
   enableProviderModel,
+  getModelList,
   getModelProviders,
   getProviderConfig,
   saveModelMetadata,
@@ -16,7 +17,7 @@ import ModelContextMetadata from '@/new-components/common/ModelContextMetadata';
 import ManualModelMetadataForm from '@/new-components/common/ManualModelMetadataForm';
 import { ProviderSpriteIcon } from '@/components/icons/provider-icons';
 import ConstructLayout from '@/new-components/layout/Construct';
-import { ModelProvider, ProviderConfig, ProviderModel } from '@/types/model';
+import { IModelData, ModelProvider, ProviderConfig, ProviderModel } from '@/types/model';
 import { notifyModelsChanged } from '@/utils/events';
 import { CopyOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Empty, Form, Input, Modal, Segmented, Spin, Switch, Tag, Tooltip, message } from 'antd';
@@ -164,6 +165,7 @@ function ModelsConfig() {
   const { t } = useTranslation();
   const [workerType, setWorkerType] = useState<string>('llm');
   const [providers, setProviders] = useState<ModelProvider[]>([]);
+  const [workers, setWorkers] = useState<IModelData[]>([]);
   const [configs, setConfigs] = useState<Record<string, ProviderConfig>>({});
   const [selected, setSelected] = useState<string>('');
   const [loading, setLoading] = useState(false);
@@ -211,6 +213,24 @@ function ModelsConfig() {
     loadProviders(workerType);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workerType]);
+
+  useEffect(() => {
+    let active = true;
+    void apiInterceptors(getModelList()).then(([, models]) => {
+      if (active) setWorkers(models ?? []);
+    });
+    return () => {
+      active = false;
+    };
+  }, [workerType]);
+
+  const runningConfiguredModels = Array.from(
+    new Set(
+      workers
+        .filter(worker => worker.configured && worker.healthy && worker.worker_type === workerType)
+        .map(worker => worker.model_name),
+    ),
+  ).sort();
 
   // Popular built-in providers first (curated order), then custom providers.
   const visibleProviders = useMemo(() => {
@@ -444,6 +464,25 @@ function ModelsConfig() {
           />
           <Button onClick={() => setCustomModalOpen(true)}>{t('add_custom_provider')}</Button>
         </div>
+
+        {runningConfiguredModels.length > 0 && (
+          <section className='max-h-40 shrink-0 overflow-y-auto rounded-2xl border border-black/5 p-3 dark:border-white/10'>
+            <h2 className='mb-2 text-sm font-medium'>{t('configured_model_workers')}</h2>
+            <ul className='m-0 flex list-none flex-wrap gap-2 p-0'>
+              {runningConfiguredModels.map(name => (
+                <li
+                  key={name}
+                  className='flex min-w-0 items-center gap-2 rounded-lg bg-black/5 px-2 py-1 text-sm dark:bg-white/5'
+                >
+                  <span className='break-all'>{name}</span>
+                  <Tag color='green' className='m-0 shrink-0'>
+                    {t('model_worker_running')}
+                  </Tag>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className='flex gap-4 flex-1 min-h-0'>
           {/* Provider list */}

@@ -9,6 +9,7 @@ export type IModelData = {
   manager_host: string;
   manager_port: number;
   healthy: boolean;
+  configured?: boolean;
   check_healthy: boolean;
   prompt_template: string;
   last_heartbeat: string;
