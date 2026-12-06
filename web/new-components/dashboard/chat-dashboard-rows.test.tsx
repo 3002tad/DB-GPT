@@ -28,6 +28,18 @@ describe('chat dashboard chart rows', () => {
     expect(Array.from(container.firstElementChild!.children, row => row.childElementCount)).toEqual([2, 1, 2]);
   });
 
+  it('lets long report text and chart cards shrink inside the conversation', () => {
+    const data = agentCharts(1).map(chart => ({ ...chart, describe: 'Long description '.repeat(200) }));
+    const { container } = render(
+      <VisDashboard data={{ title: null, display_strategy: 'default', chart_count: 1, data }} />,
+    );
+    const card = screen.getByText('Chart 1').parentElement!.parentElement!;
+    expect(card.classList.contains('min-w-0')).toBe(true);
+    expect(card.classList.contains('break-words')).toBe(true);
+    expect(card.parentElement!.classList.contains('flex-col')).toBe(true);
+    expect(container.querySelector('pre')).toBeNull();
+  });
+
   it('keeps the report indicator row and displays every table when there are more than eight', () => {
     const tables: ChartData[] = titles(10).map(chart_name => ({
       chart_name,

@@ -22,13 +22,13 @@ function VisDashboard({ data }: Props) {
   const charts = useMemo(() => groupChartsIntoRows(data.data), [data.data]);
 
   return (
-    <div className='flex flex-col gap-3'>
+    <div className='flex min-w-0 w-full max-w-full flex-col gap-3'>
       {charts.map((row, index) => (
-        <div key={`row-${index}`} className='flex gap-3'>
+        <div key={`row-${index}`} className='flex min-w-0 w-full flex-col xl:flex-row gap-3'>
           {row.map((chart, subIndex) => (
             <div
               key={`chart-${subIndex}`}
-              className='flex flex-1 flex-col justify-between p-4 rounded border border-gray-200 dark:border-gray-500 whitespace-normal'
+              className='flex min-w-0 w-full flex-1 flex-col justify-between p-4 rounded border border-gray-200 dark:border-gray-500 whitespace-normal break-words'
             >
               <div>
                 {chart.title && <div className='mb-2 text-lg'>{chart.title}</div>}

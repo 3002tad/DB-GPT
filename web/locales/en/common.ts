@@ -374,6 +374,8 @@ export const CommonEn = {
   water_fall_chart: 'Waterfall',
   table: 'Table',
   multi_line_chart: 'Multi Line',
+  step_line_chart: 'Step Line Chart',
+  donut_chart: 'Donut Chart',
   multi_measure_column_chart: 'Multi Measure Column',
   multi_measure_line_chart: 'Multi Measure Line',
   Advices: 'Advices',

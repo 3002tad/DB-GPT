@@ -5,12 +5,17 @@ import logging
 from typing import Any, Dict, Optional
 
 from ..base import Vis
+from .vis_chart import default_chart_type_prompt
 
 logger = logging.getLogger(__name__)
 
 
 class VisDashboard(Vis):
     """Dashboard Vis Protocol."""
+
+    def render_prompt(self) -> Optional[str]:
+        """Give Reporter the same supported chart vocabulary as DataScientist."""
+        return default_chart_type_prompt()
 
     def sync_generate_param(self, **kwargs) -> Optional[Dict[str, Any]]:
         """Generate the parameters required by the vis protocol."""

@@ -5,11 +5,11 @@ import { Datum } from '@antv/ava';
 import { GPTVis, withDefaultChartCode } from '@antv/gpt-vis';
 import { Image, Table, Tabs, TabsProps, Tag } from 'antd';
 import 'katex/dist/katex.min.css';
+import type { ComponentProps } from 'react';
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
-import type { ComponentProps } from 'react';
 import ReferencesContent from './ReferencesContent';
 import VisAppLink from './VisAppLink';
 import VisChatLink from './VisChatLink';
@@ -254,6 +254,11 @@ const codeComponents = {
 
 const basicComponents: MarkdownComponent = {
   ...codeComponents,
+  // Fenced native visualizations are components, not preformatted text. Their
+  // renderers (including CodePreview) own the appropriate content container.
+  pre({ children }) {
+    return <div className='w-full min-w-0 max-w-full whitespace-normal font-sans'>{children}</div>;
+  },
   ul({ children }) {
     return <ul className='py-1'>{children}</ul>;
   },
@@ -262,9 +267,7 @@ const basicComponents: MarkdownComponent = {
   },
   li({ children }) {
     return (
-      <li
-        className='text-sm leading-7 ml-5 pl-2 text-gray-600 dark:text-gray-300 list-disc [ol_&]:list-decimal'
-      >
+      <li className='text-sm leading-7 ml-5 pl-2 text-gray-600 dark:text-gray-300 list-disc [ol_&]:list-decimal'>
         {children}
       </li>
     );

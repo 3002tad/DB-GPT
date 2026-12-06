@@ -13,9 +13,16 @@ from dbgpt.agent.expand.actions.chart_action import ChartAction, SqlInput
 from dbgpt.agent.expand.actions.dashboard_action import ChartItem, DashboardAction
 from dbgpt.agent.expand.code_assistant_agent import CodeAssistantAgent
 from dbgpt.util.model_output import answer_content, verification_verdict
+from dbgpt.vis.tags.vis_chart import VisChart
+from dbgpt.vis.tags.vis_dashboard import VisDashboard
 
 
 class AnswerProtocolTests(unittest.TestCase):
+    def test_reporter_receives_supported_chart_vocabulary(self):
+        chart_prompt = VisChart().render_prompt()
+        self.assertEqual(VisDashboard().render_prompt(), chart_prompt)
+        self.assertIn("response_bar_chart", chart_prompt)
+
     def test_boolean_reads_final_verdict_not_thoughts(self):
         for wrapper in (
             "<think>False. Example True.</think>\n",

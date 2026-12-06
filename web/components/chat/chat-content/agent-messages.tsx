@@ -19,7 +19,7 @@ function AgentMessages({ data }: Props) {
   return (
     <>
       {data.map((item, index) => (
-        <div key={index} className='rounded'>
+        <div key={index} className='min-w-0 max-w-full rounded'>
           <div className='flex items-center mb-3 text-sm'>
             {item.model ? <ModelIcon model={item.model} /> : <div className='rounded-full w-6 h-6 bg-gray-100' />}
             <div className='ml-2 opacity-70'>
@@ -28,7 +28,7 @@ function AgentMessages({ data }: Props) {
               {item.receiver}
             </div>
           </div>
-          <div className='whitespace-normal text-sm mb-3'>
+          <div className='min-w-0 max-w-full whitespace-normal break-words text-sm mb-3'>
             <GPTVis components={markdownComponents} {...markdownPlugins}>
               {preprocessLaTeX(item.markdown)}
             </GPTVis>

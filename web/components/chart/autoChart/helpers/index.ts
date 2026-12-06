@@ -8,15 +8,20 @@ export type BackEndChartType =
   | 'response_scatter_chart'
   | 'response_area_chart'
   | 'response_heatmap_chart'
+  | 'response_heatmap'
+  | 'response_bubble_chart'
+  | 'response_donut_chart'
+  | 'response_bar'
+  | 'response_line'
   | 'response_table';
 
 type ChartType = ChartId | CustomChartsType;
 
 export const getChartType = (backendChartType: BackEndChartType): ChartType[] => {
-  if (backendChartType === 'response_line_chart') {
+  if (backendChartType === 'response_line_chart' || backendChartType === 'response_line') {
     return ['multi_line_chart', 'multi_measure_line_chart'];
   }
-  if (backendChartType === 'response_bar_chart') {
+  if (backendChartType === 'response_bar_chart' || backendChartType === 'response_bar') {
     return ['multi_measure_column_chart'];
   }
   if (backendChartType === 'response_pie_chart') {
@@ -28,8 +33,10 @@ export const getChartType = (backendChartType: BackEndChartType): ChartType[] =>
   if (backendChartType === 'response_area_chart') {
     return ['area_chart'];
   }
-  if (backendChartType === 'response_heatmap_chart') {
+  if (backendChartType === 'response_heatmap_chart' || backendChartType === 'response_heatmap') {
     return ['heatmap'];
   }
+  if (backendChartType === 'response_bubble_chart') return ['bubble_chart'];
+  if (backendChartType === 'response_donut_chart') return ['donut_chart'];
   return [];
 };

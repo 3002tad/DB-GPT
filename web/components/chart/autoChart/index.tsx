@@ -195,9 +195,9 @@ export const AutoChart = (props: AutoChartProps) => {
   }, [advices, mode, renderChartType, onRenderObservation, advisor, data]);
 
   if (renderChartType) {
-    if (!showControls) return <div className='flex'>{visComponent}</div>;
+    if (!showControls) return <div className='min-w-0 w-full max-w-full'>{visComponent}</div>;
     return (
-      <div>
+      <div className='min-w-0 w-full max-w-full'>
         <Row justify='space-between' className='mb-2'>
           <Col>
             <Space>
@@ -232,7 +232,7 @@ export const AutoChart = (props: AutoChartProps) => {
             </Tooltip>
           </Col>
         </Row>
-        <div className='flex'>{visComponent}</div>
+        <div className='min-w-0 w-full max-w-full'>{visComponent}</div>
       </div>
     );
   }

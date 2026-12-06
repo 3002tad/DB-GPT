@@ -377,6 +377,8 @@ export const CommonZh: Resources['translation'] = {
   water_fall_chart: '瀑布图',
   table: '表格',
   multi_line_chart: '多折线图',
+  step_line_chart: '阶梯折线图',
+  donut_chart: '环形图',
   multi_measure_column_chart: '多指标柱形图',
   multi_measure_line_chart: '多指标折线图',
   Advices: '自动推荐',

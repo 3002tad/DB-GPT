@@ -1497,6 +1497,8 @@ const vi: Record<string, string> = {
   water_fall_chart: 'Biểu đồ thác nước',
   table: 'Bảng',
   multi_line_chart: 'Biểu đồ nhiều đường',
+  step_line_chart: 'Biểu đồ đường bậc thang',
+  donut_chart: 'Biểu đồ vành khuyên',
   multi_measure_column_chart: 'Biểu đồ cột nhiều chỉ số',
   multi_measure_line_chart: 'Biểu đồ đường nhiều chỉ số',
   Advices: 'Gợi ý',
