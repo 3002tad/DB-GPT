@@ -127,3 +127,26 @@ Hội thoại chưa có câu hỏi có tiêu đề dự phòng và mã ngắn. H
 danh sách dùng CSS truncate với giới hạn flex, giữ tooltip chứa tên/mô tả đầy
 đủ; không phụ thuộc phép đo JS ellipsis khi sidebar/layout thay kích thước.
 Không có migration hoặc thay dữ liệu hội thoại lịch sử.
+
+## Đọc đáp án cuối của model có thinking
+
+`dbgpt.util.model_output.answer_content` tách wrapper `vis-thinking` và XML
+thinking ở ngoài phần đáp án trước khi parser xử lý protocol. Nội dung marker
+nằm trong code/JSON của đáp án được giữ nguyên. Thinking chưa đóng không được
+coi là đáp án. Hàm này không tắt reasoning hoặc xóa trace lưu trữ.
+
+CodeEngineer đọc boolean cuối qua `verification_verdict`: nhận True/False
+(kể cả fence và lý do đi kèm), từ chối đáp án thiếu/mơ hồ. Runtime failure
+hoặc output rỗng không gọi model đánh giá. Generic Action JSON parser (Planner,
+DataScientist, Reporter), tín hiệu thiếu bằng chứng của Summarizer và bộ chọn
+Agent cùng bỏ reasoning trước khi đọc nội dung. Bộ chọn tự động ánh xạ tên
+profile sang role của team; phân công trước bằng role giữ nguyên.
+
+Reporter không báo thành công khi danh sách chart rỗng hoặc có truy vấn chart
+thất bại. Kết quả partial vẫn có view để xem, kèm `CHART_QUERY_FAILED` và lỗi
+theo từng chart cho retry hiện hành. Khi tất cả query thành công, content/view
+giữ protocol native. Không thay quyền tool, nguồn số liệu hoặc ngân sách Agent.
+
+Kiểm thử: `packages/dbgpt-app/tests/test_multi_agent_protocols.py` dùng model
+mock, không gọi LLM. Cần chạy lại chuỗi bốn Agent trên UI sau khi triển khai;
+unit test không chứng nhận model tạo chart và tổng hợp đúng trong mọi tình huống.

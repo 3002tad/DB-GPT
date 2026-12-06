@@ -3,7 +3,7 @@
 from typing import Optional, Tuple
 
 from dbgpt.core import ModelMessageRoleType
-from dbgpt.util.string_utils import str_to_bool
+from dbgpt.util.model_output import answer_content, verification_verdict
 
 from ..core.agent import AgentMessage
 from ..core.base_agent import ConversableAgent
@@ -128,6 +128,8 @@ class CodeAssistantAgent(ConversableAgent):
         action_report = message.action_report
         if not action_report:
             return False, "No execution solution results were checked"
+        if not action_report.is_exe_success or not action_report.content.strip():
+            return False, action_report.content or "Code execution returned no output."
         check_result, model = await self.thinking(
             messages=[
                 AgentMessage(
@@ -140,12 +142,18 @@ class CodeAssistantAgent(ConversableAgent):
             ],
             prompt=CHECK_RESULT_SYSTEM_MESSAGE,
         )
-        success = str_to_bool(check_result)
+        try:
+            success = verification_verdict(check_result)
+        except ValueError:
+            return False, (
+                "Verification returned no explicit final True/False verdict; "
+                "the execution result has not been verified."
+            )
         fail_reason = None
         if not success:
             fail_reason = (
                 f"Your answer was successfully executed by the agent, but "
                 f"the goal cannot be completed yet. Please regenerate based on the "
-                f"failure reason:{check_result}"
+                f"failure reason:{answer_content(check_result)}"
             )
         return success, fail_reason

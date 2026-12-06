@@ -26,6 +26,7 @@ from ...._private.pydantic import (
     model_validator,
 )
 from ....util.json_utils import find_json_objects
+from ....util.model_output import answer_content
 from ....vis.base import Vis
 from ...resource.base import AgentResource, Resource, ResourceType
 
@@ -202,7 +203,7 @@ class Action(ABC, Generic[T]):
         Make sure the reply content only has the correct json."""  # noqa: E501
 
     def _ai_message_2_json(self, ai_message: str) -> JsonMessageType:
-        json_objects = find_json_objects(ai_message)
+        json_objects = find_json_objects(answer_content(ai_message))
         json_count = len(json_objects)
         if json_count < 1:
             raise ValueError("Unable to obtain valid output.")

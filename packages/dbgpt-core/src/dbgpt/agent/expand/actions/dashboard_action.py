@@ -76,7 +76,7 @@ class DashboardAction(Action[List[ChartItem]]):
                 is_exe_success=False,
                 content="The requested correctly structured answer could not be found.",
             )
-        if not isinstance(input_param, list):
+        if not isinstance(input_param, list) or not input_param:
             return ActionOutput(
                 is_exe_success=False,
                 content="The requested correctly structured answer could not be found.",
@@ -93,6 +93,7 @@ class DashboardAction(Action[List[ChartItem]]):
                 raise ValueError("The database resource is not found！")
 
             chart_params = []
+            failures = []
             for chart_item in chart_items:
                 chart_dict = {}
                 try:
@@ -102,15 +103,19 @@ class DashboardAction(Action[List[ChartItem]]):
                     chart_dict["data"] = sql_df
                 except Exception as e:
                     logger.warning(f"Sql execute failed！{str(e)}")
+                    failures.append({"title": chart_item.title, "error": str(e)})
+                    chart_dict = chart_item.to_dict()
                     chart_dict["err_msg"] = str(e)
                 chart_params.append(chart_dict)
             if not self.render_protocol:
                 raise ValueError("The render protocol is not initialized!")
             view = await self.render_protocol.display(charts=chart_params)
             return ActionOutput(
-                is_exe_success=True,
+                is_exe_success=not failures,
                 content=json.dumps(
-                    [chart_item.to_dict() for chart_item in chart_items]
+                    {"error": "CHART_QUERY_FAILED", "failures": failures}
+                    if failures
+                    else [chart_item.to_dict() for chart_item in chart_items]
                 ),
                 view=view,
             )

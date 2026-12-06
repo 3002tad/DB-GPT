@@ -4,6 +4,7 @@ import logging
 from typing import Dict, List, Optional, Tuple
 
 from dbgpt.core.interface.message import ModelMessageRoleType
+from dbgpt.util.model_output import answer_content
 
 from ..action.base import ActionOutput
 from ..agent import Agent, AgentMessage
@@ -200,6 +201,7 @@ class AutoPlanChatManager(ManagerAgent):
                 ],
                 prompt=self.select_speaker_msg(agents),
             )
+            fina_name = answer_content(fina_name)
             if not fina_name:
                 raise ValueError("Unable to select next speaker!")
             else:
@@ -218,6 +220,12 @@ class AutoPlanChatManager(ManagerAgent):
 
         # Return the result
         try:
+            # The selector lists profile names, while the team registry uses roles.
+            # Preserve role-based preallocation and resolve an unambiguous name.
+            if name not in self.agent_names:
+                named_agents = [agent for agent in agents if agent.name == name]
+                if len(named_agents) == 1:
+                    name = named_agents[0].role
             return self.agent_by_name(name), model
         except Exception as e:
             logger.exception(f"auto select speaker failed!{str(e)}")

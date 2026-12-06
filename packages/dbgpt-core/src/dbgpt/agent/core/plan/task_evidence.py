@@ -8,6 +8,8 @@ import sqlparse
 from sqlparse import tokens as T
 from sqlparse.sql import Identifier, IdentifierList, Parenthesis
 
+from dbgpt.util.model_output import answer_content
+
 MISSING_DEPENDENCY_EVIDENCE = "MISSING_DEPENDENCY_EVIDENCE"
 
 
@@ -127,12 +129,7 @@ def discovery_does_not_answer_task(sql: str, goal: str) -> bool:
 
 def missing_evidence_response(text: str) -> bool:
     """Recognize the explicit handoff signal and the legacy exact fallback."""
-    answer = re.sub(
-        r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE
-    ).strip()
-    answer = re.sub(
-        r"(?P<fence>`{3,})vis-thinking\b.*?(?P=fence)", "", answer, flags=re.DOTALL
-    ).strip()
+    answer = answer_content(text)
     return answer.startswith(MISSING_DEPENDENCY_EVIDENCE) or answer.rstrip(".! ") == (
         "Did not find the information you want"
     )
