@@ -12,6 +12,8 @@ class ServeRequest(BaseModel):
 
     model_config = ConfigDict(title=f"ServeRequest for {SERVE_APP_NAME_HUMP}")
 
+    include_agent_defaults: bool = Field(False, exclude=True)
+
     chat_scene: Optional[str] = Field(
         None,
         description="The chat scene, e.g. chat_with_db_execute, chat_excel, "

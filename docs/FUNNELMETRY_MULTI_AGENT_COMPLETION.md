@@ -60,3 +60,25 @@ khám phá → phục hồi, metadata hợp lệ, readiness, handoff thiếu d�
 budget retry, mất hiệu lực dependency, bảo toàn bước độc lập, không tự phát
 lại tool tùy ý, và prompt giữ ngôn ngữ gốc. Chúng không tiêu tốn token LLM.
 Vẫn cần triển khai và kiểm thử UI thực tế để xác nhận hành vi model.
+
+## Mẫu chỉ dẫn chung và cách chọn mô hình
+
+Form ứng dụng dùng nhãn **Cách chọn mô hình**, **Mô hình ưu tiên** và
+**Mẫu chỉ dẫn cho Agent**. Priority hiển thị **Ưu tiên mô hình đã chọn**,
+Default hiển thị **Để hệ thống chọn**. Nhãn không đổi giá trị cấu hình lưu trữ.
+
+Danh sách prompt của form có mẫu tích hợp
+**Funnelmetry — Chỉ dẫn Agent mặc định**, mã `funnelmetry-agent-default-v1`.
+Nội dung nguồn ở `dbgpt/agent/core/default_prompt.py`. Đây là lựa chọn có sẵn
+theo version source, không phải bản ghi tự thêm vào MySQL. Không tự áp dụng
+cho các ứng dụng đã lưu. Chọn mẫu cho từng Agent muốn dùng.
+
+Mẫu hướng dẫn làm việc theo bằng chứng, tái sử dụng kết quả phù hợp khi
+follow-up, tự chọn SQL/Python/KB/tool, phục hồi lỗi và giữ ngôn ngữ người dùng.
+Mẫu được ghép sau prompt native để giữ vai trò, resource context và output
+schema. Để trống dùng prompt vai trò. Prompt tùy chỉnh khác vẫn giữ cơ chế
+thay system prompt hiện có; mô tả UI phân biệt rõ mẫu Funnelmetry bổ sung.
+
+API danh sách prompt chỉ đưa mẫu này vào khi `include_agent_defaults=true`;
+đường quản lý prompt thông thường giữ nguyên. Bản mẫu tích hợp không có ID
+bản ghi để sửa/xóa trong MySQL. Không cần migration hoặc publish Knowledge Base.

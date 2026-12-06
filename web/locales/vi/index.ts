@@ -2,6 +2,15 @@ import upstreamVi from './upstream-integration';
 
 // Missing translations deliberately fall back to English in app/i18n.ts.
 const vi: Record<string, string> = {
+  agent_prompt_label: 'Mẫu chỉ dẫn cho Agent',
+  agent_prompt_default: 'Dùng chỉ dẫn mặc định của vai trò',
+  agent_prompt_help:
+    'Mẫu Funnelmetry bổ sung chỉ dẫn chung và giữ vai trò, công cụ, định dạng gốc. Để trống để dùng chỉ dẫn của vai trò.',
+  model_selection_priority: 'Ưu tiên mô hình đã chọn',
+  model_selection_default: 'Để hệ thống chọn',
+  model_selection_auto: 'Tự động chọn mô hình',
+  model_priority_help:
+    'Chọn mô hình ưu tiên cho Agent này. Khi mô hình không khả dụng, hệ thống có thể chuyển sang mô hình khác.',
   language: 'Ngôn ngữ',
   explore: 'Khám phá',
   new_task: 'Tác vụ mới',
@@ -1290,10 +1299,10 @@ const vi: Record<string, string> = {
   add_application: 'Thêm ứng dụng',
   app_name: 'Tên ứng dụng',
   input_app_name: 'Vui lòng nhập tên ứng dụng',
-  LLM_strategy: 'Chiến lược LLM',
-  LLM_strategy_value: 'Giá trị chiến lược LLM',
-  please_select_LLM_strategy: 'Vui lòng chọn chiến lược LLM',
-  please_select_LLM_strategy_value: 'Vui lòng chọn giá trị chiến lược LLM',
+  LLM_strategy: 'Cách chọn mô hình',
+  LLM_strategy_value: 'Mô hình ưu tiên',
+  please_select_LLM_strategy: 'Chọn cách sử dụng mô hình',
+  please_select_LLM_strategy_value: 'Chọn mô hình ưu tiên',
   resource: 'Tài nguyên',
   operators: 'Toán tử',
   Chinese: 'Tiếng Trung',

@@ -7,6 +7,13 @@ interface Resources {
 }
 
 export const CommonZh: Resources['translation'] = {
+  agent_prompt_label: 'Agent 指令模板',
+  agent_prompt_default: '使用角色默认指令',
+  agent_prompt_help: 'Funnelmetry 模板补充通用指令，同时保留角色、工具和输出格式。留空则使用角色默认指令。',
+  model_selection_priority: '优先使用所选模型',
+  model_selection_default: '由系统选择',
+  model_selection_auto: '自动选择模型',
+  model_priority_help: '为 Agent 选择优先模型。模型不可用时，系统可能切换到其他模型。',
   ui_knowledge_general: '通用',
   ui_knowledge_financial: '财务报告',
   ui_request_error: '请求错误',

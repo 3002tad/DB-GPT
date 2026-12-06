@@ -115,6 +115,7 @@ const AutoPlan: React.FC<{
       getPromptList({
         page: 1,
         page_size: 100000,
+        include_agent_defaults: true,
       }),
     );
     return res ?? { items: [] };
@@ -126,13 +127,13 @@ const AutoPlan: React.FC<{
     if (strategy?.length) {
       return strategy.map(item => {
         return {
-          label: language ? item.name : item.name_cn,
+          label: t(`model_selection_${item.value}`, { defaultValue: language ? item.name : item.name_cn }),
           value: item.value,
         };
       });
     }
     return [];
-  }, [data]);
+  }, [data, language, t]);
 
   // 资源类型options
   const resourceTypeOptions: Record<string, any>[] = useMemo(() => {

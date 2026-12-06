@@ -1,4 +1,13 @@
 export const CommonEn = {
+  agent_prompt_label: 'Agent instruction template',
+  agent_prompt_default: 'Use the role’s default instructions',
+  agent_prompt_help:
+    'The Funnelmetry template adds shared guidance while preserving the native role, tools and output format. Leave empty to use the role’s instructions.',
+  model_selection_priority: 'Prefer selected models',
+  model_selection_default: 'Let the system choose',
+  model_selection_auto: 'Automatically select a model',
+  model_priority_help:
+    'Select preferred models for this Agent. The system may switch to another model when they are unavailable.',
   ui_knowledge_general: 'General',
   ui_knowledge_financial: 'Financial reports',
   ui_request_error: 'Request error',
@@ -422,10 +431,10 @@ export const CommonEn = {
   add_application: 'add application',
   app_name: 'App Name',
   input_app_name: 'Please enter the application name',
-  LLM_strategy: 'LLM Strategy',
-  LLM_strategy_value: 'LLM Strategy Value',
-  please_select_LLM_strategy: 'Please select LLM strategy',
-  please_select_LLM_strategy_value: 'Please select LLM strategy value',
+  LLM_strategy: 'Model selection',
+  LLM_strategy_value: 'Preferred models',
+  please_select_LLM_strategy: 'Choose how to select models',
+  please_select_LLM_strategy_value: 'Select preferred models',
   resource: 'Resource',
   operators: 'Operators',
   Chinese: 'Chinese',

@@ -147,6 +147,32 @@ class Service(BaseService[ServeEntity, ServeRequest, ServerResponse]):
             List[ServerResponse]: The response
         """
         query_request = request
+        if request.include_agent_defaults:
+            from dbgpt.agent.core.default_prompt import (
+                DEFAULT_AGENT_GUIDANCE,
+                DEFAULT_AGENT_PROMPT_CODE,
+                DEFAULT_AGENT_PROMPT_NAME,
+            )
+
+            items = self.dao.get_list(query_request)
+            builtin = ServerResponse(
+                prompt_code=DEFAULT_AGENT_PROMPT_CODE,
+                prompt_name=DEFAULT_AGENT_PROMPT_NAME,
+                content=DEFAULT_AGENT_GUIDANCE,
+                prompt_type="agent",
+                prompt_language="vi",
+                prompt_desc="Bổ sung chỉ dẫn chung, giữ prompt vai trò và định dạng gốc.",
+            )
+            return PaginationResult.build_from_all(
+                [builtin]
+                + [
+                    item
+                    for item in items
+                    if item.prompt_code != DEFAULT_AGENT_PROMPT_CODE
+                ],
+                page,
+                page_size,
+            )
         return self.dao.get_list_page(
             query_request, page, page_size, ServeEntity.id.name
         )
@@ -192,6 +218,13 @@ class Service(BaseService[ServeEntity, ServeRequest, ServerResponse]):
             return None
 
     def get_template(self, prompt_code: str) -> Optional[PromptTemplate]:
+        from dbgpt.agent.core.default_prompt import (
+            DEFAULT_AGENT_PROMPT_CODE,
+            default_agent_template,
+        )
+
+        if prompt_code == DEFAULT_AGENT_PROMPT_CODE:
+            return default_agent_template()
         if not prompt_code:
             return None
         query_request = ServeRequest(prompt_code=prompt_code)

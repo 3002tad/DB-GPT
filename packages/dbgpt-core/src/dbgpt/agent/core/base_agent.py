@@ -1494,6 +1494,21 @@ class ConversableAgent(Role, Agent):
                 is_retry_chat=is_retry_chat,
                 **param,
             )
+        if self.bind_prompt:
+            from .default_prompt import APPEND_AGENT_GUIDANCE
+
+            if self.bind_prompt.template_define == APPEND_AGENT_GUIDANCE:
+                native_prompt = await self.build_prompt(
+                    question=question,
+                    is_system=True,
+                    most_recent_memories=most_recent_memories,
+                    resource_vars=resource_vars,
+                    is_retry_chat=is_retry_chat,
+                    **(context or {}),
+                )
+                system_prompt = (
+                    f"{native_prompt}\n\n[Additional agent guidance]\n{system_prompt}"
+                )
         return system_prompt
 
     async def _load_thinking_messages(

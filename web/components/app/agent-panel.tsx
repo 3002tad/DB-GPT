@@ -40,7 +40,12 @@ export default function AgentPanel(props: IProps) {
   const getStrategy = async () => {
     const [_, data] = await apiInterceptors(getAppStrategy());
     if (data) {
-      setStrategyOptions(data?.map(item => ({ label: item.name_cn, value: item.value })));
+      setStrategyOptions(
+        data?.map(item => ({
+          label: t(`model_selection_${item.value}`, { defaultValue: item.name }),
+          value: item.value,
+        })),
+      );
     }
   };
 

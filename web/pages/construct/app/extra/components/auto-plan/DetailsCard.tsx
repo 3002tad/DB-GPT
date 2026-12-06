@@ -22,17 +22,14 @@ const PromptSelect: React.FC<PromptSelectType> = ({ value, onChange, promptList 
   const [curPrompt, setCurPrompt] = useState<Record<string, any>>();
   const { t } = useTranslation();
   useEffect(() => {
-    if (value) {
-      const filterPrompt = promptList?.filter(item => item.prompt_code === value)[0];
-      setCurPrompt(filterPrompt);
-    }
+    setCurPrompt(promptList?.find(item => item.prompt_code === value));
   }, [promptList, value]);
 
   return (
-    <div className='w-2/5 flex items-center gap-2'>
+    <div className='w-full max-w-2xl flex items-center gap-2'>
       <Select
-        className='w-1/2'
-        placeholder={t('please_select_prompt')}
+        className='flex-1 min-w-0'
+        placeholder={t('agent_prompt_default')}
         options={promptList}
         fieldNames={{ label: 'prompt_name', value: 'prompt_code' }}
         onChange={value => {
@@ -51,7 +48,7 @@ const PromptSelect: React.FC<PromptSelectType> = ({ value, onChange, promptList 
         </span>
       )}
       <Modal
-        title={`Prompt ${t('details')}`}
+        title={`${t('agent_prompt_label')} — ${t('details')}`}
         open={showPrompt}
         footer={false}
         width={'60%'}
@@ -135,7 +132,7 @@ const DetailsCard: React.FC<{
           llm_strategy_value: initVal?.llm_strategy_value?.split(','),
         }}
       >
-        <Form.Item label={t('Prompt')} name='prompt_template'>
+        <Form.Item label={t('agent_prompt_label')} name='prompt_template' extra={t('agent_prompt_help')}>
           <PromptSelect promptList={promptList} />
         </Form.Item>
         <Form.Item label={t('LLM_strategy')} required name='llm_strategy'>
@@ -147,7 +144,12 @@ const DetailsCard: React.FC<{
           />
         </Form.Item>
         {strategy === 'priority' && (
-          <Form.Item label={t('LLM_strategy_value')} required name='llm_strategy_value'>
+          <Form.Item
+            label={t('LLM_strategy_value')}
+            required
+            name='llm_strategy_value'
+            extra={t('model_priority_help')}
+          >
             <Select
               mode='multiple'
               className='w-2/5'
