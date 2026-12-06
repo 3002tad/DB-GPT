@@ -23,6 +23,7 @@ from dbgpt_serve.semantic.models import (
     SemTableDao,
     SemTableEntity,
 )
+from dbgpt_serve.semantic.pipeline_catalog import CONNECTION, REFERENCE_VIEW_DESCRIPTIONS
 
 logger = logging.getLogger(__name__)
 
@@ -107,12 +108,16 @@ class SemanticSyncService:
             seen: Dict[str, SemTableEntity] = {}
             for name in snapshot:
                 table = existing.get(name)
-                comment = comments.get(name)
+                reference_description = (
+                    REFERENCE_VIEW_DESCRIPTIONS.get(name) if conn_id == CONNECTION else None
+                )
+                comment = reference_description or comments.get(name)
                 if table is None:
                     table = SemTableEntity(
                         ds_id=space.id,
                         table_name=name,
                         table_comment=comment,
+                        table_type="view" if reference_description else "table",
                         last_sync_at=now,
                     )
                     session.add(table)
@@ -124,6 +129,8 @@ class SemanticSyncService:
                         report.tables_updated += 1
                     table.last_sync_at = now
                     table.status = "active"
+                    if reference_description:
+                        table.table_type = "view"
                 seen[name] = table
                 report = self._sync_columns(
                     session, space.id, table, connector, name, now, report
@@ -133,7 +140,7 @@ class SemanticSyncService:
                 if name not in seen:
                     # The release importer checks these qualified bindings in
                     # PostgreSQL. Default connector discovery covers another schema.
-                    if conn_id == "funnelmetry_handoff" and name.startswith("funnelmetry_demo."):
+                    if conn_id == CONNECTION and name.startswith("funnelmetry_demo."):
                         seen[name] = table
                         continue
                     table.status = "deleted"

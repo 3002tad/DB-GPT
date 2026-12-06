@@ -256,6 +256,25 @@ class TraceRegressionTests(unittest.TestCase):
             answer, [sql_step(sql.replace(" AND ", " OR "))]
         )[1])
 
+    def test_per_dataset_distinct_sessions_inside_cte(self):
+        answer = "Grain: (dataset_id, session_id)."
+        sql = (
+            "WITH counted AS (SELECT c.dataset_id, COUNT(DISTINCT c.session_id) AS n "
+            "FROM funnelmetry_demo.cart_links c GROUP BY c.dataset_id) SELECT * FROM counted"
+        )
+        self.assertEqual(guard_final_claims(answer, [sql_step(sql)]), (answer, []))
+        for wrong_scope in (
+            sql.replace("c.dataset_id, COUNT", "COUNT"),
+            sql.replace("GROUP BY c.dataset_id", "GROUP BY c.dataset_id, c.cart_id"),
+            sql.replace("GROUP BY c.dataset_id", "GROUP BY ROLLUP (c.dataset_id)"),
+            sql.replace("GROUP BY", "JOIN orders o ON o.session_id = c.session_id GROUP BY"),
+        ):
+            with self.subTest(sql=wrong_scope):
+                self.assertIn(
+                    "review_required:unsupported_grain",
+                    guard_final_claims(answer, [sql_step(wrong_scope)])[1],
+                )
+
     def test_unverified_sql_proposal_is_retained_with_review_note(self):
         answer = (
             "Observed ON orders.\n```sql\nSELECT SUM(amount_minor) "
@@ -271,6 +290,30 @@ class TraceRegressionTests(unittest.TestCase):
 
 
 class ClaimScopeRegressionTests(unittest.TestCase):
+    def test_labeled_funnel_limitations_are_retained(self):
+        answer = (
+            "- **Tỷ lệ chuyển đổi giữa các bước** (xem sản phẩm → giỏ → checkout → đơn): "
+            "Đây là các số đếm độc lập; chưa có bằng chứng cohort chung.\n"
+            "- **Bỏ giỏ / bỏ checkout**: Phiên giỏ không checkout chỉ là khoảng trống "
+            "mô tả, không phải bằng chứng abandonment."
+        )
+        self.assertEqual(guard_final_claims(answer, []), (answer, []))
+
+    def test_labeled_measurement_remains_a_claim_when_a_caveat_follows(self):
+        answer = (
+            "- **Tỷ lệ chuyển đổi**: 12%, nhưng chưa có bằng chứng cohort chung."
+        )
+        result, issues = guard_final_claims(answer, [])
+        self.assertIn("conversion_claim", issues)
+        self.assertNotIn("12%", result)
+
+    def test_labeled_limitation_does_not_exempt_later_claim(self):
+        limitation = "- **Tỷ lệ chuyển đổi**: Chưa có bằng chứng cohort chung."
+        result, issues = guard_final_claims(limitation + " Ghi nhận đã giao hàng.", [])
+        self.assertEqual(issues, ["fulfillment_outcome"])
+        self.assertIn(limitation, result)
+        self.assertNotIn("Ghi nhận đã giao hàng", result)
+
     def test_bug14_original_conceptual_answer_is_unchanged(self):
         answer = (
             "Funnel thương mại điện tử là hành trình khách hàng từ tiếp cận đến mua hàng. "

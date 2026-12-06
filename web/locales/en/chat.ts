@@ -586,6 +586,7 @@ export const ChatEn = {
   agent_status_partial: 'Ended with failed steps · {{rounds}} recorded steps · {{calls}} tool steps{{dur}}',
   agent_status_failed: 'Failed · {{rounds}} recorded steps · {{calls}} tool steps{{dur}}',
   agent_status_incomplete: 'Ended, task incomplete · {{rounds}} recorded steps · {{calls}} tool steps{{dur}}',
+  agent_status_answer_delivered: 'Answered, some plan items are unconfirmed · {{rounds}} recorded steps · {{calls}} tool steps{{dur}}',
   agent_execution_status: 'Execution status',
   intent_web_search: 'Search: {{q}}',
   intent_web_fetch: 'Browse: {{url}}',

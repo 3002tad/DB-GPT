@@ -49,7 +49,7 @@ def _artifact_sql(artifacts: Iterable[Any]) -> list[str]:
 _LIMITATION = re.compile(
     r"\b(?:không chứng minh|không suy ra|không phải|chưa đủ|không có đủ|"
     r"không thể kết luận|chưa xác nhận|không rõ|không có dữ liệu|"
-    r"thiếu bằng chứng|does not prove|cannot infer|"
+    r"thiếu bằng chứng|chưa có bằng chứng|does not prove|cannot infer|"
     r"insufficient evidence|not evidence of)\b",
     re.IGNORECASE,
 )
@@ -152,6 +152,17 @@ _PROPOSAL = re.compile(
     r"propose|recommend|may|might|could)\b",
     re.IGNORECASE,
 )
+_LABELED_STATEMENT = re.compile(
+    r"(?P<label>\s*(?:[-*]\s+)?\*\*[^*\n]+\*\*"
+    r"(?:\s*\([^()\n]*\))?\s*:)\s*(?P<body>\S.*)"
+)
+_SCOPE_BEFORE_LIMITATION = re.compile(
+    r"(?:(?:(?:đây là|các số trên là)\s+)?(?:các\s+)?(?:số\s+)?đếm độc lập"
+    r"(?:\s+(?:ở|theo)\s+grain khác nhau)?;|"
+    r"(?:these are )?independent counts(?: at different grains)?;|"
+    r"[^.;!?\n]*\b(?:chỉ là khoảng trống mô tả|only a descriptive gap)\b[^.;!?\n]*,)\s*",
+    re.IGNORECASE,
+)
 
 
 def _dataset_session_grain_supported(queries: list[str]) -> bool:
@@ -201,18 +212,33 @@ def _dataset_session_grain_supported(queries: list[str]) -> bool:
                 and isinstance(predicate.right, exp.Literal)
                 for predicate in filters
             )
+            group = select.args.get("group")
+            group_keys = group.expressions if group else []
+            projected = [column.unalias() for column in select.expressions]
+            dataset_grouped = bool(
+                len(group_keys) == 1
+                and isinstance(group_keys[0], exp.Column)
+                and group_keys[0].name == "dataset_id"
+                and group_keys[0].table in {"", table.alias_or_name}
+                and not any(group.args.get(key) for key in ("rollup", "cube", "grouping_sets"))
+                and any(
+                    isinstance(column, exp.Column)
+                    and column.name == "dataset_id"
+                    and column.table in {"", table.alias_or_name}
+                    for column in projected
+                )
+            )
             # The published demo session view has grain (dataset_id, session_id).
             demo_session_rows = (
                 table.db == "funnelmetry_demo" and table.name == "sessions"
                 and not table.catalog
             )
-            for column in select.expressions:
-                count = column.unalias()
+            for count in projected:
                 if not isinstance(count, exp.Count):
                     continue
                 if demo_session_rows and isinstance(count.this, exp.Star):
                     return True
-                if one_dataset and isinstance(count.this, exp.Distinct):
+                if (one_dataset or dataset_grouped) and isinstance(count.this, exp.Distinct):
                     keys = count.this.expressions
                     if (
                         len(keys) == 1 and isinstance(keys[0], exp.Column)
@@ -221,6 +247,29 @@ def _dataset_session_grain_supported(queries: list[str]) -> bool:
                     ):
                         return True
     return False
+
+
+def _limitation_label_end(line: str) -> int:
+    """Keep a neutral topic label attached to its explicit evidence limitation."""
+    statement = _LABELED_STATEMENT.match(line)
+    if not statement:
+        return 0
+    label, body = statement["label"], statement["body"]
+    if (
+        _MEASURED_VALUE.search(label + " " + body)
+        or _EMPIRICAL_WORDING.search(label)
+        or _EMPIRICAL_ANCHOR.search(label)
+    ):
+        return 0
+    scope = _SCOPE_BEFORE_LIMITATION.match(body)
+    if scope and any(
+        pattern.search(scope[0])
+        for pattern in (_CART_ABANDONMENT, _CART_OUTCOME, _CONVERSION)
+    ):
+        return 0
+    if _LIMITATION.match(body, scope.end() if scope else 0):
+        return statement.start("body")
+    return 0
 
 
 def _has_unverified_sql_examples(content: str, queries: list[str]) -> bool:
@@ -339,12 +388,15 @@ def guard_final_claims(content: str, steps: Iterable[dict[str, Any]],
             continue
         # Keep a supported observation when a later sentence on the same
         # line makes an unsupported interpretation.
+        label_end = _limitation_label_end(line)
+        if label_end:
+            output.append(line[:label_end])
         sentences = re.split(
             r"(?<=[.!?;])(?=\s+\S)|"
             r"(?=,\s*(?:cho thấy|chứng tỏ|suy ra|therefore|which shows|indicating)\b)|"
             r"(?=,\s*(?:nhưng|tuy nhiên|thực tế|but|however|in fact)\b)|"
             r"(?=\s*(?:→|->)\s*)",
-            line, flags=re.IGNORECASE,
+            line[label_end:], flags=re.IGNORECASE,
         )
         for sentence in sentences:
             before = len(issues)

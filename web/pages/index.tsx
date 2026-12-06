@@ -1947,7 +1947,8 @@ const Playground: NextPage = () => {
     setPendingResourceRestore(null);
   }, [pendingResourceRestore, dataSources, knowledgeSpaces, allSkills, _loadingSources, _loadingKnowledge, _loadingSkills, i18n.language]);
 
-  useChatFollowScroll(chatScrollRef, chatContentRef, messages.length > 0, conversationId);
+  const latestUserMessageId = [...messages].reverse().find(msg => msg.role === 'human')?.id;
+  useChatFollowScroll(chatScrollRef, chatContentRef, messages.length > 0, conversationId, latestUserMessageId);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -5413,7 +5414,7 @@ const Playground: NextPage = () => {
                           <LoadingOutlined spin className='text-blue-500' />
                         ) : ['done', 'recovered'].includes(streamStatus.status) ? (
                           <CheckCircleFilled className='text-emerald-500' />
-                        ) : streamStatus.status === 'incomplete' ? (
+                        ) : ['incomplete', 'answer_delivered'].includes(streamStatus.status) ? (
                           <PauseCircleOutlined className='text-slate-400' />
                         ) : (
                           <CloseCircleFilled

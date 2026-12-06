@@ -136,6 +136,42 @@ def test_pending_analysis_after_report_remains_incomplete():
     assert tasks[-1]["status"] == "in_progress"
 
 
+def test_delivered_explicit_summary_does_not_complete_earlier_analysis():
+    from dbgpt_app.openapi.api_v1.task_progress import (
+        chat_delivery_status,
+        pause_unfinished_tasks,
+    )
+
+    tasks = [
+        task("Check coverage", "completed"),
+        task("Analyze the results"),
+        task("Verify cohort", "pending"),
+        dict(task("Summarize evidence and limitations", "pending"), kind="final_response"),
+    ]
+    assert not complete_delivery_task(tasks)
+    assert complete_delivery_task(tasks, summary_delivered=True)
+    assert not complete_delivery_task(tasks, summary_delivered=True)
+    assert tasks[1]["status"] == "in_progress"
+    assert pause_unfinished_tasks(tasks, "vi")
+    assert [item["status"] for item in tasks] == [
+        "completed", "pending", "pending", "completed",
+    ]
+    assert task_plan_meta(tasks) == {"state": "progress", "done": 2, "total": 4}
+    assert chat_delivery_status(tasks) == "answer_delivered"
+
+
+def test_explicit_blocked_or_ambiguous_summary_does_not_use_name_fallback():
+    legacy_summary = task("Return the final summary")
+    explicit_summary = dict(task("Summarize the evidence", "pending"), kind="final_response")
+    for tasks in (
+        [legacy_summary, dict(explicit_summary, blocker="Missing evidence")],
+        [legacy_summary, explicit_summary, dict(explicit_summary)],
+    ):
+        original = [item.copy() for item in tasks]
+        assert not complete_delivery_task(tasks, summary_delivered=True)
+        assert tasks == original
+
+
 @pytest.mark.parametrize(
     "report_task",
     ["生成网页报告", "提交最终报告", "生成数据大屏", "输出看板", "制作可视化页面"],

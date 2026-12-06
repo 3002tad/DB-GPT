@@ -38,11 +38,22 @@ def test_repeat_import_and_scoped_cleanup():
         session.add_all([source, other])
         session.flush()
         session.add(SemTableEntity(ds_id=other.id, table_name="private_other_table"))
+        session.add(SemTableEntity(ds_id=source.id, table_name="current_products"))
         for _ in range(2):
             result = import_release(session, source.id, release, "digest", examples, physical)
             session.commit()
             assert result["assets"] == 2
-        assert session.query(SemTableEntity).filter_by(ds_id=source.id).count() == 2
+        assert session.query(SemTableEntity).filter_by(ds_id=source.id).count() == 3
+        session_view = session.query(SemTableEntity).filter_by(
+            ds_id=source.id, table_name="funnelmetry_demo.sessions"
+        ).one()
+        assert "Phiên truy cập demo" in session_view.table_comment
+        assert session.query(SemEntryEntity).filter_by(target_id=session_view.id).one().entry_name == "asset.sessions"
+        reference_view = session.query(SemTableEntity).filter_by(
+            ds_id=source.id, table_name="current_products"
+        ).one()
+        assert reference_view.table_type == "view"
+        assert reference_view.table_comment
         assert session.query(SemEntryEntity).filter_by(ds_id=source.id).count() == 2
         assert session.query(SemRelationEntity).filter_by(ds_id=source.id).count() == 1
         assert session.query(SemExampleEntity).filter_by(ds_id=source.id).count() == 1

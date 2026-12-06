@@ -33,7 +33,7 @@ export function executionDurationText(summary?: ExecutionSummary): string {
 }
 
 export function settleExecutionSteps<T extends Step>(steps: T[], recordedStatus?: string): T[] {
-  const interrupted = recordedStatus && !['done', 'completed', 'recovered'].includes(recordedStatus);
+  const interrupted = recordedStatus && !['done', 'completed', 'recovered', 'answer_delivered'].includes(recordedStatus);
   return steps.map(step => step.status === 'running'
     ? { ...step, status: interrupted ? 'failed' : 'done' } as T : step);
 }
@@ -63,7 +63,7 @@ export function interruptedAnswer(partial: string, language = 'en'): string {
   return partial.trim() ? `${partial.trim()}\n\n_${notice}_` : notice;
 }
 
-export type ExecutionStatus = 'running' | 'done' | 'recovered' | 'partial' | 'failed' | 'incomplete';
+export type ExecutionStatus = 'running' | 'done' | 'recovered' | 'partial' | 'failed' | 'incomplete' | 'answer_delivered';
 
 /** Ending the stream does not imply that its tools or planned stages succeeded. */
 export function executionStatus(
@@ -74,7 +74,7 @@ export function executionStatus(
 ): ExecutionStatus {
   if (thinking || (!recordedStatus && steps.some(step => step.status === 'running'))) return 'running';
   if (recordedStatus === 'failed' || recordedStatus === 'report_failed') return 'failed';
-  if (recordedStatus && !['done', 'completed'].includes(recordedStatus)) return 'incomplete';
+  if (recordedStatus && !['done', 'completed', 'answer_delivered'].includes(recordedStatus)) return 'incomplete';
   const failed = steps.some(step => step.status === 'failed') || tasks.some(task => task.status === 'error');
   if (failed) {
     // A terminal success plus a later success of the same tool is evidence of
@@ -90,7 +90,9 @@ export function executionStatus(
       tasks.some(task => task.status === 'completed');
     return completed ? 'partial' : 'failed';
   }
-  if (tasks.some(task => task.status !== 'completed') || steps.some(step => step.status !== 'done'))
+  if (steps.some(step => step.status !== 'done')) return 'incomplete';
+  if (recordedStatus === 'answer_delivered') return 'answer_delivered';
+  if (tasks.some(task => task.status !== 'completed' && (task.status !== 'cancelled' || recordedStatus !== 'completed')))
     return 'incomplete';
   return 'done';
 }

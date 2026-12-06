@@ -26,6 +26,12 @@ it('follows content growth, pauses when reading above, and resumes at the bottom
   height = 1200;
   act(resized);
   expect(container.scrollTop).toBe(900);
+  // The event queued by our own scroll arrives after another chunk grows the
+  // page. It must not be mistaken for the reader leaving the bottom.
+  height = 1250;
+  act(() => { container.dispatchEvent(new Event('scroll')); });
+  act(resized);
+  expect(container.scrollTop).toBe(950);
   container.scrollTop = 500;
   act(() => { container.dispatchEvent(new Event('scroll')); });
   height = 1300;

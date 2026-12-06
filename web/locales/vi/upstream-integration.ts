@@ -483,6 +483,7 @@ const upstreamVi = {
   "agent_status_partial": "Kết thúc có bước lỗi · {{rounds}} bước ghi nhận · {{calls}} bước công cụ{{dur}}",
   "agent_status_failed": "Thất bại · {{rounds}} bước ghi nhận · {{calls}} bước công cụ{{dur}}",
   "agent_status_incomplete": "Đã kết thúc, tác vụ chưa hoàn tất · {{rounds}} bước ghi nhận · {{calls}} bước công cụ{{dur}}",
+  "agent_status_answer_delivered": "Đã trả lời, còn mục kế hoạch chưa xác nhận · {{rounds}} bước ghi nhận · {{calls}} bước công cụ{{dur}}",
   "agent_execution_status": "Trạng thái thực thi",
   "intent_web_search": "Tìm kiếm: {{q}}",
   "intent_web_fetch": "Duyệt: {{url}}",

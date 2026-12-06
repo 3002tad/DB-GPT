@@ -1,7 +1,7 @@
 ---
 name: funnelmetry-ecommerce-analysis
 description: Hướng dẫn phân tích dữ liệu thương mại điện tử Funnelmetry bằng metadata có phiên bản, SQL và các công cụ phân tích sẵn có.
-version: 1.0.28
+version: 1.0.29
 ---
 
 # Phân tích dữ liệu Funnelmetry
@@ -11,8 +11,11 @@ trong Funnelmetry. Chọn datasource và công cụ phù hợp với câu hỏi;
 kỹ năng và workflow khác của DB-GPT vẫn có thể được sử dụng.
 
 1. Xác định nguồn, khoảng thời gian, đơn vị và mức chi tiết cần phân tích. Tra
-   semantic catalog hoặc Knowledge Base khớp nguồn và phiên bản. Dùng lại đoạn
-   KB đã truy hồi nếu đủ; chỉ đọc thêm khi thiếu định nghĩa. Nếu KB không khả
+   metadata đã nạp từ Trung tâm ngữ nghĩa để xác định bảng và cột. Nếu metadata
+   cần thiết chưa có, dùng `semantic_get_metadata` khi công cụ khả dụng.
+   Với chỉ số đã công bố, dùng `semantic_get_metric` để lấy đúng định nghĩa và
+   phiên bản. Dùng lại đoạn KB đã truy hồi cho hướng dẫn nghiệp vụ; chỉ đọc thêm
+   khi thiếu định nghĩa. Nếu KB không khả
    dụng, khám phá schema được cấp quyền và nêu giới hạn của kết quả.
 2. Đối chiếu grain, thời gian, coverage và quality liên quan đến từng kết luận.
    Kiểm tra khóa nối và fanout khi kết luận dùng quan hệ giữa các nguồn. Dựa vào
@@ -45,8 +48,9 @@ khi còn thiếu một định nghĩa hoặc phạm vi cụ thể. Khi dữ li�
 đề xuất các chỉ số đếm riêng, có thể nêu tên, grain và nguồn của chỉ số mà
 không cần tính thêm giá trị nếu người dùng chưa yêu cầu.
 Với câu hỏi đếm đơn giản, ưu tiên một tổng hợp lấy cả số đếm và biên thời gian,
-và dùng coverage đã có. Cập nhật tiến độ cùng bước phân tích hữu ích, rồi trả
-lời trực tiếp khi đủ bằng chứng.
+và dùng coverage đã có. Khi còn bước phân tích cần chạy, cập nhật những mục
+đã xác nhận cùng lượt công cụ tiếp theo, kèm ID bằng chứng. Nếu đã đủ bằng
+chứng, trả lời trực tiếp. Không cần thêm một lượt model chỉ để đóng checklist.
 
 Dùng lại schema, coverage và kết quả SQL đã đủ bằng chứng trong cùng lượt phân
 tích; chỉ đọc lại khi đầu vào, nguồn, freshness thay đổi hoặc kết quả trước

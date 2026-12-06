@@ -67,6 +67,8 @@ describe('execution completion status', () => {
   it('does not treat uncompleted planned stages as success', () => {
     expect(executionStatus([done], false, [{ status: 'error' }])).toBe('partial');
     expect(executionStatus([done], false, [{ status: 'pending' }])).toBe('incomplete');
+    expect(executionStatus([done], false, [{ status: 'pending' }], 'answer_delivered')).toBe('answer_delivered');
+    expect(executionStatus([done, failed], false, [{ status: 'pending' }], 'answer_delivered')).toBe('partial');
     expect(executionStatus([done], false, [{ status: 'cancelled' }])).toBe('incomplete');
   });
 

@@ -588,6 +588,7 @@ export const ChatZh: Resources['translation'] = {
   agent_status_partial: '已结束，部分步骤失败 · {{rounds}} 个记录步骤 · {{calls}} 个工具步骤{{dur}}',
   agent_status_failed: '执行失败 · {{rounds}} 个记录步骤 · {{calls}} 个工具步骤{{dur}}',
   agent_status_incomplete: '已结束，任务未完成 · {{rounds}} 个记录步骤 · {{calls}} 个工具步骤{{dur}}',
+  agent_status_answer_delivered: '已答复，部分计划项尚未确认 · {{rounds}} 个记录步骤 · {{calls}} 个工具步骤{{dur}}',
   agent_execution_status: '执行状态',
   intent_web_search: '搜索:{{q}}',
   intent_web_fetch: '浏览网页:{{url}}',

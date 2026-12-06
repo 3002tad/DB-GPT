@@ -4,6 +4,14 @@ import re
 from typing import Any, Dict, List
 
 
+def chat_delivery_status(tasks: List[Dict[str, Any]]) -> str:
+    """A delivered answer and verification of every plan item are separate."""
+    remaining = [task for task in tasks if task.get("status") not in {"completed", "cancelled"}]
+    if any(task.get("blocker") or task.get("status") == "error" for task in remaining):
+        return "incomplete"
+    return "answer_delivered" if remaining else "completed"
+
+
 def pause_unfinished_tasks(tasks: List[Dict[str, Any]], locale: str) -> bool:
     """End running indicators without claiming unfinished objectives succeeded.
 
@@ -28,7 +36,16 @@ def complete_delivery_task(
     report_completed: bool = False,
     summary_delivered: bool = False,
 ) -> bool:
-    """Complete only the active delivery task; leave unrelated work untouched."""
+    """Complete confirmed delivery without inferring progress on other tasks."""
+    explicit_summaries = [task for task in tasks if task.get("kind") == "final_response"]
+    if summary_delivered and explicit_summaries:
+        if len(explicit_summaries) == 1:
+            summary = explicit_summaries[0]
+            if summary.get("status") in {"pending", "in_progress"} and not summary.get("blocker"):
+                summary["status"] = "completed"
+                return True
+        # An explicit summary takes precedence over guesses based on task names.
+        summary_delivered = False
     active = next(
         (i for i, task in enumerate(tasks) if task.get("status") == "in_progress"),
         None,
@@ -67,7 +84,6 @@ def complete_delivery_task(
             content,
         )
     )
-    summary_task = summary_task or tasks[active].get("kind") == "final_response"
     if not ((report_completed and report_task) or (summary_delivered and summary_task)):
         return False
     tasks[active]["status"] = "completed"
