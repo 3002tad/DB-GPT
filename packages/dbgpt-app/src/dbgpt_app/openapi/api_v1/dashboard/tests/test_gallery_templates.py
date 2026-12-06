@@ -69,7 +69,7 @@ def test_ambiguous_style_name_requires_explicit_selection(monkeypatch):
 
     monkeypatch.setattr(
         gallery_templates,
-        "available_gallery_styles",
+        "_gallery_index",
         lambda: "- `catalog:one` — [Same](one.md)\n- `catalog:two` — [Same](two.md)",
     )
     with pytest.raises(ValueError, match="ambiguous"):
@@ -249,10 +249,21 @@ def test_loading_style_reads_only_its_skill_guidance_and_no_other_reference(
     monkeypatch.setattr(Path, "read_text", tracked_read)
     context = gallery_plan_context("design:serenityspa-viz-design")
     assert context["skill"] == "dashboard-design"
-    assert "美业预约管理" in context["instruction"]
+    assert "Spa appointments" in context["instruction"]
     assert len(reads) == 4  # The active index, chosen reference and its two guides.
     assert all("brutal" not in str(path) for path in reads)
     assert context["reference"] == "references/design-serenityspa-viz-design.md"
+
+
+def test_vietnamese_marketing_context_does_not_supply_chinese_reference_copy():
+    import json
+    import re
+
+    context = gallery_plan_context("catalog:store-marketing", locale="vi-VN")
+    assert context["title"] == "Store marketing"
+    assert len(context["widgets"]) == 12
+    assert "Use Vietnamese for the plan" in context["instruction"]
+    assert not re.search(r"[\u3400-\u9fff]", json.dumps(context, ensure_ascii=False))
 
 
 def test_internal_skills_remain_loadable_without_being_standalone_tasks():

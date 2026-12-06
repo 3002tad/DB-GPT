@@ -1,14 +1,14 @@
-# 全国经营指挥大屏
+# National business command center
 
-蓝青科技大屏，以全国地图为中心，联动收入、交付、品类与省区排名。内置合成演示数据，支持全屏与明细放大。
+A blue and cyan overview centered on a national map, with revenue, fulfillment, categories and regional rankings. The demonstration uses synthetic data.
 
 Use this visual reference with dashboard-builder. Titles and chart kinds are suggestions; choose actual metrics and queries from the selected source. The reference contains no executable SQL or sample metric values.
 
 ```json
 {
   "selection": "catalog:national-command",
-  "title": "全国经营指挥大屏",
-  "description": "蓝青科技大屏，以全国地图为中心，联动收入、交付、品类与省区排名。内置合成演示数据，支持全屏与明细放大。",
+  "title": "National business command center",
+  "description": "A blue and cyan overview centered on a national map, with revenue, fulfillment, categories and regional rankings. The demonstration uses synthetic data.",
   "theme": {
     "preset": "graphite",
     "mode": "dark",
@@ -161,77 +161,77 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "revenue",
       "suggested_type": "kpi",
-      "reference_title": "销售收入",
+      "reference_title": "Sales revenue",
       "style": {},
       "colors": []
     },
     {
       "id": "orders",
       "suggested_type": "kpi",
-      "reference_title": "订单总量",
+      "reference_title": "Total orders",
       "style": {},
       "colors": []
     },
     {
       "id": "units",
       "suggested_type": "kpi",
-      "reference_title": "销售件数",
+      "reference_title": "Units sold",
       "style": {},
       "colors": []
     },
     {
       "id": "regions",
       "suggested_type": "kpi",
-      "reference_title": "覆盖省区",
+      "reference_title": "Regions covered",
       "style": {},
       "colors": []
     },
     {
       "id": "categories",
       "suggested_type": "pie",
-      "reference_title": "品类收入构成",
+      "reference_title": "Revenue mix by category",
       "style": {},
       "colors": []
     },
     {
       "id": "ranking",
       "suggested_type": "bar",
-      "reference_title": "省区销售 · Top 8",
+      "reference_title": "Top 8 regions by sales",
       "style": {},
       "colors": []
     },
     {
       "id": "map",
       "suggested_type": "bar",
-      "reference_title": "全国销售分布",
+      "reference_title": "National sales distribution",
       "style": {},
       "colors": []
     },
     {
       "id": "trend",
       "suggested_type": "line",
-      "reference_title": "收入月度走势",
+      "reference_title": "Monthly revenue trend",
       "style": {},
       "colors": []
     },
     {
       "id": "fulfillment",
       "suggested_type": "kpi",
-      "reference_title": "准时交付率",
+      "reference_title": "On-time delivery rate",
       "style": {},
       "colors": []
     },
     {
       "id": "mix",
       "suggested_type": "bar",
-      "reference_title": "各品类订单量",
+      "reference_title": "Orders by category",
       "style": {},
       "colors": []
     },
     {
       "id": "ledger",
       "suggested_type": "table",
-      "reference_title": "省区经营明细",
+      "reference_title": "Regional details",
       "style": {},
       "colors": []
     }

@@ -8,32 +8,23 @@ skill_type: custom
 tags: [设计, DB-GPT, 看板, 美业预约管理]
 ---
 
-# 美业预约管理
+# Spa appointments
 
-适用于美容、SPA 的经营排班与预约分析，不输出医疗效果、诊断或治疗建议。
+Use this style for spa and beauty service scheduling and appointment analysis. Provide operational analysis and avoid medical conclusions, diagnoses or treatment recommendations.
 
-## 执行要点
+Use plum navigation, a rose-white workspace and white schedule panels. Use sage for confirmed bookings and room status, and gold sparingly. Give the calendar and appointments list priority, place room usage in a narrow side column and put operating metrics below. Respect reduced-motion settings and keep text legible. Calculate room use from usable time and disclose excluded maintenance or closure periods. Separate bookings, visits, cancellations and completions. Keep package sales separate from realized redemption revenue. Base member segments on verifiable purchase or visit records, and withhold repeat-visit rates without a unique member identifier. Keep sensitive personal notes out of public views. Use available fonts and background #F8F2EE, text #533D50, plum #795E71, sage #799681 and gold #DCB991.
 
-以梅色导航、玫瑰米白工作区、白色日程面板建立层级，鼠尾草色表达已确认与房间状态，金色只作小面积强调。周历与预约列表为视觉重心，房间负载放在右侧窄栏，经营指标收在底部；避免与宠物门店的橙色三指标布局雷同。动效用于切换日期与更新状态，尊重减少动效设置。不要为了柔和牺牲文本对比。房间利用率按有效可用时段计算，维护/闭店时段排除且写明；预约、到店、取消、完成分开，套餐销售与实际核销收入分开避免重复。会员分层基于可验证的消费/来访记录；缺少唯一ID不估复购率。敏感个人备注不进入公开大屏。标题可用本机宋体回退形成层次，正文使用 DB-GPT 现有无衬线。背景 #F8F2EE、文字 #533D50、主色 #795E71、辅助 #799681/#DCB991。
+For a scheduling optimization request, use available rooms, service durations and peak times to make recommendations. Leave actual bookings and staffing schedules as they are.
 
-## 对话示例
+## Dashboard workflow
 
-“帮我优化排班”时根据可用房间、服务时长与预约高峰提出建议；仅建议，不修改实际预约或员工排班。
-
-## DB-GPT 工作方式
-
-- 按用户的语言交流。先结合已选数据、前文、看板与批注推断意图；表达含糊但可推进时说明一个合理假设并继续。只有会改变结果的缺口才问一个具体问题，不重复通用澄清句。
-- 已选数据库只作只读发现，确认字段、粒度、单位、日期范围、空值与唯一键。没有数据时仍可讨论布局；实际指标生成前请用户选择数据源。示意值须明确标注，绝不伪装成查询结果。
-- 创建可编辑看板时调用现有 dashboard 工具，并加载 dashboard-builder 的工作流：先 plan_dashboard，按现有确认流程创建；修改已存在看板时先 load_dashboard_draft，再提出匹配版本的更改。视觉规范补充业务计划，不能跳过 SQL 校验、保存或发布规则。
-- 用户明确要 HTML 报告时再走报告生成工具；原生看板不得偷偷替换成一张图片或独立 HTML。原生 schema 只使用工具允许的字段、图表类型与主题属性，不传任意 CSS 或不存在的布局枚举。无法完整表达的装饰应收敛成可用的配色/布局，并说明差异。
-- 编辑前保留用户的数据、指标口径和未修改组件。指标变更要同步标题、单位、计算定义；比例聚合先合计分子分母。无目标数据不补造目标、同比或预测。
-- 交付前检查空结果、长标签、窄屏、深浅主题、图例、零值与缺失值；动画响应用户的减少动效偏好。只报告工具确认的执行结果。
-
-## 资源与边界
-
-本目录为 DB-GPT 产品技能，不修改宿主全局配置，不安装外部脚本，不把数据发到参考网站。采用系统与项目已提供字体，缺少外部字体时使用中文回退。界面展示的是风格示意，业务数值在实际使用时来自所选数据。
+- Respond in the user's language. Infer intent from the selected data, conversation, dashboard and annotations. State a reasonable assumption when it is enough to proceed. Ask a focused question when a missing detail would change the result.
+- Use read-only discovery to verify fields, grain, units, date coverage, nulls and keys. Where data is unavailable, discuss the layout and ask for a source before generating metrics. Clearly label illustrative values.
+- Follow dashboard-builder. Plan first and use the existing confirmation flow. When editing, load the existing draft and respect its revision. Use native Dashboard tools, schema fields and layouts. For requested HTML reports, use the report workflow. Explain any visual compromises.
+- Preserve data, metric definitions and untouched components when editing. Update titles, units and definitions when metrics change. Aggregate numerators and denominators before calculating ratios. Avoid invented targets, comparisons or forecasts.
+- Check empty results, long labels, small screens, color themes, legends, zeros and missing values. Report results verified by the tools. Use fonts already available to the project.
 
 
-## 参考来源
+## Reference
 
-参考 [Sive 的相关技能](https://sive.antv.antgroup.com/skills/yYZjko7mRo8aXgBOdn6x) 的场景与视觉方向，规则由 DB-GPT Dashboard Lab 重写，非 Sive 官方发布包。
+[Visual inspiration from Sive](https://sive.antv.antgroup.com/skills/yYZjko7mRo8aXgBOdn6x). Dashboard Lab adapted the guidance for native DB-GPT dashboards.

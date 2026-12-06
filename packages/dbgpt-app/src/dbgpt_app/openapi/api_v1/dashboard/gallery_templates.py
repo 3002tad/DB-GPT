@@ -36,9 +36,13 @@ def load_gallery_reference(selection):
     return reference
 
 
+def _gallery_index():
+    return (design_skill_root() / "references" / "index.md").read_text("utf-8")
+
+
 def available_gallery_styles():
     """Expose the small index only when a user asks the agent to select a style."""
-    return (design_skill_root() / "references" / "index.md").read_text("utf-8")
+    return re.sub(r" <!-- alias: [^\n]+ -->", "", _gallery_index())
 
 
 def resolve_gallery_selection(selection):
@@ -47,14 +51,17 @@ def resolve_gallery_selection(selection):
         raise ValueError("Unknown gallery style reference.")
     selection = selection.strip()
     entries = re.findall(
-        r"^- `((?:catalog|design):[a-z0-9-]+)` — \[([^\]]+)\]",
-        available_gallery_styles(),
+        r"^- `((?:catalog|design):[a-z0-9-]+)` — \[([^\]]+)\]\([^\n)]+\)"
+        r"(?: <!-- alias: ([^\n]+) -->)?$",
+        _gallery_index(),
         flags=re.MULTILINE,
     )
-    if selection in {key for key, _ in entries}:
+    if selection in {key for key, _, _ in entries}:
         return selection
     matches = {
-        key for key, title in entries if title.casefold() == selection.casefold()
+        key
+        for key, title, alias in entries
+        if selection.casefold() in (title.casefold(), alias.casefold())
     }
     if len(matches) != 1:
         raise ValueError(
@@ -67,7 +74,7 @@ def _skill_instructions(path):
     return path.read_text(encoding="utf-8").split("---", 2)[-1].strip()
 
 
-def gallery_plan_context(selection):
+def gallery_plan_context(selection, *, locale=None):
     reference = load_gallery_reference(selection)
     root = design_skill_root()
     instructions = _skill_instructions(root / "SKILL.md")
@@ -75,6 +82,13 @@ def gallery_plan_context(selection):
         guidance = root.parent / selection.removeprefix("design:") / "SKILL.md"
         if guidance.is_file():
             instructions += "\n\n" + _skill_instructions(guidance)
+    if (locale or "").lower().startswith("vi"):
+        instructions += (
+            "\n\nUse Vietnamese for the plan, dashboard title, description, "
+            "chart labels and follow-up messages. Translate reference labels "
+            "for display. Preserve user-supplied titles, SQL identifiers, "
+            "source values and template slot IDs."
+        )
     return {
         "selection": selection,
         "skill": "dashboard-design",

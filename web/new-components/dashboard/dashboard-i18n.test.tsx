@@ -11,7 +11,9 @@ import DashboardAnomalyRuleEditor from './DashboardAnomalyRuleEditor';
 import DashboardDataFreshness from './DashboardDataFreshness';
 import DashboardExtendedChart from './DashboardExtendedChart';
 import DashboardGenerationCard from './DashboardGenerationCard';
-import { GALLERY_DESIGN_SKILL_IDS } from './dashboard-catalog';
+import { AVAILABLE_CATALOG, GALLERY_DESIGN_SKILL_IDS } from './dashboard-catalog';
+import { presentationNames } from './dashboard-catalog-presentation';
+import DashboardTemplateLayoutPreview from './DashboardTemplateLayoutPreview';
 import { dashboardDateLocale, dashboardText, useDashboardTranslation } from './dashboard-i18n';
 import { dashboardTemplateEntry, dashboardTemplatePrompt } from './dashboard-template-entry';
 
@@ -175,6 +177,30 @@ describe('Dashboard locale integration', () => {
             ?.prompt,
         ).toBe('Revenue 需求保持原样');
       }
+    }
+  });
+
+  it('renders the Vietnamese catalog previews and template requests without Chinese labels', async () => {
+    await i18next.changeLanguage('vi');
+    const chinese = /\p{Script=Han}/u;
+    expect(AVAILABLE_CATALOG).toHaveLength(6);
+    for (const template of AVAILABLE_CATALOG) {
+      const preview = render(<DashboardTemplateLayoutPreview template={template} />);
+      const label = preview.container.querySelector('[data-template-layout]')?.getAttribute('aria-label');
+      expect(label).toContain(dashboardText(template.title));
+      expect(label).not.toMatch(chinese);
+      expect(preview.container.textContent).not.toMatch(chinese);
+      expect(dashboardText(template.description)).not.toMatch(chinese);
+      const entry = dashboardTemplateEntry({ creation_mode: 'dashboard', template: template.id });
+      expect(entry?.selection).toBe(`catalog:${template.id}`);
+      expect(entry?.prompt).not.toMatch(chinese);
+      preview.unmount();
+    }
+    for (const title of Object.values(presentationNames)) {
+      expect(dashboardText(title)).not.toMatch(chinese);
+    }
+    for (const name of GALLERY_DESIGN_SKILL_IDS) {
+      expect(dashboardTemplatePrompt(name)).not.toMatch(chinese);
     }
   });
 

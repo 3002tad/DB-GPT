@@ -1,5 +1,26 @@
 /** Built-in module presentation copy; never apply to query results or user text. */
 export const moduleUiVi: Record<string, string> = {
+  'Plan a retail overview using the selected database. Compare sales across stores, months and holiday periods. Configure global year and store filters, SQL parameters and shared data mappings. Present the plan and wait for confirmation.':
+    'Lập kế hoạch bảng tổng quan bán lẻ từ cơ sở dữ liệu đã chọn. So sánh doanh số theo cửa hàng, tháng và kỳ nghỉ lễ. Cấu hình bộ lọc toàn bảng theo năm và cửa hàng, tham số SQL và ánh xạ dữ liệu dùng khi chia sẻ. Trình bày kế hoạch rồi chờ xác nhận.',
+  'Plan a category and market revenue dashboard using the selected database. Show net product revenue after discounts by country and category. Configure global year and shipping country filters, SQL parameters and shared data mappings. Present the plan and wait for confirmation.':
+    'Lập kế hoạch bảng tổng quan doanh thu theo danh mục và thị trường từ cơ sở dữ liệu đã chọn. Hiển thị doanh thu sản phẩm sau chiết khấu theo quốc gia và danh mục. Cấu hình bộ lọc toàn bảng theo năm và quốc gia nhận hàng, tham số SQL và ánh xạ dữ liệu dùng khi chia sẻ. Trình bày kế hoạch rồi chờ xác nhận.',
+  'Performance map': 'Bản đồ hiệu quả kinh doanh',
+  'Quarterly review': 'Đánh giá theo quý',
+  'Data brief': 'Tóm tắt dữ liệu',
+  'Sales receipt': 'Phiếu bán hàng',
+  'Business trends': 'Xu hướng kinh doanh',
+  'Data terminal': 'Trạm dữ liệu',
+  'Executive overview': 'Tổng quan điều hành',
+  'Operations overview': 'Tổng quan vận hành',
+  'Analytics journal': 'Nhật ký phân tích',
+  'Brand performance': 'Hiệu quả thương hiệu',
+  'In-store marketing': 'Tiếp thị tại cửa hàng',
+  'Business operations center': 'Trung tâm điều hành kinh doanh',
+  'Healthcare operations': 'Vận hành dịch vụ y tế',
+  'Inclusive finance': 'Tài chính toàn diện',
+  'Clinical research overview': 'Tổng quan nghiên cứu lâm sàng',
+  'Research journal': 'Nhật ký nghiên cứu',
+  'Voice analytics lab': 'Phân tích tương tác giọng nói',
   'Get started with data sources': 'Bắt đầu với nguồn dữ liệu',
   'Start with a familiar database': 'Bắt đầu với cơ sở dữ liệu quen thuộc',
   'Choose a type to open its connection settings.': 'Chọn loại cơ sở dữ liệu để thiết lập kết nối.',

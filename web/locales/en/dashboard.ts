@@ -109,6 +109,27 @@ const DashboardEn: Record<string, string> = {
   '品牌侧栏与场景主视觉，结合收入指标、全球市场地图、覆盖仪表盘和品类贡献。使用 Northwind 实际订单明细；不推算缺失的转化率或同比。':
     'A branded sidebar and hero visual combine revenue, a global market map, coverage gauges, and category contribution. Uses Northwind order records; missing conversion rates or year-over-year figures are not inferred.',
   门店营销沙盘: 'Store marketing dashboard',
+  '基于当前数据库规划一张零售经营总览看板，门店、月份与节假日销售结构，定位经营变化。包含年份与门店两个可用全局筛选器，完整配置 SQL 参数与分享数据映射，先规划再等待确认。':
+    'Plan a retail overview using the selected database. Compare sales across stores, months and holiday periods. Configure global year and store filters, SQL parameters and shared data mappings. Present the plan and wait for confirmation.',
+  '基于当前数据库规划一张品类收入与市场看板，按国家和品类查看扣除折扣后的商品净收入。包含年份与收货国家两个可用全局筛选器，完整配置 SQL 参数与分享数据映射，先规划再等待确认。':
+    'Plan a category and market revenue dashboard using the selected database. Show net product revenue after discounts by country and category. Configure global year and shipping country filters, SQL parameters and shared data mappings. Present the plan and wait for confirmation.',
+  'PERFORMANCE MAP · 经营结构': 'Performance map',
+  'QUARTERLY JOURNAL · 季度复盘': 'Quarterly review',
+  'DATA BRIEF · 分析档案': 'Data brief',
+  'SALES RECEIPT · 数据凭条': 'Sales receipt',
+  'THE BUSINESS STORY · 经营观察': 'Business trends',
+  'DATA TERMINAL / 数据终端': 'Data terminal',
+  'EXECUTIVE SCOREBOARD · 经营总览': 'Executive overview',
+  'OPERATIONS / 运营观察': 'Operations overview',
+  'ANALYTICS JOURNAL · 数据观察': 'Analytics journal',
+  'BRAND PERFORMANCE · 品牌经营': 'Brand performance',
+  'IN-STORE MARKETING · 门店营销': 'In-store marketing',
+  'BUSINESS OPERATIONS CENTER': 'Business operations center',
+  'CONNECTED HEALTHCARE · 服务运营': 'Healthcare operations',
+  'INCLUSIVE FINANCE · 普惠服务': 'Inclusive finance',
+  'CLINICAL DATA INSIGHTS · 研究总览': 'Clinical research overview',
+  'DATA PULSE / RESEARCH JOURNAL': 'Research journal',
+  'VOICE INTELLIGENCE / TREND LAB': 'Voice analytics lab',
   '奶油底色、橙色重点与硬边阴影；从活动核销、渠道贡献到门店表现，串联营销全貌。内置合成演示数据，可替换自己的数据源。':
     'A cream background, orange accents, and sharp shadows connect campaign redemptions, channel contribution, and store performance. Includes synthetic demo data that you can replace.',
   全国经营指挥大屏: 'National operations display',

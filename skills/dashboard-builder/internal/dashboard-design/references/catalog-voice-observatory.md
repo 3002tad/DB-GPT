@@ -1,14 +1,14 @@
-# AI 语音趋势实验室
+# AI voice trends
 
-黑底玫红科技看板，结合响应延迟、表达评测、会话增长与交互构成。内置可查询的合成演示数据，可替换业务数据源。
+A black and magenta design for response latency, expression evaluation, session growth and interaction mix. The demonstration uses synthetic data.
 
 Use this visual reference with dashboard-builder. Titles and chart kinds are suggestions; choose actual metrics and queries from the selected source. The reference contains no executable SQL or sample metric values.
 
 ```json
 {
   "selection": "catalog:voice-observatory",
-  "title": "AI 语音趋势实验室",
-  "description": "黑底玫红科技看板，结合响应延迟、表达评测、会话增长与交互构成。内置可查询的合成演示数据，可替换业务数据源。",
+  "title": "AI voice trends",
+  "description": "A black and magenta design for response latency, expression evaluation, session growth and interaction mix. The demonstration uses synthetic data.",
   "theme": {
     "preset": "graphite",
     "mode": "dark",
@@ -128,56 +128,56 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "latency",
       "suggested_type": "kpi",
-      "reference_title": "平均语音响应",
+      "reference_title": "Average voice latency",
       "style": {},
       "colors": []
     },
     {
       "id": "expression",
       "suggested_type": "kpi",
-      "reference_title": "表达评测通过率",
+      "reference_title": "Expression evaluation pass rate",
       "style": {},
       "colors": []
     },
     {
       "id": "sessions",
       "suggested_type": "kpi",
-      "reference_title": "累计交互会话",
+      "reference_title": "Interaction sessions",
       "style": {},
       "colors": []
     },
     {
       "id": "voice_share",
       "suggested_type": "kpi",
-      "reference_title": "语音交互占比",
+      "reference_title": "Voice interaction share",
       "style": {},
       "colors": []
     },
     {
       "id": "latency_trend",
       "suggested_type": "line",
-      "reference_title": "响应延迟变化",
+      "reference_title": "Response latency trend",
       "style": {},
       "colors": []
     },
     {
       "id": "expression_ring",
       "suggested_type": "kpi",
-      "reference_title": "表达评测表现",
+      "reference_title": "Expression evaluation breakdown",
       "style": {},
       "colors": []
     },
     {
       "id": "growth",
       "suggested_type": "line",
-      "reference_title": "月度交互增长",
+      "reference_title": "Monthly interaction growth",
       "style": {},
       "colors": []
     },
     {
       "id": "interaction",
       "suggested_type": "pie",
-      "reference_title": "交互方式构成",
+      "reference_title": "Interaction mix",
       "style": {},
       "colors": []
     }

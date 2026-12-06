@@ -1,14 +1,14 @@
-# 门店营销沙盘
+# Store marketing
 
-奶油底色、橙色重点与硬边阴影；从活动核销、渠道贡献到门店表现，串联营销全貌。内置合成演示数据，可替换自己的数据源。
+Cream surfaces, orange accents and hard shadows. Connect campaign redemptions, channel contribution and store performance. The demonstration uses synthetic data.
 
 Use this visual reference with dashboard-builder. Titles and chart kinds are suggestions; choose actual metrics and queries from the selected source. The reference contains no executable SQL or sample metric values.
 
 ```json
 {
   "selection": "catalog:store-marketing",
-  "title": "门店营销沙盘",
-  "description": "奶油底色、橙色重点与硬边阴影；从活动核销、渠道贡献到门店表现，串联营销全貌。内置合成演示数据，可替换自己的数据源。",
+  "title": "Store marketing",
+  "description": "Cream surfaces, orange accents and hard shadows. Connect campaign redemptions, channel contribution and store performance. The demonstration uses synthetic data.",
   "theme": {
     "preset": "warm",
     "mode": "light",
@@ -172,84 +172,84 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "campaigns",
       "suggested_type": "kpi",
-      "reference_title": "营销活动",
+      "reference_title": "Campaigns",
       "style": {},
       "colors": []
     },
     {
       "id": "redemptions",
       "suggested_type": "kpi",
-      "reference_title": "活动核销",
+      "reference_title": "Campaign redemptions",
       "style": {},
       "colors": []
     },
     {
       "id": "basket",
       "suggested_type": "kpi",
-      "reference_title": "核销客单价",
+      "reference_title": "Average redemption basket",
       "style": {},
       "colors": []
     },
     {
       "id": "reach",
       "suggested_type": "kpi",
-      "reference_title": "活动触达",
+      "reference_title": "Campaign reach",
       "style": {},
       "colors": []
     },
     {
       "id": "trend",
       "suggested_type": "line",
-      "reference_title": "活动核销趋势",
+      "reference_title": "Redemption trends",
       "style": {},
       "colors": []
     },
     {
       "id": "channels",
       "suggested_type": "pie",
-      "reference_title": "渠道贡献",
+      "reference_title": "Channel contribution",
       "style": {},
       "colors": []
     },
     {
       "id": "promotions",
       "suggested_type": "bar",
-      "reference_title": "热门营销活动",
+      "reference_title": "Top campaigns",
       "style": {},
       "colors": []
     },
     {
       "id": "revenue",
       "suggested_type": "bar",
-      "reference_title": "渠道收入趋势",
+      "reference_title": "Revenue trend by channel",
       "style": {},
       "colors": []
     },
     {
       "id": "ledger",
       "suggested_type": "table",
-      "reference_title": "活动经营明细",
+      "reference_title": "Campaign details",
       "style": {},
       "colors": []
     },
     {
       "id": "venues",
       "suggested_type": "bar",
-      "reference_title": "门店收入分布",
+      "reference_title": "Revenue by store",
       "style": {},
       "colors": []
     },
     {
       "id": "conversion",
       "suggested_type": "kpi",
-      "reference_title": "触达核销率",
+      "reference_title": "Reach-to-redemption rate",
       "style": {},
       "colors": []
     },
     {
       "id": "visits",
       "suggested_type": "bar",
-      "reference_title": "各渠道到店次数",
+      "reference_title": "Store visits by channel",
       "style": {},
       "colors": []
     }

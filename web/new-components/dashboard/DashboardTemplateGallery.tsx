@@ -27,7 +27,9 @@ const preferredPriority = (id: string) => {
 };
 
 export default function DashboardTemplateGallery({ featured = false }: { featured?: boolean }) {
-  useDashboardTranslation();
+  const language = useDashboardTranslation();
+  // Screenshot covers contain labels baked into the image.
+  const showScreenshot = language.startsWith('zh');
   const router = useRouter();
   const [category, setCategory] = useState('全部');
   const [search, setSearch] = useState('');
@@ -91,7 +93,7 @@ export default function DashboardTemplateGallery({ featured = false }: { feature
           aria-label={dt('预览模板 {{value0}}', { value0: dt(item.title) })}
           onClick={() => open(item)}
         >
-          {proof?.previewKind === 'layout' ? (
+          {proof?.previewKind === 'layout' || !showScreenshot ? (
             <DashboardTemplateLayoutPreview template={item} />
           ) : proof?.preview ? (
             <>
@@ -107,7 +109,7 @@ export default function DashboardTemplateGallery({ featured = false }: { feature
           ) : (
             <div className={styles.assetCover}>
               <strong>{dt(item.title)}</strong>
-              <span>{item.sourceNames[0]}</span>
+              <span>{dashboardSourceLabel(item.sourceNames[0])}</span>
             </div>
           )}
           <span className={styles.badge}>{dt(item.category)}</span>
@@ -278,7 +280,7 @@ export default function DashboardTemplateGallery({ featured = false }: { feature
             </Button>
           }
         >
-          {catalogProof(selected.id)?.preview ? (
+          {showScreenshot && catalogProof(selected.id)?.preview ? (
             <Image
               src={catalogProof(selected.id)!.preview!}
               alt={dt('{{value0}}模板示例预览', { value0: dt(selected.title) })}

@@ -1,14 +1,14 @@
-# 品类收入与市场
+# Category revenue and markets
 
-按国家和品类查看扣除折扣后的商品净收入。
+Explore product revenue after discounts by country and category.
 
 Use this visual reference with dashboard-builder. Titles and chart kinds are suggestions; choose actual metrics and queries from the selected source. The reference contains no executable SQL or sample metric values.
 
 ```json
 {
   "selection": "catalog:northwind-revenue",
-  "title": "品类收入与市场",
-  "description": "按国家和品类查看扣除折扣后的商品净收入。",
+  "title": "Category revenue and markets",
+  "description": "Explore product revenue after discounts by country and category.",
   "theme": {
     "preset": "warm",
     "mode": "light",
@@ -97,35 +97,35 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "total",
       "suggested_type": "kpi",
-      "reference_title": "商品净收入",
+      "reference_title": "Net product revenue",
       "style": {},
       "colors": []
     },
     {
       "id": "ranking",
       "suggested_type": "bar",
-      "reference_title": "品类净收入排行",
+      "reference_title": "Category revenue ranking",
       "style": {},
       "colors": []
     },
     {
       "id": "markets",
       "suggested_type": "bar",
-      "reference_title": "国家与品类收入",
+      "reference_title": "Revenue by country and category",
       "style": {},
       "colors": []
     },
     {
       "id": "trend",
       "suggested_type": "line",
-      "reference_title": "商品净收入月度趋势",
+      "reference_title": "Monthly net product revenue",
       "style": {},
       "colors": []
     },
     {
       "id": "details",
       "suggested_type": "table",
-      "reference_title": "市场收入明细",
+      "reference_title": "Market revenue details",
       "style": {},
       "colors": []
     }

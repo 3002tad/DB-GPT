@@ -1,14 +1,14 @@
-# 零售经营总览
+# Retail overview
 
-门店、月份与节假日销售结构，定位经营变化。
+Compare sales across stores, months, and holiday versus ordinary weeks.
 
 Use this visual reference with dashboard-builder. Titles and chart kinds are suggestions; choose actual metrics and queries from the selected source. The reference contains no executable SQL or sample metric values.
 
 ```json
 {
   "selection": "catalog:retail-overview",
-  "title": "零售经营总览",
-  "description": "门店、月份与节假日销售结构，定位经营变化。",
+  "title": "Retail overview",
+  "description": "Compare sales across stores, months, and holiday versus ordinary weeks.",
   "theme": {
     "preset": "clarity",
     "mode": "light",
@@ -97,35 +97,35 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "total",
       "suggested_type": "kpi",
-      "reference_title": "销售额",
+      "reference_title": "Sales",
       "style": {},
       "colors": []
     },
     {
       "id": "scope",
       "suggested_type": "kpi",
-      "reference_title": "覆盖门店",
+      "reference_title": "Stores covered",
       "style": {},
       "colors": []
     },
     {
       "id": "trend",
       "suggested_type": "line",
-      "reference_title": "销售额月度趋势",
+      "reference_title": "Monthly sales trend",
       "style": {},
       "colors": []
     },
     {
       "id": "ranking",
       "suggested_type": "bar",
-      "reference_title": "门店销售排行",
+      "reference_title": "Store sales ranking",
       "style": {},
       "colors": []
     },
     {
       "id": "structure",
       "suggested_type": "bar",
-      "reference_title": "普通周与节假日销售",
+      "reference_title": "Ordinary and holiday week sales",
       "style": {},
       "colors": []
     }

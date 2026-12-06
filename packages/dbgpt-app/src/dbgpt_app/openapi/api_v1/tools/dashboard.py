@@ -930,7 +930,9 @@ def make_dashboard_planner_tools(
     ):
         from ..dashboard.gallery_templates import gallery_plan_context
 
-        gallery_context = gallery_plan_context(gallery_template)
+        gallery_context = gallery_plan_context(
+            gallery_template, locale=react_state.get("_ui_locale")
+        )
         react_state["dashboard_gallery_context"] = gallery_context
     original_stream_callback = stream_callback
 
@@ -1308,7 +1310,9 @@ def make_dashboard_planner_tools(
                 return _tool_result(json.dumps(gallery_context, ensure_ascii=False))
             return _tool_result(available_gallery_styles())
         try:
-            context = gallery_plan_context(selection)
+            context = gallery_plan_context(
+                selection, locale=react_state.get("_ui_locale")
+            )
         except (ValueError, OSError) as exc:
             return _tool_result(f"Dashboard style could not be loaded: {exc}")
         gallery_template, gallery_context = selection, context

@@ -1,14 +1,14 @@
-# 品牌营收驾驶舱
+# Brand revenue dashboard
 
-品牌侧栏与场景主视觉，结合收入指标、全球市场地图、覆盖仪表盘和品类贡献。使用 Northwind 实际订单明细；不推算缺失的转化率或同比。
+Brand navigation and a hero area combine revenue metrics, a global market map, coverage and category contribution. The reference uses Northwind order lines and does not infer unavailable conversion rates or year-over-year growth.
 
 Use this visual reference with dashboard-builder. Titles and chart kinds are suggestions; choose actual metrics and queries from the selected source. The reference contains no executable SQL or sample metric values.
 
 ```json
 {
   "selection": "catalog:brand-revenue",
-  "title": "品牌营收驾驶舱",
-  "description": "品牌侧栏与场景主视觉，结合收入指标、全球市场地图、覆盖仪表盘和品类贡献。使用 Northwind 实际订单明细；不推算缺失的转化率或同比。",
+  "title": "Brand revenue dashboard",
+  "description": "Brand navigation and a hero area combine revenue metrics, a global market map, coverage and category contribution. The reference uses Northwind order lines and does not infer unavailable conversion rates or year-over-year growth.",
   "theme": {
     "preset": "ocean",
     "mode": "light",
@@ -172,7 +172,7 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "hero",
       "suggested_type": "kpi",
-      "reference_title": "商品净收入",
+      "reference_title": "Net product revenue",
       "style": {
         "hero_image": "/dashboard-templates/assets/brand-revenue-hero.png"
       },
@@ -181,7 +181,7 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "customers",
       "suggested_type": "kpi",
-      "reference_title": "下单客户",
+      "reference_title": "Ordering customers",
       "style": {
         "metric_icon": "team"
       },
@@ -190,7 +190,7 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "regions",
       "suggested_type": "kpi",
-      "reference_title": "覆盖市场",
+      "reference_title": "Markets covered",
       "style": {
         "metric_icon": "global"
       },
@@ -199,7 +199,7 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "units",
       "suggested_type": "kpi",
-      "reference_title": "销售件数",
+      "reference_title": "Units sold",
       "style": {
         "metric_icon": "shopping"
       },
@@ -208,7 +208,7 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "months",
       "suggested_type": "kpi",
-      "reference_title": "有销售月份",
+      "reference_title": "Months with sales",
       "style": {
         "metric_icon": "calendar"
       },
@@ -217,7 +217,7 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "average",
       "suggested_type": "kpi",
-      "reference_title": "平均明细净额",
+      "reference_title": "Average net order line value",
       "style": {
         "metric_icon": "revenue"
       },
@@ -226,7 +226,7 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "categories",
       "suggested_type": "kpi",
-      "reference_title": "在售品类",
+      "reference_title": "Categories sold",
       "style": {
         "metric_icon": "appstore"
       },
@@ -235,35 +235,35 @@ Use this visual reference with dashboard-builder. Titles and chart kinds are sug
     {
       "id": "world",
       "suggested_type": "bar",
-      "reference_title": "全球市场 · 商品净收入",
+      "reference_title": "Global markets by net product revenue",
       "style": {},
       "colors": []
     },
     {
       "id": "coverage",
       "suggested_type": "kpi",
-      "reference_title": "市场覆盖范围",
+      "reference_title": "Market coverage",
       "style": {},
       "colors": []
     },
     {
       "id": "activity",
       "suggested_type": "table",
-      "reference_title": "最近日期 · 市场收入",
+      "reference_title": "Latest market revenue",
       "style": {},
       "colors": []
     },
     {
       "id": "contribution",
       "suggested_type": "bar",
-      "reference_title": "品类收入贡献",
+      "reference_title": "Category contribution",
       "style": {},
       "colors": []
     },
     {
       "id": "trend",
       "suggested_type": "line",
-      "reference_title": "收入月度趋势",
+      "reference_title": "Monthly revenue trend",
       "style": {},
       "colors": []
     }

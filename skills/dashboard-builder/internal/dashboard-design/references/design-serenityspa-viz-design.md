@@ -1,14 +1,14 @@
-# 美业预约管理
+# Spa appointments
 
-用梅色导航、轻盈的周历与鼠尾草色状态，串起预约、房间安排和会员经营。
+Use plum navigation, a light weekly calendar and sage status accents for appointments, room availability and member activity.
 
 Use this visual reference with dashboard-builder. Titles and chart kinds are suggestions; choose actual metrics and queries from the selected source. The reference contains no executable SQL or sample metric values.
 
 ```json
 {
   "selection": "design:serenityspa-viz-design",
-  "title": "美业预约管理",
-  "description": "用梅色导航、轻盈的周历与鼠尾草色状态，串起预约、房间安排和会员经营。",
+  "title": "Spa appointments",
+  "description": "Use plum navigation, a light weekly calendar and sage status accents for appointments, room availability and member activity.",
   "guidance": "serenityspa-viz-design",
   "theme": {
     "preset": "warm",

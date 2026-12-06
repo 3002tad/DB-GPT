@@ -296,7 +296,7 @@ export default function DashboardRenderer({
         )}
         {presentation && (
           <header className={sceneStyles.heading} data-catalog-heading>
-            <span className={sceneStyles.eyebrow}>{presentationNames[presentation]}</span>
+            <span className={sceneStyles.eyebrow}>{dt(presentationNames[presentation])}</span>
             <h2>{schema.dashboard.title}</h2>
             <p>{schema.dashboard.description}</p>
             {showcase && (

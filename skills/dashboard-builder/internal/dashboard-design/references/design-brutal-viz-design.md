@@ -1,14 +1,14 @@
-# 海报式营销
+# Poster marketing
 
-用醒目的标题、明确的块面和硬边结构，突出营销活动的关键结果与贡献。
+Use bold typography, distinct blocks and hard edges to highlight the main campaign outcomes and contributions.
 
 Use this visual reference with dashboard-builder. Titles and chart kinds are suggestions; choose actual metrics and queries from the selected source. The reference contains no executable SQL or sample metric values.
 
 ```json
 {
   "selection": "design:brutal-viz-design",
-  "title": "海报式营销",
-  "description": "用醒目的标题、明确的块面和硬边结构，突出营销活动的关键结果与贡献。",
+  "title": "Poster marketing",
+  "description": "Use bold typography, distinct blocks and hard edges to highlight the main campaign outcomes and contributions.",
   "guidance": "brutal-viz-design",
   "theme": {
     "preset": "warm",
