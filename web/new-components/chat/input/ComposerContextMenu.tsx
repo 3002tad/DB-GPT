@@ -107,7 +107,7 @@ export default function ComposerContextMenu({
                   <span className={styles.description}>
                     {presentation
                       ? t(presentation.description)
-                      : (i18n.language.startsWith('en') && suite.manifest_snapshot?.description_en) ||
+                      : (!i18n.language.startsWith('zh') && suite.manifest_snapshot?.description_en) ||
                         suite.manifest_snapshot?.description}
                   </span>
                 </span>

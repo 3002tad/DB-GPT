@@ -2924,15 +2924,10 @@ async def _react_agent_stream_impl(
             and _is_dashboard_workflow_request(user_input)
         )
     ):
-        locale = str((dialogue.ext_info or {}).get("locale", "zh")).lower()
+        locale = str((dialogue.ext_info or {}).get("locale", "en"))
         yield _sse_event(
             AgentFinalAnswer(
-                content=(
-                    "Choose an available data source or upload a CSV/Excel file "
-                    "before generating a dashboard."
-                    if locale.startswith("en")
-                    else "请选择可用数据源或上传 CSV / Excel 文件，再生成看板。"
-                )
+                content=execution_copy(locale)["dashboard_missing_source"]
             ).to_sse_payload()
         )
         yield _sse_event({"type": "done"})
@@ -3463,6 +3458,13 @@ async def _react_agent_stream_impl(
 
     # ── Stream queue (created early so question tool can use it) ────────
     stream_queue: asyncio.Queue = asyncio.Queue()
+    stream_loop = asyncio.get_running_loop()
+
+    def publish_task_plan(tasks: List[Dict[str, Any]]) -> None:
+        # A synchronous tool may execute in a worker thread.
+        stream_loop.call_soon_threadsafe(
+            stream_queue.put_nowait, {"type": "plan.update", "tasks": tasks}
+        )
 
     active_react_round = 1
 
@@ -3555,7 +3557,7 @@ async def _react_agent_stream_impl(
         react_state, DEFAULT_SKILLS_DIR
     )
     report_tools = traceable_report_capability.tools
-    todowrite_tool = make_todowrite(_todo_list, stream_callback, react_state)
+    todowrite_tool = make_todowrite(_todo_list, publish_task_plan, react_state)
     code_tool = make_code_interpreter(react_state)
     bash_tool = make_shell_interpreter(react_state)
     html_interpreter_tool = make_html_interpreter(react_state, DEFAULT_SKILLS_DIR)
@@ -4980,6 +4982,9 @@ or substitute a textual summary for a requested report.
             # them verbatim so the web client can render plan/widget progress and
             # the final editor link without scraping tool text.
             yield _sse_event(event)
+        elif event_type == "plan.update":
+            if not react_state.get("financial_plan"):
+                yield _sse_event(event)
         elif event_type == "financial.execution":
             round_num = event["round"]
             action = event["action"]
@@ -5328,7 +5333,7 @@ or substitute a textual summary for a requested report.
                 # completed. Delivery is reconciled after verifying outcomes.
                 continue
 
-            # ── TodoWrite: emit plan.update SSE and show step card ──
+            # ── TodoWrite: record the step card for history ──
             if action and action.lower() == "todowrite":
                 pending_thoughts.pop(round_num, [])
                 pending_action_intentions.pop(round_num, None)
@@ -5391,8 +5396,6 @@ or substitute a textual summary for a requested report.
                     }
                 )
 
-                if not react_state.get("financial_plan"):
-                    yield _sse_event({"type": "plan.update", "tasks": todos_payload})
                 from dbgpt.agent.expand.model_progress import model_progress
 
                 yield _sse_event({"type": "model.progress", **model_progress(react_state)})
@@ -5605,10 +5608,6 @@ or substitute a textual summary for a requested report.
                         succeeded=status == "done",
                     )
 
-            # Native batches can include todowrite alongside SQL. Always project
-            # the actual plan, not only the single-tool todowrite branch.
-            if _todo_list and not react_state.get("financial_plan"):
-                yield _sse_event({"type": "plan.update", "tasks": copy.deepcopy(_todo_list)})
             # Mark step as done and track as last completed
             yield step_done(react_step_id, status)
             report_task_completed = False
@@ -5770,7 +5769,7 @@ or substitute a textual summary for a requested report.
                 if reply.action_report and not reply.action_report.is_exe_success
                 else None
             )
-            or (reply.content if not reply.action_report else "主流程未提交完整结果")
+            or (reply.content if not reply.action_report else fallback_copy["main_incomplete"])
         )
         if str(execution_error).startswith(
             ("TOOL_PROTOCOL_RETRY_EXHAUSTED:", "FINANCIAL_NO_PROGRESS:")
@@ -5780,13 +5779,6 @@ or substitute a textual summary for a requested report.
         if budget_stop:
             execution_status = "incomplete"
             execution_reason = budget_stop
-        status_label = {
-            "timeout": "运行超时",
-            "step_limit": "达到执行步数上限",
-            "failed": "执行失败",
-            "report_failed": "报告渲染失败",
-            "incomplete": "任务未完成",
-        }.get(execution_status, "任务未完成")
         completed = [t["content"] for t in _todo_list if t.get("status") == "completed"]
         remaining = [
             t["content"]
@@ -6561,6 +6553,7 @@ class SqlRunRequest(_BaseModel):
     con_uid: str
     sql: str
     db_name: Optional[str] = None
+    locale: Optional[str] = None
 
 
 @router.post("/v1/chat/sql/run", response_model=Result)
@@ -6585,10 +6578,11 @@ async def chat_sql_run(
     )
 
     actor_id = user_token.user_id if user_token else None
+    copy_text = execution_copy(request.locale or "en")["sql_rerun"]
     conv_uid = (request.con_uid or "").strip()
     sql = (request.sql or "").strip().rstrip(";")
     if not conv_uid or not sql:
-        return Result.failed(msg="con_uid 与 sql 均为必填")
+        return Result.failed(msg=copy_text["missing_input"])
     try:
         conversation = _get_conversation_service().get(
             ServeRequest(conv_uid=conv_uid, user_name=actor_id)
@@ -6598,19 +6592,19 @@ async def chat_sql_run(
     if conversation is None:
         from fastapi import HTTPException
 
-        raise HTTPException(status_code=404, detail="Conversation not found")
+        raise HTTPException(status_code=404, detail=copy_text["conversation_not_found"])
 
     database_name = (request.db_name or "").strip() or None
     ext_info = getattr(conversation, "ext_info", None)
     if not database_name and isinstance(ext_info, dict):
         database_name = ext_info.get("database_name") or None
     if not database_name:
-        return Result.failed(msg="该会话未绑定数据源，无法重跑 SQL")
+        return Result.failed(msg=copy_text["missing_datasource"])
 
     forbidden_kw = check_read_only(sql)
     if forbidden_kw:
         return Result.failed(
-            msg=f"安全限制: 不允许执行 {forbidden_kw} 语句，仅支持 SELECT 查询。"
+            msg=copy_text["read_only"].format(keyword=forbidden_kw)
         )
 
     try:
@@ -6626,7 +6620,7 @@ async def chat_sql_run(
     except ValueError as e:
         return Result.failed(msg=str(e))
     except Exception as e:
-        return Result.failed(msg=f"查询失败: {e}")
+        return Result.failed(msg=f"{copy_text['failed']}: {e}")
 
     col_names, rows = normalize_result(result) if result else ([], [])
     return Result.succ(

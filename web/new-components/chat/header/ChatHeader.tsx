@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/use-ui-text';
 import { apiInterceptors, collectApp, unCollectApp } from '@/client/api';
 import { ChatContentContext } from '@/pages/chat';
 import { ExportOutlined, LoadingOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
@@ -16,6 +17,7 @@ const ChatHeader: React.FC<{ isScrollToTop: boolean }> = ({ isScrollToTop }) => 
     useContext(ChatContentContext);
 
   const { t } = useTranslation();
+  const tr = useUiText();
 
   const appScene = useMemo(() => {
     return appInfo?.team_context?.chat_scene || 'chat_agent';
@@ -108,7 +110,7 @@ const ChatHeader: React.FC<{ isScrollToTop: boolean }> = ({ isScrollToTop }) => 
         </div>
         {!!appInfo?.recommend_questions?.length && (
           <div className='absolute  bottom-[-40px] left-0'>
-            <span className='text-sm text-[#525964] dark:text-[rgba(255,255,255,0.65)] leading-6'>或许你想问：</span>
+            <span className='text-sm text-[#525964] dark:text-[rgba(255,255,255,0.65)] leading-6'>{tr("或许你想问：", "Suggested questions:")}</span>
             {appInfo.recommend_questions.map((item, index) => (
               <Tag
                 key={item.id}

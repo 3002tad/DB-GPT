@@ -1,3 +1,4 @@
+import { uiText } from '@/hooks/use-ui-text';
 import { useStreamState } from '@/hooks/use-stream-state';
 import { useChatFollowScroll } from '@/hooks/use-chat-follow-scroll';
 import { ChatContext } from '@/app/chat-context';
@@ -519,6 +520,7 @@ interface ExecutionStep {
   id: string;
   step: number;
   title?: string;
+  phase?: string;
   detail: string;
   status: 'running' | 'done' | 'failed' | 'pending';
   action?: string;
@@ -779,13 +781,16 @@ const convertToManusFormat = (
       // Build a user-friendly subtitle: strip "Action: " prefix from the first line
       const firstLine = cleanDetail?.split('\n')[0] || '';
       const friendlySubtitle = firstLine.replace(/^Action:\s*/i, '').slice(0, 80);
+      const isPreloadedSkill = step.phase === 'skill_loading' && step.action === 'load_skill';
       return {
         id: step.id,
         type: getStepType(step.title, step.action),
-        title: financialStepTitle(step) || step.title || `Step ${step.step}`,
+        title: isPreloadedSkill
+          ? t?.('timeline_read_skill') || 'Read skill'
+          : financialStepTitle(step) || step.title || `Step ${step.step}`,
         subtitle: financialStepSubtitle(step, execution.outputs[step.id] || []) || friendlySubtitle || undefined,
         description: cleanDetail || undefined,
-        phase: (step as any).phase,
+        phase: step.phase,
         status: getStepStatus(step.status),
         action: step.action,
         actionInput: step.actionInput,
@@ -974,7 +979,8 @@ const Playground: NextPage = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const { usageReady, confirmUsageReady } = useConversationUsageReady(conversationId);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const chatContentRef = useRef<HTMLDivElement>(null);
 
   // --- Session files (Task12): rail drafts + send snapshots ---------------
   const resetSessionFiles = sessionFiles.resetSession;
@@ -1497,6 +1503,7 @@ const Playground: NextPage = () => {
         con_uid: convUid,
         sql,
         db_name: dbName,
+        locale: i18n.language,
       });
       const body = res?.data;
       if (!body || body.success === false) {
@@ -1524,7 +1531,7 @@ const Playground: NextPage = () => {
       }
       return payload;
     },
-    [t],
+    [i18n.language, t],
   );
 
   // Global turn status line (Codex-style): one summary line at the end
@@ -1940,7 +1947,7 @@ const Playground: NextPage = () => {
     setPendingResourceRestore(null);
   }, [pendingResourceRestore, dataSources, knowledgeSpaces, allSkills, _loadingSources, _loadingKnowledge, _loadingSkills, i18n.language]);
 
-  useChatFollowScroll(messagesEndRef, messages);
+  useChatFollowScroll(chatScrollRef, chatContentRef, messages.length > 0, conversationId);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -3429,7 +3436,7 @@ const Playground: NextPage = () => {
           // Parallel sub-agent events -> grouped card state. Parsing is a
           // pure function in use-subagent-stream; the apply (setState) stays
           // here because processEvent closes over setExecutionMap (review I3).
-          const partial = parseSubAgentEvent(payload);
+          const partial = parseSubAgentEvent(payload, i18n.language);
           if (!partial) return;
           // Artifacts flow into the GLOBAL artifacts list (files tab / preview /
           // download) — a separate state from executionMap, so it gets its own
@@ -4399,6 +4406,7 @@ const Playground: NextPage = () => {
             id: s.id || `history-step-${idx}`,
             step: s.action === '__progress__' ? 0 : ++historyStepNumber,
             title: s.title || s.action || `Step ${idx + 1}`,
+            phase: s.phase,
             detail: s.detail || '',
             status: (s.status === 'failed' || s.status === 'running' ? 'failed' : 'done') as 'done' | 'failed',
             action: s.action,
@@ -4410,7 +4418,7 @@ const Playground: NextPage = () => {
 
           const outputs: Record<string, ExecutionOutput[]> = {};
           const stepThoughts: Record<string, string> = {};
-          const subAgents = restoreSubAgentStates(payload.sub_agents ?? payload.subAgents);
+          const subAgents = restoreSubAgentStates(payload.sub_agents ?? payload.subAgents, i18n.language);
 
           (payload.steps || []).forEach((s: any, idx: number) => {
             const stepId = s.id || `history-step-${idx}`;
@@ -4936,14 +4944,14 @@ const Playground: NextPage = () => {
       onClose={() => setSuiteMenuDismissed(true)}
     />
   );
+  const chatText = (zh: string, en: string) => uiText(i18n.language, zh, en);
+  const suiteCreationPlaceholder = chatText("描述你想创建的套件：任务、技能、产物要求，也可以上传参考材料", "Describe the suite you need: tasks, skills, outputs. Attach reference materials.");
   const suiteMaterialGuide = suiteInputHint ? (
     <div className='mb-2 flex flex-wrap items-center gap-2'>
       <p className='text-xs leading-5 text-gray-500 dark:text-gray-400' data-testid='suite-material-guide'>
         {suiteInputHint}
         {effectiveSuite?.scenario_id === 'financial' &&
-          (i18n.language.startsWith('en')
-            ? '. For saved-report follow-ups, ask directly without selecting a new-analysis command.'
-            : '；追问已有报告时直接输入问题，无需重新选择分析命令。')}
+          chatText("；追问已有报告时直接输入问题，无需重新选择分析命令。", ". For saved-report follow-ups, ask directly without selecting a new-analysis command.")}
       </p>
       <Upload {...uploadProps}>
         <Button size='small' icon={<FilePdfOutlined />} data-testid='suite-upload-files'>
@@ -4999,11 +5007,11 @@ const Playground: NextPage = () => {
       className='inline-flex items-center gap-2 max-w-full text-sm leading-7 text-[#18a447]'
     >
       <SuiteHammerIcon className='flex-shrink-0' />
-      <span>{i18n.language.startsWith('en') ? 'Create expert suite' : '专家套件创建'}</span>
+      <span>{chatText("专家套件创建", "Create expert suite")}</span>
       <button
         type='button'
         data-testid='suite-creation-remove'
-        aria-label={i18n.language.startsWith('en') ? 'Cancel suite creation' : '取消套件创建'}
+        aria-label={chatText("取消套件创建", "Cancel suite creation")}
         onClick={clearCreationContext}
         className='inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-green-100'
       >
@@ -5074,8 +5082,8 @@ const Playground: NextPage = () => {
               <div
                 className={`${rightPanelCollapsed ? 'flex-1 max-w-[800px] xl:max-w-[1000px] 2xl:max-w-[1200px] min-[2200px]:max-w-[1600px] border-r-0' : 'flex-[2] min-w-0 border-r border-gray-200/80 dark:border-gray-800'} min-h-0 ${mobileFinancialPanel ? 'hidden' : 'flex'} flex-col overflow-hidden bg-white dark:bg-[#111217] transition-all duration-300 relative`}
               >
-                <div data-testid='conversation-content' className='flex-1 min-h-0 overflow-y-auto'>
-                  <div className='w-full max-w-[720px] xl:max-w-[880px] 2xl:max-w-[1040px] min-[2200px]:max-w-[1360px] mx-auto'>
+                <div ref={chatScrollRef} data-testid='conversation-content' className='flex-1 min-h-0 overflow-y-auto [overflow-anchor:none]'>
+                  <div ref={chatContentRef} className='w-full max-w-[720px] xl:max-w-[880px] 2xl:max-w-[1040px] min-[2200px]:max-w-[1360px] mx-auto'>
                     {rounds.map((round, roundIndex) => {
                       const isLastRound = roundIndex === rounds.length - 1;
                       const isSelected = round.viewMsg?.id === selectedViewMsgId;
@@ -5537,9 +5545,7 @@ const Playground: NextPage = () => {
                             {...composerTextareaProps}
                             placeholder={
                               suiteCreationMode
-                                ? i18n.language.startsWith('en')
-                                  ? 'Describe the suite you need: tasks, skills, outputs. Attach reference materials.'
-                                  : '描述你想创建的套件：任务、技能、产物要求，也可以上传参考材料'
+                                ? suiteCreationPlaceholder
                                 : t('ask_data_question') ||
                                   'Ask a question about your database, upload a CSV, or generate a report...'
                             }
@@ -6320,9 +6326,7 @@ const Playground: NextPage = () => {
                           {...composerTextareaProps}
                           placeholder={
                             suiteCreationMode
-                              ? i18n.language.startsWith('en')
-                                ? 'Describe the suite you need: tasks, skills, outputs. Attach reference materials.'
-                                : '描述你想创建的套件：任务、技能、产物要求，也可以上传参考材料'
+                              ? suiteCreationPlaceholder
                               : t('ask_data_question') ||
                                 'Ask a question about your database, upload a CSV, or generate a report...'
                           }

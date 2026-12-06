@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/use-ui-text';
 import ModelIcon from '@/new-components/chat/content/ModelIcon';
 import MarkdownContext from '@/new-components/common/MarkdownContext';
 import { IChatDialogueMessageSchema } from '@/types/chat';
@@ -19,6 +20,7 @@ const ChatDialog: React.FC<{
   message: IChatDialogueMessageSchema;
   index: number;
 }> = ({ message, index }) => {
+  const tr = useUiText();
   const { scene } = useContext(MobileChatContext);
   const { context, model_name, role, thinking } = message;
   // GPT回复
@@ -96,7 +98,7 @@ const ChatDialog: React.FC<{
           {/* 正在思考 */}
           {thinking && !context && (
             <div className='flex items-center gap-2'>
-              <span className='flex text-sm text-[#1c2533] dark:text-white'>思考中</span>
+              <span className='flex text-sm text-[#1c2533] dark:text-white'>{tr("思考中", "Thinking")}</span>
               <div className='flex'>
                 <div className='w-1 h-1 rounded-full mx-1 animate-pulse1'></div>
                 <div className='w-1 h-1 rounded-full mx-1 animate-pulse2'></div>

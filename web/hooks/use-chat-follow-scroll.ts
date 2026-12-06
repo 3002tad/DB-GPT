@@ -1,31 +1,32 @@
-import { RefObject, useEffect, useRef } from 'react';
+import { RefObject, useEffect } from 'react';
 
-/** Follow only while the reader remains at the bottom, including iframe scroll. */
-export function useChatFollowScroll(end: RefObject<HTMLElement | null>, revision: unknown) {
-  const following = useRef(true);
-  const programmatic = useRef(false);
+/** Follow the chat as it grows while the reader stays near the latest message. */
+export function useChatFollowScroll(
+  container: RefObject<HTMLElement | null>,
+  content: RefObject<HTMLElement | null>,
+  hasMessages: boolean,
+  conversationId: string | null,
+) {
   useEffect(() => {
-    const mark = (event: Event) => {
-      if (programmatic.current || !end.current) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && target.contains(end.current)) {
-        following.current = target.scrollHeight - target.scrollTop - target.clientHeight <= 120;
-      } else if (target === document) {
-        const root = document.scrollingElement;
-        if (root) following.current = root.scrollHeight - root.scrollTop - root.clientHeight <= 120;
-      }
+    const scroller = container.current;
+    const messages = content.current;
+    if (!hasMessages || !scroller || !messages) return;
+
+    let following = true;
+    const mark = () => {
+      following = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 32;
     };
-    // Capture observes scrolling in nested containers as well as the document.
-    document.addEventListener('scroll', mark, true);
-    return () => document.removeEventListener('scroll', mark, true);
-  }, [end]);
-  useEffect(() => {
-    if (!following.current) return;
-    const frame = requestAnimationFrame(() => {
-      programmatic.current = true;
-      end.current?.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'end' });
-      programmatic.current = false;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [end, revision]);
+    const follow = () => {
+      if (following) scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
+    };
+    scroller.addEventListener('scroll', mark, { passive: true });
+    const observer = new ResizeObserver(follow);
+    observer.observe(messages);
+    observer.observe(scroller);
+    follow();
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', mark);
+    };
+  }, [container, content, hasMessages, conversationId]);
 }

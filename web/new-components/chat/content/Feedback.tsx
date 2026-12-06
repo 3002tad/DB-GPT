@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/use-ui-text';
 import { apiInterceptors, cancelFeedback, feedbackAdd, getFeedbackReasons } from '@/client/api';
 import { CopyOutlined, DislikeOutlined, LikeOutlined } from '@ant-design/icons';
 import { useRequest } from 'ahooks';
@@ -64,7 +65,7 @@ const DislikeContent: React.FC<{
             setFeedbackOpen(false);
           }}
         >
-          取消
+          {t('cancel')}
         </Button>
         <Button
           type='primary'
@@ -79,7 +80,7 @@ const DislikeContent: React.FC<{
           }}
           loading={loading}
         >
-          确认
+          {t('confirm')}
         </Button>
       </div>
     </div>
@@ -89,6 +90,7 @@ const DislikeContent: React.FC<{
 const Feedback: React.FC<{ content: Record<string, any> }> = ({ content }) => {
   const { t } = useTranslation();
 
+  const tr = useUiText();
   const searchParams = useSearchParams();
   const chatId = searchParams?.get('id') ?? '';
 
@@ -129,7 +131,7 @@ const Feedback: React.FC<{ content: Record<string, any> }> = ({ content }) => {
       onSuccess: data => {
         const [, res] = data;
         setStatus(res?.feedback_type);
-        message.success('反馈成功');
+        message.success(tr("反馈成功", "Feedback submitted"));
         setFeedbackOpen(false);
       },
     },
@@ -156,7 +158,7 @@ const Feedback: React.FC<{ content: Record<string, any> }> = ({ content }) => {
         const [, res] = data;
         if (res) {
           setStatus('none');
-          message.success('操作成功');
+          message.success(tr("操作成功", "Feedback removed"));
         }
       },
     },

@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { useQuestionSession } from './use-question-session';
 
 vi.mock('@/utils', () => ({ getUserId: () => 'test-user' }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'vi' } }) }));
 afterEach(() => vi.unstubAllGlobals());
 const ask = (request_id: string, questions: unknown[] = [`${request_id} question`]) => ({
   type: 'question.asked',
@@ -70,7 +71,7 @@ it('rejects compressed/shifted answers before any HTTP request', async () => {
   act(() => {
     view.result.current.handleQuestionEvent(ask('A', [null, 'Second']));
   });
-  await expect(view.result.current.replyQuestion('A', [['Second answer']])).rejects.toThrow('数量不一致');
+  await expect(view.result.current.replyQuestion('A', [['Second answer']])).rejects.toThrow('Số câu trả lời không khớp');
   expect(fetch).not.toHaveBeenCalled();
   expect(view.result.current.pendingQuestion?.request_id).toBe('A');
 });
@@ -82,8 +83,8 @@ it('rejects submitting a stale form and keeps business failure recoverable', asy
   act(() => {
     view.result.current.handleQuestionEvent(ask('B'));
   });
-  await expect(view.result.current.replyQuestion('A', [['wrong']])).rejects.toThrow('已更新');
+  await expect(view.result.current.replyQuestion('A', [['wrong']])).rejects.toThrow('Câu hỏi đã thay đổi');
   expect(fetch).not.toHaveBeenCalled();
-  await expect(view.result.current.replyQuestion('B', [['right']])).rejects.toThrow('未提交成功');
+  await expect(view.result.current.replyQuestion('B', [['right']])).rejects.toThrow('Chưa gửi được câu trả lời');
   expect(view.result.current.pendingQuestion?.request_id).toBe('B');
 });

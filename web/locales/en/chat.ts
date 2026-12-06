@@ -396,6 +396,7 @@ export const ChatEn = {
   artifact_type_chart: 'Chart',
   artifact_type_image: 'Image',
   artifact_type_code: 'Code',
+  er_diagram_title: 'ER diagram',
   artifact_type_markdown: 'Document',
   artifact_type_summary: 'Summary',
   artifact_type_generic: 'Artifact',

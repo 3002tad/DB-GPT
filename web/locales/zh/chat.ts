@@ -8,6 +8,7 @@ export interface Resources {
 }
 
 export const ChatZh: Resources['translation'] = {
+  er_diagram_title: 'ER 图',
   chat_stream_incomplete: "连接在任务完成前结束，已保存的结果仍保留。",
   taskflow_generation_failed: "生成失败。",
   taskflow_request_missing: "已保存的生成请求不可用，请刷新流程。",

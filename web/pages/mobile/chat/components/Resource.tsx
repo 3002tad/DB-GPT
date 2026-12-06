@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/use-ui-text';
 import { apiInterceptors, postChatModeParamsFileLoad } from '@/client/api';
 import { ChatContentContext } from '@/pages/chat';
 import { dbMapper } from '@/utils';
@@ -10,6 +11,7 @@ import { MobileChatContext } from '../';
 import OptionIcon from './OptionIcon';
 
 const Resource: React.FC = () => {
+  const tr = useUiText();
   const { appInfo, resourceList, scene, model, conv_uid, getChatHistoryRun, setResource, resource } =
     useContext(MobileChatContext);
 
@@ -84,7 +86,7 @@ const Resource: React.FC = () => {
       return (
         <div className='flex items-center gap-1'>
           <Spin size='small' indicator={<LoadingOutlined spin />} />
-          <span className='text-xs'>上传中</span>
+          <span className='text-xs'>{tr("上传中", "Uploading")}</span>
         </div>
       );
     }
@@ -99,7 +101,7 @@ const Resource: React.FC = () => {
     return (
       <div className='flex items-center gap-1'>
         <FolderAddOutlined className='text-base' />
-        <span className='text-xs'>上传文件</span>
+        <span className='text-xs'>{tr("上传文件", "Upload file")}</span>
       </div>
     );
   }, [loading, resource]);

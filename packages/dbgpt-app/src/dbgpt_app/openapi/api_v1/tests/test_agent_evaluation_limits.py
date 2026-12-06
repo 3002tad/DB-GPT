@@ -24,6 +24,23 @@ from dbgpt_app.openapi.api_v1.tools.todowrite import make_todowrite
 
 
 class AgentEvaluationLimitsTest(unittest.TestCase):
+    def test_todowrite_publishes_committed_changes_once(self):
+        plan, updates = [], []
+        todo = make_todowrite(plan, updates.append)
+        started = [{"content": "Inspect data", "status": "in_progress"}]
+        completed = [{"content": "Inspect data", "status": "completed"}]
+
+        todo(json.dumps(started))
+        todo(json.dumps(completed))
+        todo(json.dumps(completed))
+        todo("invalid JSON")
+
+        self.assertEqual(
+            [snapshot[0]["status"] for snapshot in updates],
+            ["in_progress", "completed"],
+        )
+        self.assertEqual(updates[-1], plan)
+
     def test_reserve_synthesis_for_last_call_or_low_remaining_tokens(self):
         state = {}
         configure_evaluation_budget(state, {"max_model_calls": 4, "max_provider_tokens": 130})

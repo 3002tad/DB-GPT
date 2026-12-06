@@ -2,29 +2,38 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useChatFollowScroll } from './use-chat-follow-scroll';
 
-afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
-it('does not follow while reading above, resumes at bottom and ignores unrelated scroll', () => {
-  vi.useFakeTimers();
-  const container = document.createElement('div');
-  const end = document.createElement('div');
-  const other = document.createElement('div');
-  container.append(end); document.body.append(container, other);
-  Object.defineProperties(container, {
-    scrollHeight: { value: 1000 }, clientHeight: { value: 300 },
-    scrollTop: { value: 700, writable: true },
+afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = ''; });
+it('follows content growth, pauses when reading above, and resumes at the bottom', () => {
+  let resized = () => {};
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resized = callback; }
+    observe() {}
+    disconnect() {}
   });
-  end.scrollIntoView = vi.fn();
-  const ref = { current: end };
-  const { rerender } = renderHook(({ revision }) => useChatFollowScroll(ref, revision), { initialProps: { revision: 0 } });
-  act(() => vi.advanceTimersByTime(20));
-  expect(end.scrollIntoView).toHaveBeenCalledTimes(1);
-  container.scrollTop = 0;
-  act(() => container.dispatchEvent(new Event('scroll')));
-  rerender({ revision: 1 }); act(() => vi.advanceTimersByTime(20));
-  expect(end.scrollIntoView).toHaveBeenCalledTimes(1);
-  container.scrollTop = 700;
-  act(() => container.dispatchEvent(new Event('scroll')));
-  act(() => other.dispatchEvent(new Event('scroll')));
-  rerender({ revision: 2 }); act(() => vi.advanceTimersByTime(20));
-  expect(end.scrollIntoView).toHaveBeenCalledTimes(2);
+  const container = document.createElement('div');
+  const content = document.createElement('div');
+  container.append(content);
+  document.body.append(container);
+  let height = 1000;
+  Object.defineProperties(container, {
+    scrollHeight: { get: () => height }, clientHeight: { value: 300 },
+    scrollTop: { value: 0, writable: true },
+  });
+  const containerRef = { current: container };
+  const contentRef = { current: content };
+  renderHook(() => useChatFollowScroll(containerRef, contentRef, true, 'chat'));
+  expect(container.scrollTop).toBe(700);
+  height = 1200;
+  act(resized);
+  expect(container.scrollTop).toBe(900);
+  container.scrollTop = 500;
+  act(() => { container.dispatchEvent(new Event('scroll')); });
+  height = 1300;
+  act(resized);
+  expect(container.scrollTop).toBe(500);
+  container.scrollTop = 1000;
+  act(() => { container.dispatchEvent(new Event('scroll')); });
+  height = 1400;
+  act(resized);
+  expect(container.scrollTop).toBe(1100);
 });

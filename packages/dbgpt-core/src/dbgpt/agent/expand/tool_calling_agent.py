@@ -97,7 +97,7 @@ def _build_openai_tools(resource) -> List[Dict[str, Any]]:
         # reasoning uses the provider's separate thinking channel.
         properties["intention"] = {
             "type": "string",
-            "description": "这一步的意图（给用户看，一句话）",
+            "description": "The purpose of this step, in one sentence for the user.",
         }
         tools.append(
             {

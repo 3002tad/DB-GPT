@@ -1,3 +1,4 @@
+import { uiText } from '@/hooks/use-ui-text';
 import type { SuiteCommand, SuiteItem } from '@/types/suite';
 import { getSuiteCommandGroups, type SuiteCommandOption } from '@/utils/suite-commands';
 import classNames from 'classnames';
@@ -46,7 +47,8 @@ const SuiteCommandPopover = forwardRef<SuiteCommandPopoverHandle, SuiteCommandPo
     const options = useMemo(() => groups.flatMap(group => group.options), [groups]);
     const activeOption = options.find(option => option.key === activeKey) || options[0];
     const activeId = visible && activeOption ? `${listboxId}-${activeOption.key}` : undefined;
-    const isEnglish = locale.toLowerCase().startsWith('en');
+    const tr = (zh: string, en: string) => uiText(locale, zh, en);
+    const menuLabel = tr("专家套件命令", "Expert suite commands");
 
     useEffect(() => setActiveKey(null), [visible, query]);
 
@@ -115,12 +117,12 @@ const SuiteCommandPopover = forwardRef<SuiteCommandPopoverHandle, SuiteCommandPo
         onKeyDown={handleKeyDown}
       >
         <div className='border-b border-gray-100 px-4 py-2.5 text-xs font-medium text-gray-500 dark:border-gray-700 dark:text-gray-400'>
-          {isEnglish ? 'Expert suite commands' : '专家套件命令'}
+          {menuLabel}
         </div>
         <div
           id={listboxId}
           role='listbox'
-          aria-label={isEnglish ? 'Expert suite commands' : '专家套件命令'}
+          aria-label={menuLabel}
           className='max-h-[320px] overflow-y-auto overscroll-contain p-1.5'
         >
           {groups.length ? (
@@ -165,17 +167,13 @@ const SuiteCommandPopover = forwardRef<SuiteCommandPopoverHandle, SuiteCommandPo
           ) : (
             <div role='status' className='px-3 py-5 text-center text-sm text-gray-500 dark:text-gray-400'>
               {query.trim()
-                ? isEnglish
-                  ? 'No matching commands'
-                  : '没有匹配的命令'
-                : isEnglish
-                  ? 'No commands from enabled expert suites'
-                  : '暂无已启用的专家套件命令'}
+                ? tr("没有匹配的命令", "No matching commands")
+                : tr("暂无已启用的专家套件命令", "No commands from enabled expert suites")}
             </div>
           )}
         </div>
         <div className='border-t border-gray-100 px-4 py-2 text-xs text-gray-400 dark:border-gray-700 dark:text-gray-500'>
-          {isEnglish ? '↑ ↓ Navigate · Enter Select · Esc Close' : '↑ ↓ 切换 · Enter 选择 · Esc 关闭'}
+          {tr("↑ ↓ 切换 · Enter 选择 · Esc 关闭", "↑ ↓ Navigate · Enter Select · Esc Close")}
         </div>
       </div>
     );

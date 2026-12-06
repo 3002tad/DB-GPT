@@ -79,7 +79,7 @@ const SubAgentRow: React.FC<{
         </div>
       </div>
       {agent.artifactCount > 0 && (
-        <Tooltip title={`${agent.artifactCount} 个产物`}>
+        <Tooltip title={t('parallel_tasks_artifacts', { count: agent.artifactCount })}>
           <span className='text-[10px] text-gray-400 dark:text-gray-500 flex items-center gap-0.5 shrink-0'>
             <FileImageOutlined className='text-[11px]' />
             {agent.artifactCount}
@@ -97,6 +97,7 @@ const SubAgentSection: React.FC<SubAgentSectionProps> = ({
   onSubAgentClick,
   activeSubAgentId,
 }) => {
+  const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
   const rows = Object.values(subAgents).sort((a, b) => a.batchId - b.batchId || a.lane - b.lane);
   if (rows.length === 0) return null;
@@ -125,11 +126,11 @@ const SubAgentSection: React.FC<SubAgentSectionProps> = ({
           )}
         </div>
         <span className='text-sm font-medium text-gray-800 dark:text-gray-200 flex-1'>
-          并行执行 {rows.length} 个子任务
+          {t('parallel_tasks_dispatch_summary', { count: rows.length })}
         </span>
         <span className='text-[10px] text-gray-400'>
           {doneCount}/{rows.length}
-          {artifactCount ? ` · ${artifactCount} 产物` : ''}
+          {artifactCount ? ` · ${t('parallel_tasks_artifacts', { count: artifactCount })}` : ''}
         </span>
         <span className='text-xs text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300 transition-colors'>
           {collapsed ? <CaretRightOutlined /> : <CaretDownOutlined />}

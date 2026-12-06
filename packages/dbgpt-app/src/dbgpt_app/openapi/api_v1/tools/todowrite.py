@@ -1,5 +1,6 @@
 """todowrite tool — maintain a session-level structured task list."""
 
+import copy
 import json
 from typing import Any, Callable, Dict, List, Optional
 
@@ -8,7 +9,7 @@ from dbgpt.agent.resource.tool.base import tool
 
 def make_todowrite(
     todo_list: List[Dict[str, Any]],
-    stream_callback: Callable,
+    publish_plan: Callable[[List[Dict[str, Any]]], None],
     execution_state: Optional[Dict[str, Any]] = None,
 ):
     """Return a ``todowrite`` FunctionTool that mutates ``todo_list`` in-place."""
@@ -122,8 +123,9 @@ def make_todowrite(
 
             set_estimate(execution_state, estimated_model_calls)
 
-        todo_list.clear()
-        todo_list.extend(parsed)
+        if todo_list != parsed:
+            todo_list[:] = parsed
+            publish_plan(copy.deepcopy(parsed))
 
         total = len(parsed)
         done = sum(1 for t in parsed if t["status"] == "completed")

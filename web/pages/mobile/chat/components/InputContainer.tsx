@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/use-ui-text';
 import { apiInterceptors, clearChatHistory } from '@/client/api';
 import { ChatHistoryResponse } from '@/types/chat';
 import { getUserId } from '@/utils';
@@ -17,6 +18,7 @@ import Thermometer from './Thermometer';
 const tagColors = ['magenta', 'orange', 'geekblue', 'purple', 'cyan', 'green'];
 
 const InputContainer: React.FC = () => {
+  const tr = useUiText();
   // 从url上获取基本参数
   const searchParams = useSearchParams();
   const ques = searchParams?.get('ques') ?? '';
@@ -243,7 +245,7 @@ const InputContainer: React.FC = () => {
           {paramType?.includes('temperature') && <Thermometer />}
         </div>
         <div className='flex items-center justify-between text-lg font-bold'>
-          <Popover content='暂停回复' trigger={['hover']}>
+          <Popover content={tr("暂停回复", "Stop response")} trigger={['hover']}>
             <PauseCircleOutlined
               className={classnames('p-2 cursor-pointer', {
                 'text-[#0c75fc]': canAbort,
@@ -252,7 +254,7 @@ const InputContainer: React.FC = () => {
               onClick={abort}
             />
           </Popover>
-          <Popover content='再来一次' trigger={['hover']}>
+          <Popover content={tr("再来一次", "Try again")} trigger={['hover']}>
             <RedoOutlined
               className={classnames('p-2 cursor-pointer', {
                 'text-gray-400': !history.length || !canNewChat,
@@ -263,7 +265,7 @@ const InputContainer: React.FC = () => {
           {loading ? (
             <Spin spinning={loading} indicator={<LoadingOutlined style={{ fontSize: 18 }} spin />} className='p-2' />
           ) : (
-            <Popover content='清除历史' trigger={['hover']}>
+            <Popover content={tr("清除历史", "Clear history")} trigger={['hover']}>
               <ClearOutlined
                 className={classnames('p-2 cursor-pointer', {
                   'text-gray-400': !history.length || !canNewChat,
@@ -284,7 +286,7 @@ const InputContainer: React.FC = () => {
         )}
       >
         <Input.TextArea
-          placeholder='可以问我任何问题'
+          placeholder={tr("可以问我任何问题", "Ask me anything")}
           className='w-full resize-none border-0 p-0 focus:shadow-none'
           value={userInput}
           autoSize={{ minRows: 1 }}

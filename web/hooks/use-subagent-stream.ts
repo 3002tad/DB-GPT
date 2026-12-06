@@ -26,25 +26,27 @@ function coerceBatchId(payload: any): number {
   return match ? Number(match[1]) : 0;
 }
 
-// Map a raw tool name to a human-readable action label (zh). Falls back to the
-// raw name so unknown tools still render something sensible.
-const ACTION_LABELS: Record<string, string> = {
-  sql_query: '查询数据库',
-  code_interpreter: '运行代码',
-  code: '运行代码',
-  html_interpreter: '生成报告',
-  knowledge_retrieve: '检索知识库',
-  execute_skill_script_file: '执行技能脚本',
-  run_skill_script: '执行技能脚本',
-  tool_search: '发现工具',
-  shell_interpreter: '执行命令',
-  bash: '执行命令',
-  load_skill: '加载技能',
-  load_tools: '准备工具',
+const ACTION_LABELS: Record<string, readonly [string, string, string]> = {
+  sql_query: ['查询数据库', 'Query database', 'Truy vấn cơ sở dữ liệu'],
+  code_interpreter: ['运行代码', 'Run code', 'Chạy mã'],
+  code: ['运行代码', 'Run code', 'Chạy mã'],
+  html_interpreter: ['生成报告', 'Generate report', 'Tạo báo cáo'],
+  knowledge_retrieve: ['检索知识库', 'Search knowledge base', 'Tra cứu kho tri thức'],
+  execute_skill_script_file: ['执行技能脚本', 'Run skill script', 'Chạy script kỹ năng'],
+  run_skill_script: ['执行技能脚本', 'Run skill script', 'Chạy script kỹ năng'],
+  tool_search: ['发现工具', 'Find tools', 'Tìm công cụ'],
+  shell_interpreter: ['执行命令', 'Run command', 'Chạy lệnh'],
+  bash: ['执行命令', 'Run command', 'Chạy lệnh'],
+  load_skill: ['加载技能', 'Load skill', 'Nạp kỹ năng'],
+  load_tools: ['准备工具', 'Prepare tools', 'Chuẩn bị công cụ'],
 };
 
-export function actionLabel(action: string): string {
-  return ACTION_LABELS[action] || action;
+export function actionLabel(action: string, locale = 'en', recorded?: string): string {
+  const labels = Object.hasOwn(ACTION_LABELS, action) ? ACTION_LABELS[action] : undefined;
+  if (!labels) return recorded || action;
+  if (recorded && !labels.includes(recorded) && recorded !== action) return recorded;
+  const language = locale.toLowerCase();
+  return labels[language.startsWith('zh') ? 0 : language.startsWith('vi') ? 2 : 1];
 }
 
 function optionalString(value: unknown): string | undefined {
@@ -58,7 +60,7 @@ function optionalString(value: unknown): string | undefined {
  * view message. Older messages do not have this field and intentionally
  * return an empty map so the existing result-summary fallback keeps working.
  */
-export function restoreSubAgentStates(raw: unknown): Record<string, SubAgentState> {
+export function restoreSubAgentStates(raw: unknown, locale = 'en'): Record<string, SubAgentState> {
   const items = Array.isArray(raw)
     ? raw
     : raw && typeof raw === 'object' && Array.isArray((raw as { items?: unknown }).items)
@@ -82,7 +84,7 @@ export function restoreSubAgentStates(raw: unknown): Record<string, SubAgentStat
 
       const step: SubAgentStep = {
         action,
-        label: optionalString(stepValue.label) || actionLabel(action),
+        label: actionLabel(action, locale, optionalString(stepValue.label)),
       };
       const intention = optionalString(stepValue.intention);
       const sql = optionalString(stepValue.sql);
@@ -217,7 +219,7 @@ export function buildSubAgentArtifacts(
  *
  * Returns null for any unrelated event so the caller can skip it.
  */
-export function parseSubAgentEvent(payload: any): SubAgentPartial | null {
+export function parseSubAgentEvent(payload: any, locale = 'en'): SubAgentPartial | null {
   if (!payload || typeof payload !== 'object') return null;
 
   switch (payload.type) {
@@ -239,7 +241,7 @@ export function parseSubAgentEvent(payload: any): SubAgentPartial | null {
       if (!payload.agent_id || !payload.action) return null;
       const step: SubAgentStep = {
         action: String(payload.action),
-        label: actionLabel(String(payload.action)),
+        label: actionLabel(String(payload.action), locale),
         intention: payload.intention ? String(payload.intention) : undefined,
         sql: typeof payload.sql === 'string' && payload.sql.trim() ? payload.sql.trim() : undefined,
         // Backend already parsed the tool result into structured chunks.

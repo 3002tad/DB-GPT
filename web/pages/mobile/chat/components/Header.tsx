@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/use-ui-text';
 import AppDefaultIcon from '@/new-components/common/AppDefaultIcon';
 import { ExportOutlined } from '@ant-design/icons';
 import { App, Typography } from 'antd';
@@ -6,6 +7,7 @@ import React, { memo, useContext, useState } from 'react';
 import { MobileChatContext } from '../';
 
 const Header: React.FC = () => {
+  const tr = useUiText();
   const { appInfo } = useContext(MobileChatContext);
 
   const { message } = App.useApp();
@@ -17,7 +19,7 @@ const Header: React.FC = () => {
 
   const shareApp = async () => {
     const success = copy(`dingtalk://dingtalkclient/page/link?url=${encodeURIComponent(location.href)}&pc_slide=true`);
-    message[success ? 'success' : 'error'](success ? '复制成功' : '复制失败');
+    message[success ? 'success' : 'error'](success ? tr("复制成功", "Copied") : tr("复制失败", "Could not copy"));
   };
 
   if (count > 6) {

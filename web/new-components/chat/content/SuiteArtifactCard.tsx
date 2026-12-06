@@ -2,7 +2,7 @@ import { FolderOutlined } from '@ant-design/icons';
 import { Alert, Button, Drawer, Input, Tag, message } from 'antd';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useUiText } from '@/hooks/use-ui-text';
 
 interface SuiteArtifact {
   artifact_id: string;
@@ -39,9 +39,7 @@ async function request<T = any>(path: string, method = 'GET', body?: any): Promi
 }
 
 export default function SuiteArtifactCard({ content }: { content: SuiteArtifact }) {
-  const { i18n } = useTranslation();
-  const en = i18n.language.startsWith('en');
-  const text = (zh: string, english: string) => (en ? english : zh);
+  const text = useUiText();
   const router = useRouter();
   const [artifact, setArtifact] = useState(content);
   const [installation, setInstallation] = useState<any>(null);

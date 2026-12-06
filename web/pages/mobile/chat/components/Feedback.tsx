@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/use-ui-text';
 import { apiInterceptors, cancelFeedback, feedbackAdd, getFeedbackReasons, stopTopic } from '@/client/api';
 import { IChatDialogueMessageSchema } from '@/types/chat';
 import { CopyOutlined, DislikeOutlined, LikeOutlined } from '@ant-design/icons';
@@ -19,6 +20,7 @@ const Feedback: React.FC<{
   index: number;
   chatDialogRef: React.RefObject<HTMLDivElement>;
 }> = ({ content, index, chatDialogRef }) => {
+  const tr = useUiText();
   const { conv_uid, history, scene } = useContext(MobileChatContext);
   const { message } = App.useApp();
 
@@ -32,12 +34,12 @@ const Feedback: React.FC<{
     const result = copy(chatDialogRef.current?.textContent || pureStr);
     if (result) {
       if (pureStr) {
-        message.success('复制成功');
+        message.success(tr("复制成功", "Copied"));
       } else {
-        message.warning('内容复制为空');
+        message.warning(tr("内容复制为空", "Nothing to copy"));
       }
     } else {
-      message.error('复制失败');
+      message.error(tr("复制失败", "Could not copy"));
     }
   };
 
@@ -58,7 +60,7 @@ const Feedback: React.FC<{
       onSuccess: data => {
         const [, res] = data;
         setStatus(res?.feedback_type);
-        message.success('反馈成功');
+        message.success(tr("反馈成功", "Feedback submitted"));
         setFeedbackOpen(false);
       },
     },
@@ -73,7 +75,7 @@ const Feedback: React.FC<{
         const [, res] = data;
         if (res) {
           setStatus('none');
-          message.success('操作成功');
+          message.success(tr("操作成功", "Action completed"));
         }
       },
     },
@@ -97,7 +99,7 @@ const Feedback: React.FC<{
     {
       manual: true,
       onSuccess: () => {
-        message.success('操作成功');
+        message.success(tr("操作成功", "Action completed"));
       },
     },
   );
@@ -149,7 +151,7 @@ const Feedback: React.FC<{
             }}
             className='text-xs'
           >
-            终止话题
+            {tr("终止话题", "End topic")}
           </Button>
         )}
       </div>

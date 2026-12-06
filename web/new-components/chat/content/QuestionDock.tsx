@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/use-ui-text';
 /**
  * QuestionDock — Human-in-the-loop question UI (AskUserQuestion form).
  *
@@ -28,6 +29,7 @@ const isRecommended = (label: string, description?: string) =>
 
 const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onReject }) => {
   const { t } = useTranslation();
+  const tr = useUiText();
   const questions = useMemo(() => questionSlots(request.questions), [request.questions]);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string[][]>(() => questions.map(() => []));
@@ -129,7 +131,7 @@ const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onRej
   return (
     <div
       role='region'
-      aria-label='需要你的回复'
+      aria-label={tr("需要你的回复", "Your reply is required")}
       data-request-id={request.request_id}
       onKeyDown={e => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -145,7 +147,7 @@ const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onRej
         {total > 1 && (
           <span className='ml-auto flex items-center gap-1.5'>
             <button
-              aria-label='上一页'
+              aria-label={tr("上一页", "Previous page")}
               disabled={page === 0}
               onClick={() => setPage(page - 1)}
               className='flex h-[22px] w-[22px] items-center justify-center rounded-md hover:bg-black/5 disabled:opacity-40 dark:hover:bg-white/5'
@@ -156,7 +158,7 @@ const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onRej
               {page + 1} / {total}
             </span>
             <button
-              aria-label='下一页'
+              aria-label={tr("下一页", "Next page")}
               disabled={!canAdvance || isLast}
               onClick={() => setPage(page + 1)}
               className='flex h-[22px] w-[22px] items-center justify-center rounded-md hover:bg-black/5 disabled:opacity-40 dark:hover:bg-white/5'

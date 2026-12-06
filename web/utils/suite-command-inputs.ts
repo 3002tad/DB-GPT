@@ -39,14 +39,21 @@ export function suiteCommandFileHint(command: SuiteCommand | undefined, locale =
   if (!rules) return '';
   const count = rules.min === rules.max ? `${rules.min}` : `${rules.min}–${rules.max}`;
   const formats = rules.types.map(type => (type === 'application/pdf' ? 'PDF' : type)).join(' / ');
-  return locale.toLowerCase().startsWith('en')
-    ? `Upload ${count} ${formats} file${rules.max === 1 ? '' : 's'}`
-    : `上传 ${count} 份 ${formats} 文件`;
+  const language = locale.toLowerCase();
+  if (language.startsWith('vi')) return `Tải lên ${count} tệp ${formats}`;
+  if (language.startsWith('zh')) return `上传 ${count} 份 ${formats} 文件`;
+  return `Upload ${count} ${formats} file${rules.max === 1 ? '' : 's'}`;
 }
 
 export function suiteCommandFileError(problem: SuiteInputProblem, command: SuiteCommand, locale = 'zh'): string {
   const hint = suiteCommandFileHint(command, locale);
-  const isEnglish = locale.toLowerCase().startsWith('en');
+  const language = locale.toLowerCase();
+  if (language.startsWith('vi')) {
+    if (problem === 'unsupported_file_type') return `Định dạng tệp không được hỗ trợ. ${hint}.`;
+    if (problem === 'too_many_files') return `Có quá nhiều tệp. ${hint}.`;
+    return `${hint} trước khi bắt đầu tác vụ.`;
+  }
+  const isEnglish = !language.startsWith('zh');
   if (problem === 'unsupported_file_type') {
     return isEnglish ? `Unsupported file type. ${hint}.` : `附件格式不支持，请${hint}。`;
   }

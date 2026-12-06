@@ -47,7 +47,7 @@ def _read_step(
 ) -> Dict[str, Any]:
     return {
         "id": step_id,
-        "title": "读取技能",
+        "title": "Read skill",
         "detail": source,
         "phase": "skill_loading",
         "action": "load_skill",

@@ -984,6 +984,7 @@ const vi: Record<string, string> = {
   artifact_type_chart: 'Biểu đồ',
   artifact_type_image: 'Hình ảnh',
   artifact_type_code: 'Mã',
+  er_diagram_title: 'Sơ đồ ER',
   artifact_type_markdown: 'Tài liệu',
   artifact_type_summary: 'Tóm tắt',
   artifact_type_generic: 'Kết quả',

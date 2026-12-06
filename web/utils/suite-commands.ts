@@ -1,5 +1,5 @@
 import type { SuiteCommand, SuiteItem } from '@/types/suite';
-import { suiteDisplayName } from './suite-routing';
+import { localizeSuite, suiteDisplayName } from './suite-routing';
 
 export interface SuiteCommandOption {
   key: string;
@@ -32,7 +32,8 @@ export function suiteCommandKey(suite: SuiteItem, command: SuiteCommand): string
 }
 
 export function getSuiteCommandGroups(suites: SuiteItem[], query = '', locale = 'zh'): SuiteCommandGroup[] {
-  const isEnglish = locale.toLowerCase().startsWith('en');
+  const language = locale.toLowerCase();
+  const isEnglish = !language.startsWith('zh');
   const terms = query.trim().replace(/^\//, '').toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const seen = new Set<string>();
   const groups: SuiteCommandGroup[] = [];
@@ -40,13 +41,17 @@ export function getSuiteCommandGroups(suites: SuiteItem[], query = '', locale = 
   for (const suite of suites) {
     if (suite.status !== 'enabled') continue;
     const suiteLabel = suiteDisplayName(suite, locale);
+    const localizedCommands = language.startsWith('vi')
+      ? localizeSuite(suite, locale).manifest_snapshot?.commands
+      : undefined;
     const options: SuiteCommandOption[] = [];
     for (const command of suite.manifest_snapshot?.commands ?? []) {
       if (!command.name) continue;
       const key = suiteCommandKey(suite, command);
       if (seen.has(key)) continue;
-      const label = (isEnglish && command.display_en) || command.display || command.name;
-      const description = (isEnglish && command.description_en) || command.description || command.summary || '';
+      const localized = localizedCommands?.find(item => item.name === command.name);
+      const label = localized?.display || (isEnglish && command.display_en) || command.display || command.name;
+      const description = localized?.description || (isEnglish && command.description_en) || command.description || command.summary || '';
       const searchText = [
         suite.name,
         suite.display,
@@ -59,6 +64,8 @@ export function getSuiteCommandGroups(suites: SuiteItem[], query = '', locale = 
         command.description,
         command.description_en,
         command.summary,
+        label,
+        description,
       ]
         .filter(Boolean)
         .join(' ')

@@ -4,6 +4,14 @@ import re
 
 _COPY = {
     "vi": {
+        "dashboard_missing_source": "Chọn nguồn dữ liệu hoặc tải tệp CSV/Excel lên trước khi tạo bảng điều khiển.",
+        "sql_rerun": {
+            "missing_input": "Cần cung cấp mã hội thoại và câu lệnh SQL.",
+            "conversation_not_found": "Không tìm thấy hội thoại.",
+            "missing_datasource": "Hội thoại chưa có nguồn dữ liệu để chạy lại SQL.",
+            "read_only": "Chỉ hỗ trợ truy vấn SELECT. Không thể thực thi {keyword}.",
+            "failed": "Truy vấn thất bại",
+        },
         "evaluation_budget_stopped": "Lượt đánh giá đã dừng do giới hạn số lượt gọi, số token hoặc thiếu số đo từ nhà cung cấp.",
         "unfinished": "Tác vụ chưa hoàn thành",
         "saved": "Kết quả đã thực hiện được giữ lại.",
@@ -27,6 +35,14 @@ _COPY = {
         "statuses": {"timeout": "hết thời gian", "step_limit": "đạt giới hạn bước thực thi", "failed": "thực thi thất bại", "report_failed": "kết xuất báo cáo thất bại", "incomplete": "tác vụ chưa hoàn thành"},
     },
     "en": {
+        "dashboard_missing_source": "Choose an available data source or upload a CSV/Excel file before generating a dashboard.",
+        "sql_rerun": {
+            "missing_input": "Conversation ID and SQL are required.",
+            "conversation_not_found": "Conversation not found",
+            "missing_datasource": "Select a data source before rerunning SQL.",
+            "read_only": "Only SELECT queries are supported. {keyword} is not allowed.",
+            "failed": "Query failed",
+        },
         "evaluation_budget_stopped": "The evaluation stopped due to the call or token limit, or missing provider usage.",
         "unfinished": "Task incomplete", "saved": "Existing results have been preserved.",
         "completed": "Completed", "remaining": "Remaining", "partial": "Partially completed subtasks", "reason": "Reason",
@@ -45,6 +61,14 @@ _COPY = {
         "statuses": {"timeout": "timed out", "step_limit": "reached the step limit", "failed": "execution failed", "report_failed": "report rendering failed", "incomplete": "task incomplete"},
     },
     "zh": {
+        "dashboard_missing_source": "请选择可用数据源或上传 CSV / Excel 文件，再生成看板。",
+        "sql_rerun": {
+            "missing_input": "con_uid 与 sql 均为必填",
+            "conversation_not_found": "未找到对话。",
+            "missing_datasource": "该会话未绑定数据源，无法重跑 SQL",
+            "read_only": "安全限制: 不允许执行 {keyword} 语句，仅支持 SELECT 查询。",
+            "failed": "查询失败",
+        },
         "evaluation_budget_stopped": "评估因调用或令牌达到上限，或缺少供应商用量数据而停止。",
         "unfinished": "任务未完成", "saved": "已有执行结果已保留。",
         "completed": "已完成", "remaining": "待完成", "partial": "部分完成的子任务", "reason": "原因",

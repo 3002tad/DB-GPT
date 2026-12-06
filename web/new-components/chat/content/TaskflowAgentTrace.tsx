@@ -1,9 +1,11 @@
 import type { ITaskflowAgentStep } from '@/types/taskflow';
+import { uiText } from '@/hooks/use-ui-text';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import AgentTimeline, { stepsToTimelineBlocks, type TimelineSourceStep } from './AgentTimeline';
 
 /** Adapt workflow rounds to the same tool timeline used by homepage Agents. */
-export function taskflowTraceBlocks(steps: ITaskflowAgentStep[], running: boolean, nodeId: string) {
+export function taskflowTraceBlocks(steps: ITaskflowAgentStep[], running: boolean, nodeId: string, locale = 'en') {
   const source: TimelineSourceStep[] = [];
   const outputs: Record<string, { output_type: string; content: unknown }[]> = {};
   const thoughts: Record<string, string> = {};
@@ -50,7 +52,7 @@ export function taskflowTraceBlocks(steps: ITaskflowAgentStep[], running: boolea
         ? [{ output_type: 'text', content: typeof result === 'string' ? result : JSON.stringify(result) }]
         : running
           ? []
-          : [{ output_type: 'text', content: '未收到工具执行结果' }];
+          : [{ output_type: 'text', content: uiText(locale, '未收到工具执行结果', 'No tool result was received') }];
   });
   return stepsToTimelineBlocks(source, thoughts, outputs);
 }
@@ -64,7 +66,9 @@ export default function TaskflowAgentTrace({
   running: boolean;
   nodeId: string;
 }) {
-  const blocks = useMemo(() => taskflowTraceBlocks(steps, running, nodeId), [steps, running, nodeId]);
+  const { i18n } = useTranslation();
+  const locale = i18n?.resolvedLanguage || i18n?.language || 'en';
+  const blocks = useMemo(() => taskflowTraceBlocks(steps, running, nodeId, locale), [steps, running, nodeId, locale]);
   return (
     <div data-testid='taskflow-agent-trace' className='min-w-0'>
       <AgentTimeline blocks={blocks} isRunning={running} />

@@ -401,9 +401,9 @@ export default function ArtifactCards({
           const meta = isHtml
             ? `HTML${size ? ` · ${size}` : ''}`
             : isSkill
-              ? `技能包 · ${artifact.content?.files?.length ?? 0} 文件`
+              ? t('rail_skill_meta', 'Skill package · {{count}} files', { count: artifact.content?.files?.length ?? 0 })
               : artifact.type === 'code'
-                ? '代码'
+                ? t('artifact_type_code', 'Code')
                 : `${(ext || 'file').toUpperCase()} · ${size || '—'}`;
           return (
             <div

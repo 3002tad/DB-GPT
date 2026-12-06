@@ -26,6 +26,7 @@ describe('suite command materials', () => {
     expect(validateSuiteCommandFiles(compareReports, Array(5).fill(pdf))).toBeNull();
     expect(validateSuiteCommandFiles(compareReports, Array(6).fill(pdf))).toBe('too_many_files');
     expect(suiteCommandFileHint(compareReports)).toBe('上传 2–5 份 PDF 文件');
+    expect(suiteCommandFileHint(compareReports, 'vi-VN')).toBe('Tải lên 2–5 tệp PDF');
   });
 
   it('rejects unrelated file types and supports browsers without PDF MIME metadata', () => {

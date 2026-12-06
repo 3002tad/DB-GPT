@@ -90,9 +90,13 @@ export class QuestionSession {
   }
 }
 
-export async function checkQuestionResponse(response: Response, requestId: string): Promise<void> {
+export async function checkQuestionResponse(
+  response: Response,
+  requestId: string,
+  failureMessage = 'Could not submit the answer. Try again or cancel.',
+): Promise<void> {
   const body = await response.json().catch(() => null);
   if (!response.ok || body?.success !== true || body?.data?.success !== true || body?.data?.request_id !== requestId) {
-    throw new Error('问题未提交成功，请重试或取消。');
+    throw new Error(failureMessage);
   }
 }
