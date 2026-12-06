@@ -1,6 +1,7 @@
 """Follow-up reuse from real persisted captures, without source queries or LLMs."""
 import ast
 import json
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -11,6 +12,10 @@ from dbgpt.core.interface import report_capture
 from dbgpt.core.interface.report_capture import ArtifactCaptureContext, capture_sql_execution, capture_python_execution
 from dbgpt_app.openapi.api_v1.tools.evidence_catalog import EvidenceCatalog, SessionArtifactSink
 from dbgpt_app.openapi.api_v1.tools.session_evidence import evidence_page, inventory_prompt, make_session_evidence
+from dbgpt_app.openapi.api_v1.tools.sql_query import make_sql_query
+from dbgpt_app.openapi.api_v1.tools.sql_result_scope import describe_sql_result_scope
+from dbgpt_app.openapi.api_v1.tools.todowrite import make_todowrite
+from dbgpt.agent.expand.analysis_progress import pin_analysis_progress
 from dbgpt_app.openapi.api_v1.suite_binder import SuiteBinding
 from dbgpt_app.openapi.api_v1.tools.tool_catalog import BASE_TOOLS
 from dbgpt.agent.resource.tool.pack import ToolPack
@@ -92,6 +97,32 @@ def test_progress_counts_only_include_compact_current_turn_sql(captures):
     assert "turn_aggregates" not in evidence_page(sink, artifact_id=current)
 
 
+def test_progress_flags_unverified_objectives_even_when_plan_says_complete(captures):
+    _, _, sink, existing_sql, _ = captures
+    tasks = []
+    make_todowrite(tasks, lambda *_: None)(todos=json.dumps([
+        {"content": "Verify coverage", "status": "completed",
+         "evidence_ids": [existing_sql, existing_sql]},
+        {"content": "Verify ordered chain", "status": "completed",
+         "evidence_ids": ["sql-missing"]},
+        {"content": "Verify observed linkage", "status": "pending",
+         "blocker": "No common key in authorized data"},
+        {"content": "Return answer", "status": "pending", "kind": "final_response"},
+    ]))
+    checks = evidence_page(sink, task_plan=tasks)["tasks"]
+    by_name = {item["content"]: item for item in checks}
+    assert "tasks" not in evidence_page(sink, task_plan=[])
+    assert "Return answer" not in by_name
+    assert by_name["Verify coverage"]["evidence_ids"] == [existing_sql]
+    assert "check_before_answer" not in by_name["Verify coverage"]
+    assert by_name["Verify ordered chain"]["check_before_answer"] is True
+    assert by_name["Verify ordered chain"]["missing_evidence_ids"] is True
+    assert by_name["Verify observed linkage"]["blocker"] == (
+        "No common key in authorized data"
+    )
+    assert checks[0]["content"] == "Verify ordered chain"
+
+
 def test_progress_keeps_matched_kb_excerpt_once_with_current_turn_provenance(captures):
     _, first, sink, _, _ = captures
     locator = {"knowledge_id": "kb", "document_id": 7, "chunk_id": "correlation"}
@@ -135,6 +166,121 @@ def test_wide_summary_retains_counts_and_time_bounds(captures):
     assert entry["columns"] == count_fields + bounds
     assert entry["rows"] == [counts + timestamps]
     assert entry["omitted_columns"] == 0
+
+
+def test_sql_aggregate_keeps_its_own_scope_in_prompt_and_after_restart(captures):
+    catalog, _, sink, _, _ = captures
+
+    class Connector:
+        _db_name = "fixture"
+        dialect = "postgresql"
+
+        def run(self, sql):
+            if "dataset_coverage" in sql:
+                return [["dataset_id"], ["historical"]]
+            return [["sessions", "orders"], [101750, 2539]]
+
+    query = make_sql_query({"_report_artifact_sink": sink}, Connector())
+    coverage = json.loads(query(sql="SELECT dataset_id FROM demo.dataset_coverage"))
+    assert coverage["recorded_scope"]["scope"]["dataset"]["returned_ids"] == ["historical"]
+    metrics = json.loads(query(sql=(
+        "SELECT (SELECT COUNT(DISTINCT (dataset_id, session_id)) FROM demo.sessions)"
+        " AS sessions, (SELECT COUNT(*) FROM demo.orders) AS orders"
+    )))
+    expected = {
+        "scope": {
+            "dataset": {"status": "unknown"},
+            "relations": ["demo.sessions", "demo.orders"],
+        }
+    }
+    assert metrics["recorded_scope"]["scope"] == expected["scope"]
+    assert "FROM demo.orders" in metrics["recorded_scope"]["field_definitions"]["orders"]
+
+    page = evidence_page(sink, include_turn_aggregates=True)
+    entry, = page["turn_aggregates"]
+    assert entry["artifact_id"] == metrics["artifact_id"]
+    assert entry["recorded_scope"] == metrics["recorded_scope"]
+    assert entry["rows"] == [[101750, 2539]]
+    prompt = pin_analysis_progress(
+        "", {"_analysis_progress_provider": lambda: {"turn_aggregates": [entry]}}
+    )
+    assert "A coverage lookup does not scope" in prompt
+    assert '"dataset":{"status":"unknown"}' in prompt
+
+    restored = SessionArtifactSink(
+        ArtifactCaptureContext(conv_uid="thread", run_id="turn-3"),
+        catalog,
+        include_prior=True,
+    )
+    saved = evidence_page(restored, artifact_id=metrics["artifact_id"])["artifacts"][0]
+    assert saved["recorded_scope"] == metrics["recorded_scope"]
+
+
+def test_synthesis_preserves_subgroup_labels_field_filters_and_decimal_values(captures):
+    _, _, sink, _, _ = captures
+
+    class Connector:
+        dialect = "postgresql"
+
+        def run(self, sql):
+            return [
+                ["period", "orders", "on_orders", "amount"],
+                ["Nov", 360, 350, Decimal("123.45")],
+                ["Dec", 413, 400, Decimal("987.60")],
+            ]
+
+    query = make_sql_query({"_report_artifact_sink": sink}, Connector())
+    result = json.loads(query(sql=(
+        "SELECT period, COUNT(*) AS orders, "
+        "COUNT(*) FILTER (WHERE reference_state = 'ON') AS on_orders, "
+        "SUM(amount) AS amount FROM demo.orders GROUP BY period"
+    )))
+    entry, = evidence_page(sink, include_turn_aggregates=True)["turn_aggregates"]
+    assert entry["artifact_id"] == result["artifact_id"]
+    assert entry["columns"] == ["period", "orders", "on_orders", "amount"]
+    assert entry["rows"] == [
+        ["Nov", 360, 350, {"$decimal": "123.45"}],
+        ["Dec", 413, 400, {"$decimal": "987.60"}],
+    ]
+    fields = entry["recorded_scope"]["field_definitions"]
+    assert fields["orders"] == "COUNT(*)"
+    assert "WHERE reference_state = 'ON'" in fields["on_orders"]
+
+
+def test_sql_scope_preserves_dataset_filter_date_predicates_and_grouping():
+    result = describe_sql_result_scope(
+        "SELECT utm_source, COUNT(DISTINCT (dataset_id, session_id)) AS sessions "
+        "FROM demo.sessions WHERE dataset_id = 'historical' "
+        "AND started_at >= DATE '2025-11-01' AND started_at < DATE '2026-11-01' "
+        "GROUP BY utm_source",
+        ["utm_source", "sessions"],
+        [["facebook", 23971]],
+        dialect="postgresql",
+    )
+    assert result["scope"]["dataset"] == {
+        "status": "sql_filter",
+        "filter_ids": ["historical"],
+    }
+    assert result["grain"] == {
+        "group_by": ["utm_source"],
+        "distinct_count_keys": {"sessions": "DISTINCT (dataset_id, session_id)"},
+    }
+    lower, upper = result["time_window"]["top_level_date_predicates"]
+    assert "started_at >=" in lower and "2025-11-01" in lower
+    assert "started_at <" in upper and "2026-11-01" in upper
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT COUNT(*) FROM demo.sessions WHERE dataset_id = 'historical' OR campaign = 'x'",
+    "SELECT 'historical' AS dataset_id FROM demo.sessions",
+    "SELECT (SELECT COUNT(*) FROM demo.orders) AS n FROM demo.sessions "
+    "WHERE dataset_id = 'historical'",
+])
+def test_sql_scope_leaves_unproven_dataset_unknown(sql):
+    evidence = describe_sql_result_scope(
+        sql, ["dataset_id"], [["historical"]], dialect="postgresql"
+    )
+    assert evidence["scope"]["dataset"] == {"status": "unknown"}
 
 
 def test_recorded_scope_quality_and_private_locators_are_not_guessed_or_leaked(captures):
@@ -252,22 +398,35 @@ def test_unavailable_catalog_does_not_block_analysis():
     assert json.loads(make_session_evidence({})())['status'] == 'unavailable'
 
 
-def test_production_progress_is_live_and_does_not_inject_duplicate_static_inventory():
+def test_production_progress_is_live_and_does_not_inject_duplicate_static_inventory(captures):
     source = Path(__file__).parents[1] / 'agentic_data_api.py'
     tree = ast.parse(source.read_text(encoding='utf-8'))
     fn = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == '_react_agent_stream_impl')
     start = next(i for i, n in enumerate(fn.body) if isinstance(n, ast.FunctionDef) and n.name == 'analysis_progress')
     tasks = [{"content": "requested count", "status": "pending"}]
-    context = {"workflow_prompt": "Selected skill, KB and current task", "artifact_sink": object(),
+    _, _, sink, artifact_id, _ = captures
+    context = {"workflow_prompt": "Selected skill, KB and current task", "artifact_sink": sink,
                "database_name": "selected", "_todo_list": tasks, "react_state": {}, "greeting": False,
-               "evidence_page": lambda *_a, **_k: {"total": 0, "artifacts": []},
+               "evidence_page": evidence_page,
                "tool_pack": SimpleNamespace(sub_resources=[SimpleNamespace(name='session_evidence')])}
     code = compile(ast.Module(body=fn.body[start:start + 2], type_ignores=[]), str(source), 'exec')
     exec(code, context)
     provider = context['react_state']['_analysis_progress_provider']
     assert provider()['tasks'][0]['status'] == 'pending'
+    assert provider()['tasks'][0]['check_before_answer']
     tasks[0]['status'] = 'completed'
+    tasks[0]['evidence_ids'] = [artifact_id]
     assert provider()['tasks'][0]['status'] == 'completed'
+    assert provider()['tasks'][0]['evidence_ids'] == [artifact_id]
+    assert 'check_before_answer' not in provider()['tasks'][0]
+    aggregate_id = capture_sql_execution(
+        sql="SELECT SUM(amount) AS amount FROM demo.orders",
+        database="selected", duration_ms=1,
+        columns=["amount"], rows=[[Decimal("42.50")]], artifact_sink=sink,
+    )
+    progress = provider()
+    assert aggregate_id in {item["artifact_id"] for item in progress["turn_aggregates"]}
+    assert aggregate_id not in {item["artifact_id"] for item in progress["recent_evidence"]}
     assert context['workflow_prompt'] == 'Selected skill, KB and current task'
     context.update(react_state={}, tool_pack=SimpleNamespace(sub_resources=[]))
     exec(code, context)

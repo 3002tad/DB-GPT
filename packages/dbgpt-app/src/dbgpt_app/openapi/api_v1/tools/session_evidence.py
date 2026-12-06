@@ -15,7 +15,10 @@ from dbgpt.core.interface.report_capture import normalize_artifact_value, read_a
 from .result_preview import result_preview
 
 logger = logging.getLogger(__name__)
-SCOPE_FIELDS = ("grain", "scope", "time_window", "parameters", "quality", "semantic_version")
+SCOPE_FIELDS = (
+    "grain", "scope", "time_window", "parameters", "quality", "semantic_version",
+    "field_definitions",
+)
 PRIVATE_FIELDS = {"password", "api_key", "access_token", "authorization", "secret",
                   "connection_uri", "connection_string", "dsn", "file_path", "uri"}
 
@@ -85,15 +88,27 @@ def _entry(artifact, *, detail=False, scalar_fields=None):
     return item
 
 
-def _turn_aggregates(artifacts, run_id):
-    """Keep complete small count tables under a separate prompt budget."""
+def _compact_result_cell(value):
+    if value is None or type(value) in (int, float, bool):
+        return True
+    if isinstance(value, str):
+        return len(value) <= 64
+    return isinstance(value, dict) and len(value) == 1 and any(
+        key in {"$decimal", "$date", "$datetime", "$time"}
+        and isinstance(text, str) and len(text) <= 64
+        for key, text in value.items()
+    )
+
+
+def _turn_aggregates(artifacts, run_id, preferred_ids=()):
+    """Keep complete small aggregate tables with labels and SQL scope."""
     captures = {}
     # Earlier count evidence survives later exploratory calls.
     for artifact in reversed(artifacts):
         sql = getattr(artifact, "sql", None)
         if (
             artifact.type != "sql" or artifact.execution.run_id != run_id
-            or not sql or not re.search(r"\bcount\s*\(", sql, re.I)
+            or not sql or not re.search(r"\b(?:count|sum|avg|min|max)\s*\(", sql, re.I)
             or not 1 <= (artifact.row_count or 0) <= 12
         ):
             continue
@@ -119,13 +134,9 @@ def _turn_aggregates(artifacts, run_id):
             continue
         compact_columns = [
             index for index in range(len(columns))
-            if all(
-                row[index] is None or type(row[index]) is int
-                or (isinstance(row[index], str) and len(row[index]) <= 64)
-                for row in values
-            )
+            if all(_compact_result_cell(row[index]) for row in values)
         ]
-        if not any(type(row[i]) is int for row in values for i in compact_columns):
+        if not compact_columns:
             continue
         item = _entry(artifact)
         entry = {name: item[name] for name in (
@@ -139,7 +150,9 @@ def _turn_aggregates(artifacts, run_id):
         captures[(item["database"], sql)] = entry
     entries = []
     remaining = 3200
-    for entry in captures.values():
+    for entry in sorted(
+        captures.values(), key=lambda item: item["artifact_id"] not in preferred_ids
+    ):
         size = len(json.dumps(entry, ensure_ascii=False, separators=(",", ":"))) + 1
         if size <= remaining:
             entries.append(entry)
@@ -196,9 +209,35 @@ def _turn_knowledge(artifacts, run_id):
     return entries
 
 
+def _task_evidence(tasks, artifacts):
+    captured = {artifact.artifact_id for artifact in artifacts}
+    entries = []
+    for task in tasks:
+        if task.get("status") == "cancelled" or task.get("kind") == "final_response":
+            continue
+        entry = {"content": task["content"][:180], "status": task["status"]}
+        references = task.get("evidence_ids", [])
+        available = [item for item in references if item in captured]
+        if available:
+            entry["evidence_ids"] = available
+        if len(available) < len(references):
+            entry["missing_evidence_ids"] = True
+        if task.get("blocker"):
+            entry["blocker"] = task["blocker"]
+        if (
+            task["status"] != "completed" or not available
+            or entry.get("missing_evidence_ids") or entry.get("blocker")
+        ):
+            entry["check_before_answer"] = True
+        entries.append(entry)
+    # Keep open checks visible when a larger plan exceeds the prompt allowance.
+    entries.sort(key=lambda item: not item.get("check_before_answer", False))
+    return entries[:8]
+
+
 def evidence_page(sink, *, artifact_id=None, query="", offset=0, limit=8,
                   prior_only=False, include_turn_aggregates=False,
-                  include_turn_knowledge=False):
+                  include_turn_knowledge=False, task_plan=None):
     if offset < 0 or not 1 <= limit <= 40:
         raise ValueError("Use nonnegative offset and limit 1..40; paginate for more evidence")
     artifacts = list(reversed(_artifacts(sink, prior_only)))
@@ -228,8 +267,16 @@ def evidence_page(sink, *, artifact_id=None, query="", offset=0, limit=8,
               "offset": offset,
               "next_offset": offset + len(page) if offset + len(page) < len(artifacts) else None,
               "artifacts": entries}
+    if task_plan:
+        result["tasks"] = _task_evidence(task_plan, artifacts)
     if include_turn_aggregates:
-        result["turn_aggregates"] = _turn_aggregates(artifacts, sink.context.run_id) if sink else []
+        preferred = {
+            ref for task in result.get("tasks", [])
+            for ref in task.get("evidence_ids", [])
+        }
+        result["turn_aggregates"] = (
+            _turn_aggregates(artifacts, sink.context.run_id, preferred) if sink else []
+        )
     if include_turn_knowledge:
         result["turn_knowledge"] = _turn_knowledge(artifacts, sink.context.run_id) if sink else []
     return result

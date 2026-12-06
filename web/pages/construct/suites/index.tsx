@@ -314,7 +314,7 @@ export default function SuitesPage() {
   );
 
   return (
-    <ConstructLayout>
+    <ConstructLayout className='scrollable-tabs'>
       {contextHolder}
       <div className={styles.page} style={colors}>
         <main className={styles.content}>

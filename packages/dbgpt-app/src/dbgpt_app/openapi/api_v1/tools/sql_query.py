@@ -23,6 +23,7 @@ from .query_artifact import (
 )
 from .sql_read_only import ReadOnlySqlError, postgres_derived_table_missing_alias, read_only_sql
 from .schema_recovery import query_schema_hint
+from .sql_result_scope import describe_sql_result_scope
 
 
 def _supports_bounded_query(connector: Any) -> bool:
@@ -278,12 +279,19 @@ def make_sql_query(
             elif rows:
                 empty_schema_discoveries = 0
 
+            recorded_scope = describe_sql_result_scope(
+                sql_stripped,
+                col_names,
+                rows,
+                dialect=getattr(database_connector, "dialect", None),
+            )
             artifact_id = capture_sql_execution(
                 sql=sql_stripped,
                 database=connector_database_name(database_connector, artifact_sink),
                 duration_ms=duration_ms,
                 columns=col_names,
                 rows=rows,
+                scope_metadata=recorded_scope,
                 artifact_sink=artifact_sink,
             )
 
@@ -342,7 +350,7 @@ def make_sql_query(
             ]
             # Put the handoff before row previews so a persisted-output preview
             # retains the direct loader instead of encouraging row copying.
-            response = {"artifact_id": artifact_id}
+            response = {"artifact_id": artifact_id, "recorded_scope": recorded_scope}
             if artifact_id:
                 response["python_input"] = {
                     "artifact_id": artifact_id,

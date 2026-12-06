@@ -1,7 +1,7 @@
 ---
 name: funnelmetry-ecommerce-analysis
 description: Hướng dẫn phân tích dữ liệu thương mại điện tử Funnelmetry bằng metadata có phiên bản, SQL và các công cụ phân tích sẵn có.
-version: 1.0.26
+version: 1.0.28
 ---
 
 # Phân tích dữ liệu Funnelmetry
@@ -44,10 +44,6 @@ Cùng một câu hỏi, dùng đoạn KB đã truy hồi kèm định danh ngu�
 khi còn thiếu một định nghĩa hoặc phạm vi cụ thể. Khi dữ liệu chỉ cho phép
 đề xuất các chỉ số đếm riêng, có thể nêu tên, grain và nguồn của chỉ số mà
 không cần tính thêm giá trị nếu người dùng chưa yêu cầu.
-Khi contract áp dụng cho dữ liệu quan sát đã nêu thiếu correlation, hãy nêu
-giới hạn đó ngay trong câu trả lời. Một phép nối khám phá trên dữ liệu synthetic
-không khắc phục binding thiếu của dữ liệu quan sát. Chỉ nghiên cứu phép nối đó
-khi người dùng yêu cầu xác minh chính dataset synthetic.
 Với câu hỏi đếm đơn giản, ưu tiên một tổng hợp lấy cả số đếm và biên thời gian,
 và dùng coverage đã có. Cập nhật tiến độ cùng bước phân tích hữu ích, rồi trả
 lời trực tiếp khi đủ bằng chứng.
@@ -172,20 +168,48 @@ bằng `(dataset_id, session_id)` khi có nhiều dataset. Khi kết quả đã 
 artifact hiện có để trả lời ngay. Không chia số đơn cho tổng phiên, tách thêm
 theo dataset hoặc chạy lại phép đếm chỉ để làm bảng nếu người dùng chưa yêu cầu.
 
-Khi người dùng yêu cầu đánh giá khả thi về conversion, đọc bằng chứng binding
-và coverage khớp nguồn và cửa sổ trước khi thử nối. Khi còn thiếu coverage,
-kiểm tra view hoặc metadata nguồn phù hợp và ghi riêng các phạm vi chưa xác minh. Giữ rõ dữ liệu
-synthetic, số đo chồng lấn và coverage của nguồn quan sát.
+Khi câu hỏi vừa yêu cầu kiểm chứng dữ liệu vừa hỏi có thể công bố conversion
+hay không, xử lý từng yêu cầu theo phạm vi riêng:
+
+1. Với quyết định công bố, đối chiếu binding, cohort, quy tắc thời gian, trạng
+   thái kết quả và coverage theo nguồn. Nếu thiếu điều kiện, nêu rõ điều kiện
+   còn thiếu và bỏ kết luận conversion chính thức.
+2. Với yêu cầu kiểm chứng khóa nối, thứ tự hoặc coverage, dùng bằng chứng phù
+   hợp hoặc thực hiện phép kiểm tra có thể trả lời yêu cầu đó. Thiếu binding
+   cho metric quan sát không kết thúc phần kiểm chứng được hỏi. Nếu câu hỏi
+   cho phép khảo sát dữ liệu hiện có và chỉ fixture có khóa cần thiết, kiểm
+   tra trên fixture trong giới hạn phạm vi được hỏi. Ghi rõ phần kiểm chứng
+   áp dụng cho dữ liệu synthetic. Nếu người dùng giới hạn vào nguồn quan
+   sát, báo điều kiện chưa thể kiểm chứng trong nguồn đó.
+
+Khi kiểm chứng coverage, giữ riêng readiness của từng bộ synthetic, số sự kiện
+quan sát rơi vào cửa sổ gap và coverage lịch sử của nguồn quan sát. Dẫn kết quả
+đã kiểm tra ở từng phạm vi liên quan.
+
+Chọn nguồn theo phép kiểm tra còn thiếu trong semantic catalog/KB đang dùng.
+Với Medusa reference demo, dùng `cart_links` để xác định liên kết phiên–giỏ,
+`cart_changes` để xác nhận mutation và thời điểm ADD, `orders` để kiểm tra
+thời điểm tạo bản ghi đơn. Với coverage, đọc `dataset_coverage` cho bộ
+historical, `gap_dataset_coverage` cho bộ gap và `order_reference_coverage`
+khi cần xác định độ bao phủ lịch sử đơn của nguồn quan sát. Chỉ đọc
+`gap_overlap_status` khi cần số sự kiện browser quan sát trong cửa sổ gap.
+Kiểm tra scope và cột trong metadata có phiên bản trước khi dùng các view này.
+
+Khi tổng hợp, giữ từng số cùng nhãn dòng, cột đo và điều kiện SQL của nó.
+Số giỏ đã nối được chỉ mô tả tập giao; để suy ra phần thiếu liên kết, đếm
+trên cùng tập khóa bằng phép đối chiếu hoặc anti-join. Tách tổng mutation ADD
+khỏi số lần tạo dòng mới và tăng số lượng. Chỉ tính khi câu hỏi cần phân rã đó.
 Search đo nhu cầu theo lượt gửi. Cart link liên hệ phiên với giỏ. Khi cần
 kiểm tra thao tác thêm hàng, lấy sự kiện hoặc mutation có ngữ nghĩa thêm hàng
 và mốc thời gian của chính nó. Trạng thái order `ON` thể hiện bản ghi tham
 chiếu đang hiện diện.
-Nếu contract hiện hành chưa liên kết được các tín hiệu với cùng cohort, thứ
-tự và kết quả đơn được định nghĩa, nêu các điều kiện còn thiếu rồi trả lời.
-Phép nối demo chỉ phục vụ khám phá synthetic khi phù hợp yêu cầu. Giữ
-`dataset_id` trong cả phép nhóm lẫn điều kiện nối. Đối với chuỗi qua giỏ,
-giữ cùng khóa giỏ và thứ tự của từng mốc trước khi gộp theo phiên. Khi báo
-tỷ lệ mô tả, kiểm tra tử số nằm trong chính cohort của mẫu số. Dẫn bằng chứng
-cho từng điều kiện đã xác minh, gồm kết quả coverage nếu câu hỏi yêu cầu.
+Khi kiểm tra thứ tự search → ADD → order trên fixture, giữ `dataset_id` và
+khóa phiên–giỏ trong phép nối. Kiểm tra search < ADD < order bằng cùng một
+lần ADD trên cùng giỏ. Nếu dùng mốc ADD nhỏ nhất, lọc các ADD hợp lệ sau
+search trước khi lấy MIN và dùng chính mốc đó để kiểm tra thời điểm order.
+Chỉ khử trùng lặp và gộp theo grain báo cáo sau khi áp điều kiện thời gian.
+Khi báo tỷ lệ mô tả, kiểm tra tử số nằm trong chính cohort của mẫu số.
+Kết quả fixture mô tả liên kết đã kiểm tra trong dữ liệu synthetic. Mỗi
+điều kiện chưa có bằng chứng cần được ghi rõ.
 Dùng lại kết quả khớp nguồn, grain, thời gian, bộ lọc và freshness. Khi cần
 refresh hoặc gặp mâu thuẫn, vẫn chủ động dùng SQL/tool; không áp trần số bước.

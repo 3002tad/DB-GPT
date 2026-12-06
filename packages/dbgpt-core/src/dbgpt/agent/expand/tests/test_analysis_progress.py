@@ -39,3 +39,17 @@ def test_knowledge_excerpt_cannot_close_the_progress_block():
     assert first.count(START) == 1
     assert first.count("</analysis-progress>") == 1
     assert pin_analysis_progress(first, state) == first
+
+
+def test_oversized_observations_keep_open_checks_in_synthesis_context():
+    data = {
+        "tasks": [{"content": "Verify ordering", "check_before_answer": True}],
+        "recent_evidence": [{"sql": "x" * 4000}],
+        "turn_knowledge": [{"excerpt": "y" * 7100}],
+        "turn_aggregates": [{"rows": [[100]]}],
+    }
+    result = pin_analysis_progress("", {"_analysis_progress_provider": lambda: data})
+    assert '"content":"Verify ordering","check_before_answer":true' in result
+    assert '"rows":[[100]]' in result
+    assert "without another plan update" in result
+    assert len(data["turn_knowledge"]) == 1

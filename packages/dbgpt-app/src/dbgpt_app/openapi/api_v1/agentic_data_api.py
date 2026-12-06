@@ -3475,7 +3475,7 @@ async def _react_agent_stream_impl(
         await stream_queue.put({"type": event_type, **payload})
 
     # ── Build tool instances from tools/ directory ───────────────────────
-    _todo_list: List[Dict[str, str]] = []
+    _todo_list: List[Dict[str, Any]] = []
     # Reuse one visible plan card across all todowrite updates in this round.
     # The mutable single-item list acts as a closure cell.
     _todo_step_holder: List[str] = []
@@ -4452,9 +4452,14 @@ could change. Use a focused check when the gap is material and can be resolved.
 Continue through required comparisons, validation and artifact delivery. Leave
 optional breakdowns, audits and reformatting out of the required plan.
 
-If a requested claim is conditional and its prerequisites are known to be
-unmet, explain the limitation and omit the claim. An explicit request to assess
-feasibility still needs evidence for that decision.
+Treat requested checks and the decision to publish a metric as distinct
+outcomes. If a metric's prerequisites are unmet, explain the limitation and
+omit the official claim. Still resolve any explicitly requested checks with
+matching evidence or name the blocker specific to each check. If an allowed
+fixture supports a requested check, label its result as fixture-only and keep
+the observed-source limitation separate. Preserve any source restriction in
+the request. Before finishing, distinguish checked conditions from known
+requirements and from conditions that remain unverified.
 If a material conflict remains unresolved, report it and deliver the supported
 findings. When the requested work is supported or its limits are established,
 call terminate with the answer in the next response. Do not spend a separate
@@ -4673,20 +4678,23 @@ or substitute a textual summary for a requested report.
 
     def analysis_progress():
         page = evidence_page(
-            artifact_sink, limit=6, include_turn_aggregates=True, include_turn_knowledge=True
+            artifact_sink, limit=6, include_turn_aggregates=True,
+            include_turn_knowledge=True, task_plan=_todo_list,
         )
+        aggregates = page.get("turn_aggregates", [])
+        knowledge = page.get("turn_knowledge", [])
+        represented = {item["artifact_id"] for item in aggregates + knowledge}
         return {
             "selected_database": database_name,
-            "tasks": [{"content": str(t.get("content", ""))[:240],
-                       "status": t.get("status")} for t in _todo_list[:16]],
+            "tasks": page.get("tasks", []),
             "evidence_total": page["total"],
-            "turn_aggregates": page.get("turn_aggregates", []),
-            "turn_knowledge": page.get("turn_knowledge", []),
+            "turn_aggregates": aggregates,
+            "turn_knowledge": knowledge,
             "recent_evidence": [{k: item.get(k) for k in (
                 "artifact_id", "type", "database", "captured_at", "columns", "row_count",
                 "sql", "sql_truncated", "recorded_scope", "freshness", "result",
                 "scalar_count", "input_artifact_ids"
-            )} for item in page["artifacts"]],
+            )} for item in page["artifacts"] if item["artifact_id"] not in represented],
         }
 
     if not greeting and "session_evidence" in {

@@ -7,7 +7,7 @@ from dbgpt.agent.resource.tool.base import tool
 
 
 def make_todowrite(
-    todo_list: List[Dict[str, str]],
+    todo_list: List[Dict[str, Any]],
     stream_callback: Callable,
     execution_state: Optional[Dict[str, Any]] = None,
 ):
@@ -25,13 +25,14 @@ def make_todowrite(
             "priority (high | medium | low). "
             "Optionally set kind='final_response' only for delivering the final "
             "chat explanation; never for data collection, calculations, exports "
-            "or report generation. Mark analysis complete only after tools succeed. "
-            "Rules: only ONE task in_progress at a time; mark tasks completed "
-            "immediately after finishing; do NOT use for single trivial tasks. "
-            "IMPORTANT: You MUST call todowrite again after EACH task completes "
-            "to update status. The user sees progress in real time — never "
-            "skip an update, and never end the turn while finished work is "
-            "still pending or in_progress."
+            "or report generation. On analytical items, optionally attach "
+            "evidence_ids (successful artifact IDs) and blocker (what could not "
+            "be verified and why). Preserve relevant links when updating the "
+            "plan. Keep blocked required work pending. Mark "
+            "analysis complete after checking evidence matches the objective. "
+            "Use one in_progress task at a time. Batch updates with useful "
+            "work; if ready to answer, cite the evidence in the answer without "
+            "a separate round to update the plan. Skip plans for trivial tasks."
             " Optionally provide estimated_model_calls: your rough total model "
             "calls for the task; revise it if the plan changes. It is not a limit."
             '\nParameter: {"todos": [{"content": "...", "status": "...", '
@@ -40,20 +41,32 @@ def make_todowrite(
     )
     def todowrite(todos: str, estimated_model_calls: Optional[int] = None) -> str:
         """Update the session todo list (full replacement)."""
-        parsed: List[Dict[str, str]] = []
+        parsed: List[Dict[str, Any]] = []
         try:
             raw = json.loads(todos) if isinstance(todos, str) else todos
             items = raw if isinstance(raw, list) else raw.get("todos", raw)
             if isinstance(items, list):
                 for item in items:
-                    parsed.append(
-                        {
-                            "content": str(item.get("content", "")),
-                            "status": str(item.get("status", "pending")),
-                            "priority": str(item.get("priority", "medium")),
-                            **({"kind": "final_response"} if item.get("kind") == "final_response" else {}),
-                        }
-                    )
+                    task = {
+                        "content": str(item.get("content", "")),
+                        "status": str(item.get("status", "pending")),
+                        "priority": str(item.get("priority", "medium")),
+                    }
+                    if item.get("kind") == "final_response":
+                        task["kind"] = "final_response"
+                    else:
+                        ids = item.get("evidence_ids")
+                        if isinstance(ids, list):
+                            refs = list(dict.fromkeys(
+                                value for value in ids[:8]
+                                if isinstance(value, str) and 0 < len(value) <= 160
+                            ))
+                            if refs:
+                                task["evidence_ids"] = refs[:4]
+                        blocker = item.get("blocker")
+                        if isinstance(blocker, str) and blocker.strip():
+                            task["blocker"] = blocker.strip()[:240]
+                    parsed.append(task)
         except Exception:
             return json.dumps(
                 {

@@ -1254,6 +1254,7 @@ def capture_sql_execution(
     error: Optional[str] = None,
     action: str = "sql_query",
     display_type: str = "response_table",
+    scope_metadata: Optional[dict[str, Any]] = None,
     artifact_sink: Optional[ArtifactSink] = None,
 ) -> Optional[str]:
     """Record one real SQL attempt and archive its complete result."""
@@ -1308,6 +1309,7 @@ def capture_sql_execution(
             row_count=row_count,
             result=result,
             metadata={
+                **((scope_metadata or {}) if not failed else {}),
                 "input_summary": {
                     "sql_chars": len(sql),
                     "sql_sha256": sha256_text(sql),
