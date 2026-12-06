@@ -8,6 +8,7 @@ from dbgpt.rag.retriever.rerank import RetrieverNameRanker
 from .. import AgentMessage
 from ..core.action.blank_action import BlankAction
 from ..core.base_agent import ConversableAgent
+from ..core.plan.task_evidence import missing_evidence_response
 from ..core.profile import DynConfig, ProfileConfig
 
 logger = logging.getLogger(__name__)
@@ -44,10 +45,16 @@ class SummaryAssistantAgent(ConversableAgent):
                 "Extract the provided text content used for summarization.",
                 "Then you need to summarize the extracted text content.",
                 "Output the content of summarization ONLY related to user's question. "
-                "The output language must be the same to user's question language.",
-                "If you think the provided text content is not related to user "
-                "questions at all, ONLY output 'Did not find the information you "
-                "want.'!!.",
+                "Honor the output language explicitly requested in the original user "
+                "request; otherwise use that request's language. A translated task "
+                "from the Planner does not change the user's language preference.",
+                "When a planned task depends on earlier results but the evidence "
+                "needed for its goal is missing, output "
+                "MISSING_DEPENDENCY_EVIDENCE: followed by a short explanation of "
+                "the missing result in the user's requested language. Schema/table "
+                "lists are not measured values. Do not fabricate values or silently "
+                "claim completion. For a standalone question, explain unavailable "
+                "information naturally in the user's language.",
             ],
             category="agent",
             key="dbgpt_agent_expand_summary_assistant_agent_profile_constraints",
@@ -118,9 +125,56 @@ class SummaryAssistantAgent(ConversableAgent):
     ) -> AgentMessage:
         reply_message = super()._init_reply_message(received_message, rely_messages)
         reply_message.context = {
+            **reply_message.get_dict_context(),
             "user_question": received_message.content,
         }
         return reply_message
+
+    async def correctness_check(
+        self, message: AgentMessage
+    ) -> Tuple[bool, Optional[str]]:
+        """Return missing dependent evidence to the manager, not a success badge."""
+        action = message.action_report
+        if action and missing_evidence_response(action.content):
+            if message.get_dict_context().get("plan_task_num") is not None:
+                message.context = {
+                    **message.get_dict_context(),
+                    "missing_dependency_evidence": True,
+                }
+                action.is_exe_success = False
+                # Another synthesis call cannot retrieve the missing data. The
+                # manager must send the producer back to work instead.
+                action.have_retry = False
+                return False, action.content
+        return True, None
+
+    async def build_system_prompt(
+        self,
+        question: Optional[str] = None,
+        most_recent_memories: Optional[str] = None,
+        resource_vars: Optional[Dict] = None,
+        context: Optional[Dict] = None,
+        is_retry_chat: bool = False,
+    ) -> Optional[str]:
+        """Keep the original request above the profile's default output language."""
+        prompt = await super().build_system_prompt(
+            question=question,
+            most_recent_memories=most_recent_memories,
+            resource_vars=resource_vars,
+            context=context,
+            is_retry_chat=is_retry_chat,
+        )
+        original = (context or {}).get("original_user_request")
+        if original:
+            prompt = (prompt or "") + (
+                "\n[Output language for this planned task]\n"
+                "The original user request below determines the answer language. "
+                "Honor its explicit language preference; otherwise use its language. "
+                "This takes precedence over profile default language and the "
+                "language used by the Planner. Keep technical identifiers unchanged.\n"
+                f"Original user request: {original}"
+            )
+        return prompt
 
     def post_filters(self, resource_candidates_map: Optional[Dict[str, Tuple]] = None):
         """Post filters for resource candidates."""

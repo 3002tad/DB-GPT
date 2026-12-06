@@ -6,6 +6,7 @@ from typing import List, Optional, Tuple
 
 from ..core.agent import AgentMessage
 from ..core.base_agent import ConversableAgent
+from ..core.plan.task_evidence import discovery_does_not_answer_task
 from ..core.profile import DynConfig, ProfileConfig
 from ..resource.database import DBResource
 from .actions.chart_action import ChartAction
@@ -57,6 +58,11 @@ class DataScientistAgent(ConversableAgent):
                 "for data display. If no suitable display type is found, "
                 "use 'response_table' as default value. Supported display types: \n"
                 "{{ display_type }}",
+                "Schema discovery is an intermediate step for a data analysis task, "
+                "not its final answer. If you inspect catalogs to find a relation, "
+                "use the discovered relation to execute the requested analysis next. "
+                "Only return catalog rows as the final result when the current task "
+                "itself asks for metadata. Preserve explicitly supplied SQL semantics.",
             ],
             category="agent",
             key="dbgpt_agent_expand_dashboard_assistant_agent_profile_constraints",
@@ -84,6 +90,7 @@ class DataScientistAgent(ConversableAgent):
     ) -> AgentMessage:
         reply_message = super()._init_reply_message(received_message, rely_messages)
         reply_message.context = {
+            **reply_message.get_dict_context(),
             "display_type": self.actions[0].render_prompt(),
             "dialect": self.database.dialect,
         }
@@ -122,6 +129,16 @@ class DataScientistAgent(ConversableAgent):
                 False,
                 "Please check your answer, the sql information that needs to be "
                 "generated is not found.",
+            )
+        goal = message.current_goal or message.content or ""
+        if discovery_does_not_answer_task(sql, goal):
+            return (
+                False,
+                "ANALYSIS_EVIDENCE_MISSING: this query returned only schema/catalog "
+                "metadata, not the result requested by the current task. Use the "
+                "discovered tables/columns to run the requested data query now. "
+                "Do not mark the task complete or hand off metadata as analysis data. "
+                f"Current task: {goal}",
             )
         try:
             if not action_out.resource_value:

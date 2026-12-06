@@ -1,5 +1,9 @@
 # Funnelmetry: kiểm thử Agent có kiểm soát
 
+Luồng ứng dụng multi-agent `auto_plan` có kiểm tra và phục hồi riêng:
+xem [Hoàn thành tác vụ multi-agent](FUNNELMETRY_MULTI_AGENT_COMPLETION.md).
+Các budget của Agent chính bên dưới không tự bao gồm model calls của team.
+
 ## Truy hồi Knowledge Base đã chọn
 
 Prefetch xét tối đa tám đoạn theo truy hồi ngữ nghĩa, loại đoạn nội dung trùng,

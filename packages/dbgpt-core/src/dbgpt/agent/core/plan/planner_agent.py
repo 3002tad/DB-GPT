@@ -50,6 +50,10 @@ class PlannerAgent(ConversableAgent):
                 "Every step of the task plan should exist to advance towards solving "
                 "the user's goals. Do not generate meaningless task steps; ensure "
                 "that each step has a clear goal and its content is complete.",
+                "Preserve the original user's requested output language and exact "
+                "query requirements in each task. Discovery and analysis are "
+                "different goals: a schema-only step must be followed by the "
+                "requested data query before a summary can depend on its results.",
                 "Pay attention to the dependencies and logic of each step in the task "
                 "plan. For the steps that are depended upon, consider the data they "
                 "depend on and whether it can be obtained based on the current goal. "
@@ -151,6 +155,7 @@ assistants:[
     ) -> AgentMessage:
         reply_message = super()._init_reply_message(received_message)
         reply_message.context = {
+            **reply_message.get_dict_context(),
             "agents": "\n".join([f"- {item.role}:{item.desc}" for item in self.agents]),
         }
         return reply_message

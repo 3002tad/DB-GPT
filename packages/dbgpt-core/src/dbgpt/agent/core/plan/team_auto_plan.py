@@ -14,6 +14,7 @@ from ..memory.gpts.base import GptsPlan
 from ..plan.planner_agent import PlannerAgent
 from ..profile import DynConfig, ProfileConfig
 from ..schema import Status
+from .task_evidence import missing_evidence_response, replayable_sql_result
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,78 @@ class AutoPlanChatManager(ManagerAgent):
         """Create a new AutoPlanChatManager instance."""
         super().__init__(**kwargs)
 
+    @staticmethod
+    def _dependencies(plan: GptsPlan) -> List[int]:
+        return [int(num.strip()) for num in (plan.rely or "").split(",") if num.strip()]
+
+    def _retry_missing_dependencies(
+        self, plans: List[GptsPlan], failed_plan: GptsPlan, reason: str
+    ) -> bool:
+        """Reopen upstream evidence and its dependents within existing retry budgets.
+
+        Unrelated successful tasks keep their results. Descendants are invalidated
+        together so a re-run cannot reuse summaries from older evidence.
+        """
+        by_num = {plan.sub_task_num: plan for plan in plans}
+        dependencies = set(self._dependencies(failed_plan))
+        if not dependencies or any(
+            num not in by_num or by_num[num].state != Status.COMPLETE.value
+            for num in dependencies
+        ):
+            return False
+        affected = set(dependencies)
+        while True:
+            descendants = {
+                plan.sub_task_num
+                for plan in plans
+                if set(self._dependencies(plan)) & affected
+            }
+            expanded = affected | descendants
+            if expanded == affected:
+                break
+            affected = expanded
+        if any(
+            by_num[num].state == Status.FAILED.value
+            # Automatic recovery must not replay an arbitrary tool/side effect.
+            # Other agent types remain executable normally; report incomplete
+            # evidence instead of silently repeating their actions.
+            or (
+                (
+                    by_num[num].state == Status.COMPLETE.value
+                    or num == failed_plan.sub_task_num
+                )
+                and (
+                    by_num[num].retry_times >= by_num[num].max_retry_times
+                    or not (
+                        by_num[num].sub_task_agent == "Summarizer"
+                        or (
+                            by_num[num].sub_task_agent == "DataScientist"
+                            and replayable_sql_result(by_num[num].result)
+                        )
+                    )
+                )
+            )
+            for num in affected
+        ):
+            return False
+        for num in sorted(affected):
+            plan = by_num[num]
+            was_executed = (
+                plan.state == Status.COMPLETE.value or num == failed_plan.sub_task_num
+            )
+            self.memory.plans_memory.update_task(
+                plan.conv_id,
+                num,
+                Status.RETRYING.value if was_executed else plan.state,
+                plan.retry_times + int(was_executed),
+                plan.sub_task_agent,
+                plan.agent_model,
+                "Missing evidence reported by a dependent task. Execute the "
+                "original task to supply its requested result, not just discovery. "
+                f"Feedback: {reason}",
+            )
+        return True
+
     async def process_rely_message(
         self, conv_id: str, now_plan: GptsPlan, speaker: Agent
     ):
@@ -58,8 +131,7 @@ class AutoPlanChatManager(ManagerAgent):
         rely_messages: List[Dict] = []
 
         if now_plan.rely and len(now_plan.rely) > 0:
-            rely_tasks_list = now_plan.rely.split(",")
-            rely_tasks_list_int = [int(i) for i in rely_tasks_list]
+            rely_tasks_list_int = self._dependencies(now_plan)
             rely_tasks = self.memory.plans_memory.get_by_conv_id_and_num(
                 conv_id, rely_tasks_list_int
             )
@@ -168,6 +240,9 @@ class AutoPlanChatManager(ManagerAgent):
             )
         speaker: Agent = sender
         final_message = message.content
+        original_request = (
+            message.get_dict_context().get("original_user_request") or message.content
+        )
         rounds = message.rounds
         for i in range(self.max_round):
             if not self.memory:
@@ -197,7 +272,11 @@ class AutoPlanChatManager(ManagerAgent):
 
                 plan_message = await planner.generate_reply(
                     received_message=AgentMessage.from_llm_message(
-                        {"content": message.content, "rounds": rounds}
+                        {
+                            "content": message.content,
+                            "rounds": rounds,
+                            "context": {"original_user_request": original_request},
+                        }
                     ),
                     sender=self,
                     reviewer=reviewer,
@@ -213,25 +292,57 @@ class AutoPlanChatManager(ManagerAgent):
                     if plan.state in [Status.TODO.value, Status.RETRYING.value]
                 ]
                 if not todo_plans or len(todo_plans) <= 0:
-                    # The plan has been fully executed and a success message is sent
-                    # to the user.
-                    # complete
+                    if any(plan.state != Status.COMPLETE.value for plan in plans):
+                        return ActionOutput(
+                            is_exe_success=False,
+                            have_retry=False,
+                            content="PLAN_INCOMPLETE: one or more tasks have not "
+                            "completed successfully; no final result can be declared.",
+                        )
                     return ActionOutput(
                         is_exe_success=True,
                         content=final_message,  # work results message
                     )
                 else:
                     try:
-                        now_plan: GptsPlan = todo_plans[0]
+                        complete_nums = {
+                            plan.sub_task_num
+                            for plan in plans
+                            if plan.state == Status.COMPLETE.value
+                        }
+                        ready_plans = [
+                            plan
+                            for plan in todo_plans
+                            if set(self._dependencies(plan)) <= complete_nums
+                        ]
+                        if not ready_plans:
+                            return ActionOutput(
+                                is_exe_success=False,
+                                have_retry=False,
+                                content="PLAN_DEPENDENCIES_INCOMPLETE: no task has "
+                                "all required upstream results. Check missing, failed "
+                                "or cyclic dependencies.",
+                            )
+                        now_plan: GptsPlan = ready_plans[0]
                         current_goal_message = AgentMessage(
-                            content=now_plan.sub_task_content,
+                            content=(
+                                f"Current task: {now_plan.sub_task_content}\n\n"
+                                "Original user request (preserve its output language "
+                                "and requirements; complete only the current task):\n"
+                                f"{original_request}"
+                            ),
                             current_goal=now_plan.sub_task_content,
                             context={
                                 "plan_task": now_plan.sub_task_content,
                                 "plan_task_num": now_plan.sub_task_num,
+                                "original_user_request": original_request,
                             },
                             rounds=rounds + 1,
                         )
+                        if now_plan.state == Status.RETRYING.value and now_plan.result:
+                            current_goal_message.content += (
+                                f"\n\nRecovery feedback: {now_plan.result}"
+                            )
                         # select the next speaker
                         speaker, model = await self.select_speaker(
                             speaker,
@@ -262,21 +373,51 @@ class AutoPlanChatManager(ManagerAgent):
                             reviewer=reviewer,
                             rely_messages=AgentMessage.from_messages(rely_messages),
                         )
-                        is_success = agent_reply_message.success
+                        action_report = agent_reply_message.action_report
+                        missing_evidence = bool(
+                            agent_reply_message.get_dict_context().get(
+                                "missing_dependency_evidence"
+                            )
+                        ) or bool(
+                            now_plan.rely
+                            and missing_evidence_response(
+                                action_report.content
+                                if action_report
+                                else agent_reply_message.content or ""
+                            )
+                        )
+                        result_content = (
+                            action_report.content
+                            if action_report
+                            else agent_reply_message.content or ""
+                        )
+                        is_success = (
+                            agent_reply_message.success
+                            and not missing_evidence
+                            and (action_report is None or action_report.is_exe_success)
+                            and bool(result_content.strip())
+                        )
+                        if not is_success:
+                            # Persist truthful status before publishing the message.
+                            agent_reply_message.success = False
+                            if action_report and missing_evidence:
+                                action_report.is_exe_success = False
                         reply_message = agent_reply_message.to_llm_message()
                         await speaker.send(
                             agent_reply_message, self, reviewer, request_reply=False
                         )
                         rounds = agent_reply_message.rounds
 
-                        plan_result = ""
+                        plan_result = result_content
                         final_message = reply_message["content"]
                         if is_success:
                             if reply_message:
                                 action_report = agent_reply_message.action_report
                                 if action_report:
                                     plan_result = action_report.content
-                                    final_message = action_report.view
+                                    final_message = (
+                                        action_report.view or action_report.content
+                                    )
 
                             # The current planned Agent generation verification is
                             # successful
@@ -287,7 +428,15 @@ class AutoPlanChatManager(ManagerAgent):
                                 plan_result,
                             )
                         else:
-                            plan_result = reply_message["content"]
+                            plan_result = (
+                                action_report.content
+                                if action_report
+                                else reply_message["content"] or "Task failed."
+                            )
+                            if missing_evidence and self._retry_missing_dependencies(
+                                plans, now_plan, plan_result
+                            ):
+                                continue
                             self.memory.plans_memory.update_task(
                                 self.not_null_agent_context.conv_id,
                                 now_plan.sub_task_num,
