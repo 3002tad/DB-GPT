@@ -1248,7 +1248,7 @@ const vi: Record<string, string> = {
   'scheduled.msg.createComingSoon': 'Sắp ra mắt',
   'scheduled.msg.noConvToView': 'Lần chạy này không tạo hội thoại có thể xem',
   'scheduled.banner.backToDetail': 'Quay lại chi tiết tác vụ',
-  'scheduled.kind.dashboard': 'Tác vụ bảng điều khiển',
+  'scheduled.kind.dashboard': 'Tác vụ bảng tổng quan',
   'scheduled.kind.chat': 'Tác vụ hội thoại',
   choice_agent_tip: 'Vui lòng chọn Agent',
   no_context_tip: 'Vui lòng nhập câu hỏi',

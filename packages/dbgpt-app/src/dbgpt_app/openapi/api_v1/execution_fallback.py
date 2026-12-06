@@ -4,7 +4,7 @@ import re
 
 _COPY = {
     "vi": {
-        "dashboard_missing_source": "Chọn nguồn dữ liệu hoặc tải tệp CSV/Excel lên trước khi tạo bảng điều khiển.",
+        "dashboard_missing_source": "Chọn nguồn dữ liệu hoặc tải tệp CSV/Excel lên trước khi tạo bảng tổng quan.",
         "sql_rerun": {
             "missing_input": "Cần cung cấp mã hội thoại và câu lệnh SQL.",
             "conversation_not_found": "Không tìm thấy hội thoại.",

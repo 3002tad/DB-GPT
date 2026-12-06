@@ -138,6 +138,8 @@ describe('DashboardSchedulePanel', () => {
     api.listDashboardScheduleRuns.mockReturnValue(response([]));
     renderPanel();
     expect(await screen.findByText('等待后台启动')).toBeTruthy();
+    expect(screen.getByText('后台调度尚未运行。计划可以保存，但不会自动执行；仍可立即运行。')).toBeTruthy();
+    expect(screen.queryByText('后台调度尚未运行')).toBeNull();
     expect(screen.getByText('后台未运行')).toBeTruthy();
     expect(screen.queryByText('运行中')).toBeNull();
   });

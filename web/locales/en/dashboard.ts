@@ -1263,6 +1263,16 @@ const DashboardEn: Record<string, string> = {
   打开发布快照: 'Open publication snapshot',
   定时刷新与运行记录: 'Scheduled refresh and run history',
   '后台运行状态尚未确认，请重新加载。': 'Backend status is not confirmed. Reload to check.',
+  '后台调度正在运行，已启用的计划会按时执行。': 'The scheduler is running. Enabled tasks will run on schedule.',
+  '后台调度尚未运行。计划可以保存，但不会自动执行；仍可立即运行。': 'The scheduler is stopped. You can save tasks or run them manually.',
+  关联看板: 'Linked dashboard',
+  打开关联看板: 'Open linked dashboard',
+  '按执行时已保存的看板查询数据，沿用创建任务时的筛选条件；相对日期会随执行时间更新。':
+    'Each run uses the saved dashboard queries and the task filters. Relative dates are recalculated at run time.',
+  '已记录 {{count}} 项筛选条件。': '{{count}} filters saved.',
+  '执行成功后同步发布新的看板快照。': 'Publish a new dashboard snapshot after a successful run.',
+  '关闭网页后仍可执行，请保持 DB-GPT 服务运行。':
+    'Tasks can run after you close the browser as long as DB-GPT remains running.',
   '计划使用当前筛选条件刷新看板；只有全部组件成功时才允许自动发布。':
     'The schedule refreshes with current filters. Automatic publication is allowed only when all widgets succeed.',
   编辑刷新计划: 'Edit refresh schedule',

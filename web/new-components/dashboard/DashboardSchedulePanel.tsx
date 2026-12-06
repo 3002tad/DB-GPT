@@ -314,7 +314,13 @@ export default function DashboardSchedulePanel({
         className='mb-3'
         showIcon
         type={scheduler?.running ? 'success' : 'warning'}
-        message={scheduler?.message || dt('后台运行状态尚未确认，请重新加载。')}
+        message={dt(
+          !scheduler
+            ? '后台运行状态尚未确认，请重新加载。'
+            : scheduler.running
+              ? '后台调度正在运行，已启用的计划会按时执行。'
+              : '后台调度尚未运行。计划可以保存，但不会自动执行；仍可立即运行。',
+        )}
       />
       <Alert
         className='mb-4'

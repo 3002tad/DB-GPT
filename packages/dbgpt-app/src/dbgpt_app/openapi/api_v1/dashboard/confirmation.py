@@ -313,8 +313,8 @@ class DashboardConfirmationAgent(ToolCallingReActAgent):
         ):
             count = len(generation["saved_widget_ids"])
             if vietnamese:
-                return (f"Đã lưu bảng điều khiển. Cả {count} biểu đồ đã qua kiểm tra truy vấn. "
-                        "Mở bảng điều khiển để xem kết quả.")
+                return (f"Đã lưu bảng tổng quan. Cả {count} biểu đồ đã qua kiểm tra truy vấn. "
+                        "Mở bảng tổng quan để xem kết quả.")
             return (
                 f"Dashboard saved. All {count} widgets passed query validation. "
                 "Open the dashboard to review the results."

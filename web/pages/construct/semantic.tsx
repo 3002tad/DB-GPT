@@ -52,6 +52,15 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './semantic.module.css';
 
+const defaultRuleCopy: Record<string, readonly [string, string]> = {
+  readonly: ['只读模式', 'Agent 仅允许 SELECT，禁止 DDL/DML'],
+  tenant_filter: ['行级权限（租户隔离）', '自动注入 tenant_id 过滤'],
+  soft_delete: ['默认软删除过滤', '统计自动附加 is_deleted=0'],
+  whitelist: ['表白名单', '仅允许查询白名单内表'],
+  limit: ['查询超时/行数上限', '30s / 10000 行，超限拦截'],
+  replica: ['走只读从库', '分析查询路由到 replica，保护主库'],
+};
+
 const SemanticCenter = () => {
   const router = useRouter();
   const { t, i18n } = useTranslation();
@@ -305,7 +314,7 @@ const SemanticCenter = () => {
 
   if (!dsId) {
     return (
-      <ConstructLayout>
+      <ConstructLayout className='scrollable-tabs'>
         <div className={styles.page}>
           <div className={styles.content}>
             <header className={styles.header}>
@@ -497,6 +506,16 @@ const SemanticCenter = () => {
     );
   }
 
+  const visibleRules = rules.map(rule => {
+    const type = rule.rule_type;
+    if (!Object.hasOwn(defaultRuleCopy, type) || i18n.language.startsWith('zh')) return rule;
+    const [name, definition] = defaultRuleCopy[type];
+    return {
+      ...rule,
+      rule_name: rule.rule_name === name ? label(`rule_${type}_name`) : rule.rule_name,
+      rule_definition: rule.rule_definition === definition ? label(`rule_${type}_description`) : rule.rule_definition,
+    };
+  });
   const tabItems = [
     {
       key: 'catalog',
@@ -746,7 +765,7 @@ const SemanticCenter = () => {
       children: (
         <Table
           {...tableProps}
-          dataSource={filtered(rules)}
+          dataSource={filtered(visibleRules)}
           expandable={{
             rowExpandable: row => !!row.rule_definition,
             expandedRowRender: row => expandedText(label('description'), row.rule_definition),
@@ -784,7 +803,7 @@ const SemanticCenter = () => {
     },
   ];
   const activeItem = tabItems.find(item => item.key === activeTab)!;
-  const activeRows = { catalog: tables, entries, metrics, examples, relations, rules }[activeTab] as (
+  const activeRows = { catalog: tables, entries, metrics, examples, relations, rules: visibleRules }[activeTab] as (
     | SemanticTable
     | SemanticEntry
     | SemanticMetric
@@ -796,7 +815,7 @@ const SemanticCenter = () => {
   const resultCount = filtered(activeRows).length;
 
   return (
-    <ConstructLayout>
+    <ConstructLayout className='scrollable-tabs'>
       <div className={styles.page}>
         <div className={styles.content}>
           <div className={styles.back}>

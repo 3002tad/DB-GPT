@@ -8,7 +8,7 @@ vi.mock('@/app/i18n', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@/components/chat/header/model-selector', () => ({ renderModelIcon: () => null }));
 vi.mock('@/new-components/common/MarkdownContext', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/new-components/chat/content/TaskflowAgentTrace', () => ({ default: () => null }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'vi' } }) }));
 // Test stream/lifecycle behavior; portal focus CSS needs a browser engine.
 vi.mock('antd', async importOriginal => ({
   ...await importOriginal<typeof import('antd')>(),
@@ -32,6 +32,7 @@ it('consumes the final event even without a trailing newline', async () => {
   start();
   await screen.findByText('Answer');
   await screen.findByText('taskflow_flow_completed');
+  expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string).locale).toBe('vi');
   expect(screen.queryByText('taskflow_run_incomplete')).toBeNull();
 });
 

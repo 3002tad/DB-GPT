@@ -56,7 +56,7 @@ describe('Vietnamese interface locale', () => {
   });
 
   it('provides Vietnamese for common dashboard actions', () => {
-    expect(viUiText['Create dashboard']).toBe('Tạo bảng điều khiển');
+    expect(viUiText['Create dashboard']).toBe('Tạo bảng tổng quan');
     expect(viUiText['Configure SQL manually']).toBe('Tự cấu hình SQL');
   });
 

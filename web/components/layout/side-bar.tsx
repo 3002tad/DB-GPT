@@ -9,6 +9,7 @@ import { useStartNewTask } from '@/modules/new-task';
 import type { IChatDialogueSchema } from '@/types/chat';
 import { STORAGE_LANG_KEY, STORAGE_THEME_KEY } from '@/utils/constants/index';
 import { dashboardUserDisplayText } from '@/utils/dashboard-user-message';
+import { dashboardText } from '@/new-components/dashboard/dashboard-i18n';
 import Icon, {
   ApiOutlined,
   AppstoreOutlined,
@@ -246,7 +247,7 @@ function SideBar() {
       },
       {
         key: 'dashboards',
-        name: i18n.language.startsWith('zh') ? '看板' : i18n.language.startsWith('vi') ? 'Bảng điều khiển' : 'Dashboards',
+        name: dashboardText('数据看板'),
         isActive: pathname.startsWith('/dashboards'),
         IconComponent: DashboardOutlined,
         path: '/dashboards',

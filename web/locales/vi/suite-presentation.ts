@@ -1,7 +1,7 @@
 /** Bundled plugins only. IDs and execution configuration are never translated. */
 export const suitePresentationVi: Record<string, [string, string]> = {
   'db-query': ['Truy vấn dữ liệu', 'Chuyển câu hỏi thành SQL chỉ đọc, đối chiếu định nghĩa chỉ số và hiển thị nguồn tham chiếu.'],
-  'db-analysis': ['Phân tích dữ liệu', 'Phân tích xu hướng, kiểm tra chất lượng và tổng hợp kết quả thành báo cáo hoặc bảng điều khiển.'],
+  'db-analysis': ['Phân tích dữ liệu', 'Phân tích xu hướng, kiểm tra chất lượng và tổng hợp kết quả thành báo cáo hoặc bảng tổng quan.'],
   'financial-analysis': ['Phân tích tài chính', 'Phân tích báo cáo, dòng tiền và kết quả tài chính với nguồn dẫn chứng.'],
   'metadata-architecture-expert': ['Metadata và kiến trúc', 'Khám phá schema, từ điển dữ liệu, quan hệ và định nghĩa nghiệp vụ.'],
   'sql-optimization-expert': ['Tối ưu SQL', 'Phân tích truy vấn, kế hoạch thực thi và đề xuất cải thiện để người dùng rà soát.'],
@@ -16,7 +16,7 @@ export const suiteCommandVi: Record<string, string> = {
   '/export': 'Xuất kết quả truy vấn thành tệp CSV hoặc Excel.',
   '/analysis': 'Phân tích dữ liệu và tổng hợp kết quả có dẫn chứng.',
   '/report': 'Tổng hợp báo cáo từ kết quả và nguồn dữ liệu.',
-  '/dashboard': 'Đề xuất chỉ số, bộ lọc và tạo bảng điều khiển sau khi xác nhận kế hoạch.',
+  '/dashboard': 'Đề xuất chỉ số, bộ lọc và tạo bảng tổng quan sau khi xác nhận kế hoạch.',
 };
 
 export const suiteSkillVi: Record<string, [string, string]> = {
@@ -29,7 +29,7 @@ export const suiteSkillVi: Record<string, [string, string]> = {
   'multi-step-analysis': ['Phân tích nhiều bước', 'Lập kế hoạch, thực hiện và kiểm tra các bước phân tích.'],
   'attribution-analysis': ['Phân tích yếu tố đóng góp', 'So sánh và phân rã các yếu tố đóng góp vào biến động chỉ số.'],
   'chart-advisor': ['Tư vấn biểu đồ', 'Chọn biểu đồ phù hợp với dữ liệu và câu hỏi phân tích.'],
-  'build-dashboard': ['Tạo bảng điều khiển', 'Tổ chức chỉ số và biểu đồ thành bảng điều khiển.'],
+  'build-dashboard': ['Tạo bảng tổng quan', 'Tổ chức chỉ số và biểu đồ thành bảng tổng quan.'],
   'report-generation': ['Tạo báo cáo', 'Tổng hợp báo cáo từ kết quả phân tích và bằng chứng.'],
   'annual-report': ['Báo cáo thường niên', 'Đọc và phân tích báo cáo thường niên.'],
   'compare-reports': ['So sánh báo cáo', 'Đối chiếu báo cáo và các chỉ số giữa kỳ hoặc đơn vị.'],

@@ -6,7 +6,7 @@ import EditScheduledTaskDrawer from './EditScheduledTaskDrawer';
 import TaskRunsTable from './TaskRunsTable';
 const mocks = vi.hoisted(() => ({ listRuns: vi.fn(), updateTask: vi.fn(), push: vi.fn(), t: (key: string) => key }));
 vi.mock('next/router', () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mocks.t }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mocks.t, i18n: { language: 'en' } }) }));
 vi.mock('@/hooks/use-scheduled-task', () => ({
   useScheduledTask: () => ({ listRuns: mocks.listRuns, updateTask: mocks.updateTask }),
 }));
@@ -54,7 +54,7 @@ describe('dashboard task management', () => {
     const onSaved = vi.fn();
     mocks.updateTask.mockResolvedValue(task);
     render(<EditScheduledTaskDrawer open onClose={vi.fn()} task={task} onSaved={onSaved} />, { wrapper: App });
-    await waitFor(() => expect((screen.getByLabelText('Cron 表达式') as HTMLInputElement).value).toBe('* * * * *'));
+    await waitFor(() => expect((screen.getByLabelText('Cron') as HTMLInputElement).value).toBe('* * * * *'));
     expect(screen.queryByText('scheduled.edit.rawQuestionLabel')).toBeNull();
     fireEvent.change(screen.getByRole('textbox', { name: 'scheduled.save.nameLabel' }), {
       target: { value: 'Renamed' },

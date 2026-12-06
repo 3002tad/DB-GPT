@@ -59,6 +59,7 @@ class RunRequest(StrictModel):
     expected_draft_revision: int
     model: str
     question: str = Field(min_length=1, max_length=20000)
+    locale: Optional[str] = Field(default=None, max_length=35)
 
 
 class SaveRequest(StrictModel):
@@ -227,6 +228,7 @@ async def debug(
             "messages": request.question,
             "stream": False,
             "conv_uid": f"taskflow-debug-{run['run_id']}",
+            "extra": {"locale": request.locale},
         },
     )
 

@@ -34,9 +34,11 @@ from dbgpt.core.awel.flow import (
 from dbgpt.model.operators import MixinLLMOperator
 from dbgpt.util.i18n_utils import _
 
+from ..openapi.api_v1.approval import normalize_intent_locale
 from .agent_runner import AgentStepEvent, StepCallback, UpstreamSection, run_react_agent
 from .taskflow import (
     SHARE_KEY_TASKFLOW_CONV_UID,
+    SHARE_KEY_TASKFLOW_LOCALE,
     SHARE_KEY_TASKFLOW_MODEL,
     TASKFLOW_ARTIFACT_VIS_TAG,
     build_step_marker,
@@ -207,16 +209,30 @@ class TFAgentOperator(MixinLLMOperator, JoinOperator[str]):
             for a in args
             if isinstance(a, str) and a
         ]
-        upstream_sections = [
-            ("上游节点", "data", part) for part in data_parts if part.strip()
-        ]
-
-        zh = True
+        language = "zh"
         try:
             if self.system_app:
-                zh = self.system_app.config.get_current_lang() == "zh"
+                language = self.system_app.config.get_current_lang()
         except Exception:
             pass
+        try:
+            language = (
+                await self.current_dag_context.get_from_share_data(
+                    SHARE_KEY_TASKFLOW_LOCALE
+                )
+                or language
+            )
+        except ValueError:
+            pass
+        language = normalize_intent_locale(language)
+        upstream_label = {
+            "en": "Previous step",
+            "vi": "Bước trước",
+            "zh": "上游节点",
+        }[language]
+        upstream_sections = [
+            (upstream_label, "data", part) for part in data_parts if part.strip()
+        ]
 
         trace_lines: List[str] = []
         trace_events: List[AgentStepEvent] = []
@@ -310,7 +326,12 @@ class TFAgentOperator(MixinLLMOperator, JoinOperator[str]):
             hidden = len(trace_lines) - len(visible)
             body = "\n".join(visible)
             if hidden > 0:
-                body = f"…(前面 {hidden} 步已折叠)\n" + body
+                collapsed = {
+                    "en": f"{hidden} earlier steps collapsed",
+                    "vi": f"Đã thu gọn {hidden} bước trước",
+                    "zh": f"前面 {hidden} 步已折叠",
+                }[language]
+                body = f"…({collapsed})\n" + body
             marker = build_step_marker(
                 step_id=self._step_id,
                 label=self._step_label or self._step_id,
@@ -341,7 +362,7 @@ class TFAgentOperator(MixinLLMOperator, JoinOperator[str]):
         await _push_live()
         try:
             answer = await self._run_agent(
-                question, upstream_sections, _on_step, _on_artifact, zh
+                question, upstream_sections, _on_step, _on_artifact, language
             )
         except (Exception, asyncio.CancelledError) as error:
             if queue is not None and self._step_id:
@@ -399,7 +420,7 @@ class TFAgentOperator(MixinLLMOperator, JoinOperator[str]):
         upstream_sections: List[UpstreamSection],
         on_step: StepCallback,
         on_artifact: Callable[[Dict[str, Any]], Awaitable[None]],
-        zh: bool,
+        language: str,
     ) -> str:
         model = self._model
         if not model:
@@ -426,5 +447,5 @@ class TFAgentOperator(MixinLLMOperator, JoinOperator[str]):
             system_app=self.system_app,
             on_step=on_step,
             on_artifact=on_artifact,
-            language="zh" if zh else "en",
+            language=language,
         )

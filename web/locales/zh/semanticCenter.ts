@@ -8,6 +8,18 @@ export const SemanticCenterZh: {
   };
 } = {
   semantic_center: {
+    rule_readonly_name: '只读模式',
+    rule_readonly_description: 'Agent 仅允许 SELECT，禁止 DDL/DML',
+    rule_tenant_filter_name: '行级权限（租户隔离）',
+    rule_tenant_filter_description: '自动注入 tenant_id 过滤',
+    rule_soft_delete_name: '默认软删除过滤',
+    rule_soft_delete_description: '统计自动附加 is_deleted=0',
+    rule_whitelist_name: '表白名单',
+    rule_whitelist_description: '仅允许查询白名单内表',
+    rule_limit_name: '查询超时/行数上限',
+    rule_limit_description: '30s / 10000 行，超限拦截',
+    rule_replica_name: '走只读从库',
+    rule_replica_description: '分析查询路由到 replica，保护主库',
     title: '语义中心',
     connection_missing: 'Source connection removed or unregistered',
     connection_missing_hint: 'Retained metadata is a previous snapshot. Register the intended source and sync to check freshness.',

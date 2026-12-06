@@ -53,6 +53,16 @@ class TestScopedSemantics:
 
 
 class TestPromptAssembly:
+    def test_vietnamese_message_localizes_structure_and_keeps_source_values(self):
+        source = "SELECT '上游' AS source_value"
+        message = build_user_message(
+            "", "Kiểm tra dữ liệu", [("Bước trước", "data", source)], language="vi"
+        )
+        assert "Câu hỏi của người dùng:" in message
+        assert "Kết quả các bước trước" in message
+        assert message.count("上游") == 1
+        assert source in message
+
     def test_user_message_with_sources(self):
         msg = build_user_message(
             "复核数字", "有多少张表", [("数据库查询", "db_query", "| a |\n|-|\n| 1 |")]

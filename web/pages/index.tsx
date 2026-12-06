@@ -4190,7 +4190,10 @@ const Playground: NextPage = () => {
           chat_mode: 'chat_flow',
           select_param: flowUid,
           user_input: flowQuery,
-          ext_info: selectedDb ? { database_name: selectedDb.db_name } : undefined,
+          ext_info: {
+            locale: i18n.resolvedLanguage || i18n.language,
+            ...(selectedDb ? { database_name: selectedDb.db_name } : {}),
+          },
           model_name: model,
           temperature: 0.6,
           max_new_tokens: 4000,

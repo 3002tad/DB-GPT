@@ -8,7 +8,7 @@ vi.mock('@/hooks/use-connector-api', () => ({ useConnectors: () => ({ connectors
 vi.mock('@/hooks/use-scheduled-task', () => ({ useScheduledTask: () => ({ createTask: mocks.createTask }) }));
 vi.mock('react-i18next', async importOriginal => ({
   ...await importOriginal<typeof import('react-i18next')>(),
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 
 describe('save current dashboard as an official scheduled task', () => {

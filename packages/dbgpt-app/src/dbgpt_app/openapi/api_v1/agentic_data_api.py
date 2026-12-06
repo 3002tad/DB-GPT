@@ -4613,6 +4613,7 @@ or substitute a textual summary for a requested report.
 """
 
     discovery_catalog_names = set()
+    greeting = None
     if (
         suite_binding is None
         and not dashboard_agent_mode

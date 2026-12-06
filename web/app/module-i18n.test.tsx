@@ -15,6 +15,7 @@ import { localizeSuite } from '@/utils/suite-routing';
 import { taskflowPhase, taskflowPlaceholder, taskflowTemplateText } from '@/utils/taskflow-presentation';
 import type { SuiteItem } from '@/types/suite';
 import SuiteReadme from '@/new-components/suites/SuiteReadme';
+import DashboardTaskContext from '@/new-components/scheduled-task/DashboardTaskContext';
 
 afterEach(async () => { cleanup(); await i18n.changeLanguage('vi'); });
 
@@ -43,8 +44,23 @@ describe('Module localization regression', () => {
   });
 
   it('registers the dashboard namespace in Vietnamese with interpolation preserved', () => {
+    expect(dashboardText('数据看板')).toBe('Bảng tổng quan');
     expect(i18n.t('发送需求', { ns: 'dashboard' })).toBe('Gửi yêu cầu');
     expect(dashboardText('已选风格：{{value0}}。请选择数据后发送需求。', { value0: 'User title' })).toContain('User title');
+  });
+
+  it('localizes scheduled dashboard context without changing the saved title', () => {
+    render(<DashboardTaskContext payload={{
+      dashboard_id: 'board-1',
+      filters: { year: 2026 },
+      publish_after_refresh: true,
+    }} title='月度收入' />);
+    expect(screen.getByText('Bảng tổng quan liên kết')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '月度收入' }).getAttribute('href')).toBe('/dashboards/board-1');
+    expect(screen.getByText('Đã lưu 1 bộ lọc.')).toBeTruthy();
+    expect(dashboardText('后台调度正在运行，已启用的计划会按时执行。')).toBe(
+      'Bộ lập lịch đang hoạt động. Các tác vụ đã bật sẽ chạy đúng lịch.',
+    );
   });
 
   it('localizes only built-in workflow card presentation, retaining custom labels', () => {

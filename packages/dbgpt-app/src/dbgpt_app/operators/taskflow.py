@@ -218,6 +218,7 @@ _SHARE_KEY_EXECUTOR_DF = "__datasource_executor_result__"
 #: (used by step markers to push live step events to the SSE channel).
 SHARE_KEY_TASKFLOW_CONV_UID = "__taskflow_conv_uid__"
 SHARE_KEY_TASKFLOW_MODEL = "__taskflow_model__"
+SHARE_KEY_TASKFLOW_LOCALE = "__taskflow_locale__"
 
 # ---------------------------------------------------------------------------
 # Live step events: markers push each completed step payload to a per-chat
@@ -341,6 +342,7 @@ class TFStepClockOperator(BaseOperator[str]):
         message = ""
         conv_uid: Optional[str] = None
         model: Optional[str] = None
+        locale: Optional[str] = None
         for parent in curr_task_ctx.task_input.parent_outputs:
             task_output = parent.task_output
             if not task_output or task_output.is_empty or task_output.is_stream:
@@ -351,9 +353,11 @@ class TFStepClockOperator(BaseOperator[str]):
             elif isinstance(value, dict):
                 conv_uid = value.get("conv_uid") or conv_uid
                 model = value.get("model") or model
+                locale = (value.get("extra") or {}).get("locale") or locale
             else:
                 conv_uid = getattr(value, "conv_uid", None) or conv_uid
                 model = getattr(value, "model", None) or model
+                locale = (getattr(value, "extra", None) or {}).get("locale") or locale
         await dag_ctx.save_to_share_data(
             _SHARE_KEY_DAG_START_TS, time.monotonic(), overwrite=True
         )
@@ -364,6 +368,10 @@ class TFStepClockOperator(BaseOperator[str]):
         if model:
             await dag_ctx.save_to_share_data(
                 SHARE_KEY_TASKFLOW_MODEL, model, overwrite=True
+            )
+        if isinstance(locale, str) and locale:
+            await dag_ctx.save_to_share_data(
+                SHARE_KEY_TASKFLOW_LOCALE, locale, overwrite=True
             )
         output: TaskOutput[str] = SimpleTaskOutput(message)
         curr_task_ctx.set_task_output(output)

@@ -1,5 +1,17 @@
 export const SemanticCenterEn = {
   semantic_center: {
+    rule_readonly_name: 'Read-only mode',
+    rule_readonly_description: 'Allow SELECT statements only. Block DDL and DML.',
+    rule_tenant_filter_name: 'Row-level tenant isolation',
+    rule_tenant_filter_description: 'Add a tenant_id filter.',
+    rule_soft_delete_name: 'Exclude soft-deleted rows',
+    rule_soft_delete_description: 'Add an is_deleted=0 filter to aggregate queries.',
+    rule_whitelist_name: 'Allowed tables',
+    rule_whitelist_description: 'Allow queries on listed tables only.',
+    rule_limit_name: 'Query timeout and row limit',
+    rule_limit_description: 'Limit queries to 30 seconds and 10,000 rows.',
+    rule_replica_name: 'Read replica',
+    rule_replica_description: 'Route analytical queries to a read replica.',
     title: 'Semantic Center',
     subtitle: 'Manage data definitions, business meanings and trusted query sources.',
     spaces: 'Data spaces',

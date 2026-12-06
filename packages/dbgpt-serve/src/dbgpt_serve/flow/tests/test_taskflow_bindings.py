@@ -71,11 +71,11 @@ class RunBindingTest(unittest.IsolatedAsyncioTestCase):
         config.start()
         self.addCleanup(config.stop)
 
-    def request(self, name):
+    def request(self, name, locale=None):
         return CommonLLMHttpRequestBody(
             model="test", messages="SELECT COUNT(*) FROM funnelmetry_demo.sessions",
             user_name="analyst", conv_uid=f"binding-{name}",
-            extra={"database_name": name},
+            extra={"database_name": name, "locale": locale},
         )
 
     async def test_real_compiled_workflow_uses_selected_source_in_every_agent(self):
@@ -85,6 +85,10 @@ class RunBindingTest(unittest.IsolatedAsyncioTestCase):
             # Unlike SELECT 2+3, this must be dispatched to the requested DB.
             self.assertEqual(["funnelmetry_handoff"], kwargs["datasources"])
             self.assertIn("funnelmetry_demo.sessions", kwargs["question"])
+            self.assertEqual("vi", kwargs["language"])
+            for label, _, content in kwargs["upstream_sections"]:
+                self.assertEqual("Bước trước", label)
+                self.assertIn("total_sessions=17", content)
             observed.append(kwargs["datasources"])
             return "fixture source=funnelmetry_handoff; total_sessions=17"
 
@@ -98,10 +102,11 @@ class RunBindingTest(unittest.IsolatedAsyncioTestCase):
             patch("dbgpt_app.operators.taskflow_agent.run_react_agent", side_effect=agent),
             patch.object(TFAgentOperator, "llm_client", new_callable=PropertyMock),
         ):
+            request = self.request("funnelmetry_handoff", "vi-VN")
             task = await flow_service.Service._get_callable_task(
-                self.service, "saved-template", self.request("funnelmetry_handoff")
+                self.service, "saved-template", request
             )
-            result = await task.call(call_data=self.request("funnelmetry_handoff").model_dump())
+            result = await task.call(call_data=request.model_dump())
         self.assertEqual(3, len(observed))
         self.assertIn("total_sessions=17", result)
         permission.assert_called_once_with("analyst", "funnelmetry_handoff")

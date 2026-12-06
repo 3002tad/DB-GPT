@@ -456,23 +456,40 @@ def _build_resources_section(
 
 
 def build_user_message(
-    goal: str, question: str, upstream_sections: List[UpstreamSection]
+    goal: str, question: str, upstream_sections: List[UpstreamSection],
+    *, language: str = "zh",
 ) -> str:
     """Assemble the single user message (goal + question + sourced materials)."""
-    parts = [goal.strip() or "完成用户的问题。", "", "用户问题:", question.strip()]
+    default_goal, question_label, upstream_label, truncated, omitted = {
+        "en": (
+            "Answer the user's question.", "User question:",
+            "Previous step outputs (execution order):",
+            "...(truncated)", "...(more previous step output omitted)",
+        ),
+        "vi": (
+            "Trả lời câu hỏi của người dùng.", "Câu hỏi của người dùng:",
+            "Kết quả các bước trước (theo thứ tự thực thi):",
+            "…(đã rút gọn)", "…(đã lược bớt kết quả các bước trước)",
+        ),
+        "zh": (
+            "完成用户的问题。", "用户问题:", "上游节点产出(按执行顺序):",
+            "...(已截断)", "...(更多上游内容已省略)",
+        ),
+    }[language]
+    parts = [goal.strip() or default_goal, "", question_label, question.strip()]
     if upstream_sections:
-        parts += ["", "上游节点产出(按执行顺序):"]
+        parts += ["", upstream_label]
         budget = _MAX_UPSTREAM_CHARS
         for label, kind, content in upstream_sections:
             block = (
                 f'<source node="{label}" kind="{kind}">\n{content.strip()}\n</source>'
             )
             if budget - len(block) < 0:
-                block = block[: max(budget, 0)] + "\n...(已截断)\n</source>"
+                block = block[: max(budget, 0)] + f"\n{truncated}\n</source>"
             parts.append(block)
             budget -= len(block)
             if budget <= 0:
-                parts.append("...(更多上游内容已省略)")
+                parts.append(omitted)
                 break
     return "\n".join(parts)
 
@@ -838,7 +855,7 @@ async def run_react_agent(
         system_app: The SystemApp (defaults to CFG.SYSTEM_APP).
         on_step: Async callback receiving :class:`AgentStepEvent` per round.
         conv_id: Isolation anchor; auto-generated when absent.
-        language: ``zh`` or ``en`` (defaults to CFG.LANGUAGE).
+        language: ``zh``, ``en`` or ``vi`` (defaults to CFG.LANGUAGE).
         max_new_tokens: Model output cap for this node (HTML report tool
             args need far more than the agent default of 4096).
 
@@ -856,7 +873,17 @@ async def run_react_agent(
     from ..openapi.api_v1.subagent.react_tools import make_react_tools
 
     system_app = system_app or CFG.SYSTEM_APP
-    zh = (language or getattr(CFG, "LANGUAGE", "zh") or "zh").startswith("zh")
+    from ..openapi.api_v1.approval import normalize_intent_locale
+
+    language = normalize_intent_locale(
+        language or getattr(CFG, "LANGUAGE", None) or "zh"
+    )
+    zh = language == "zh"
+    thinking_label, observation_label, answer_label = {
+        "en": ("Thinking", "Observation", "Answer"),
+        "vi": ("Suy nghĩ", "Quan sát", "Trả lời"),
+        "zh": ("思考", "观察", "回答"),
+    }[language]
     profile = get_agent_profile(profile_id)
     from ..openapi.api_v1.tool_names import canonical_tool
     from ..openapi.api_v1.tools.tool_catalog import make_scoped_tool_pack
@@ -877,6 +904,7 @@ async def run_react_agent(
         "conv_id": conv_id,
         "file_path": None,
         "allowed_skills": selected_skills,
+        "_ui_locale": language,
     }
     if datasources:
         # Carried into query artifacts so the edit & re-run endpoint can
@@ -944,6 +972,12 @@ async def run_react_agent(
         skills_section=_build_skills_section(selected_skills, zh),
         resources_section=_build_resources_section(datasources, knowledge, zh),
     )
+    if language == "vi":
+        system_text += (
+            "\nWrite all user-facing explanations, progress and final answers "
+            "in Vietnamese, except when the user explicitly requests another "
+            "language. Preserve SQL, identifiers, quoted evidence and source values."
+        )
     prompt = PromptTemplate(
         template=system_text, input_variables=[], template_format="jinja2"
     )
@@ -968,7 +1002,7 @@ async def run_react_agent(
         conv_id=conv_id,
         gpts_app_code="taskflow_agent_node",
         gpts_app_name=f"TaskFlow-{profile.label_en}",
-        language="zh" if zh else "en",
+        language=language,
         # HTML report tool args can run to 8-12k tokens; the 4096 default
         # truncated them mid-string and every render failed empty.
         max_new_tokens=max_new_tokens,
@@ -998,7 +1032,7 @@ async def run_react_agent(
                     await on_step(
                         AgentStepEvent(
                             kind="thinking",
-                            title="思考" if zh else "Thinking",
+                            title=thinking_label,
                             detail=reply[:400],
                             round=round_num,
                         )
@@ -1033,7 +1067,7 @@ async def run_react_agent(
                 await on_step(
                     AgentStepEvent(
                         kind="observation",
-                        title="观察" if zh else "Observation",
+                        title=observation_label,
                         detail=str(obs)[:400],
                         round=round_num,
                         output=str(obs),
@@ -1079,7 +1113,9 @@ async def run_react_agent(
             # Step events are best-effort; never break the agent loop.
             pass
 
-    user_message = build_user_message(goal, question, upstream_sections or [])
+    user_message = build_user_message(
+        goal, question, upstream_sections or [], language=language
+    )
     reply = await agent.generate_reply(
         received_message=AgentMessage(content=user_message),
         sender=agent,
@@ -1107,7 +1143,7 @@ async def run_react_agent(
             await on_step(
                 AgentStepEvent(
                     kind="answer",
-                    title="回答" if zh else "Answer",
+                    title=answer_label,
                     detail=content[:400],
                     round=max_turns,
                 )

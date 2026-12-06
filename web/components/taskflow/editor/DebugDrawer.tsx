@@ -27,7 +27,7 @@ const DebugDrawer: React.FC<{
   prepareRun?: () => Promise<{ sessionId: string; revision: number }>;
   onRunComplete?: () => void;
 }> = ({ open, onClose, buildPayload, dslNodes, prepareRun, onRunComplete }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { model, modelList } = useContext(ChatContext);
   // Debug-local model selection: defaults to the globally selected model but
   // can be overridden per debug run without changing the global choice.
@@ -99,6 +99,7 @@ const DebugDrawer: React.FC<{
     controllerRef.current = controller;
     try {
       const runContext = prepareRun ? await prepareRun() : null;
+      const locale = i18n.resolvedLanguage || i18n.language;
       controller.signal.throwIfAborted();
       const endpoint = runContext
         ? `/api/v2/serve/awel/taskflow/generation-sessions/${runContext.sessionId}/debug`
@@ -112,6 +113,7 @@ const DebugDrawer: React.FC<{
                 expected_draft_revision: runContext.revision,
                 model: effectiveModel,
                 question,
+                locale,
               }
             : {
                 flow: payload,
@@ -120,6 +122,7 @@ const DebugDrawer: React.FC<{
                   messages: question,
                   stream: false,
                   conv_uid: `taskflow-debug-${Date.now()}`,
+                  extra: { locale },
                 },
               },
         ),
