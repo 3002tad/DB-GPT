@@ -43,3 +43,16 @@ it('does not fall back to native login on network failure', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
   await expect(discoverFunnelmetryActor()).rejects.toThrow('offline');
 });
+
+it('uses the authenticated runtime parent origin when no build origin exists', async () => {
+  vi.stubEnv('NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN', '');
+  response(200, { actor: { id: 'actor-fixture', role: 'analyst' }, ui_origin: 'https://pipeline.example.test' });
+  await expect(discoverFunnelmetryActor()).resolves.toEqual({
+    id: 'actor-fixture', role: 'analyst', uiOrigin: 'https://pipeline.example.test',
+  });
+});
+
+it.each(['javascript:alert(1)', 'https://pipeline.example.test/path', 'https://user:secret@pipeline.example.test'])('rejects an invalid parent origin %s', async origin => {
+  response(200, { actor: { id: 'actor-fixture', role: 'analyst' }, ui_origin: origin });
+  await expect(discoverFunnelmetryActor()).rejects.toThrow();
+});

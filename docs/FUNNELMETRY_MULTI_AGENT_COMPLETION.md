@@ -82,3 +82,48 @@ thay system prompt hiện có; mô tả UI phân biệt rõ mẫu Funnelmetry b�
 API danh sách prompt chỉ đưa mẫu này vào khi `include_agent_defaults=true`;
 đường quản lý prompt thông thường giữ nguyên. Bản mẫu tích hợp không có ID
 bản ghi để sửa/xóa trong MySQL. Không cần migration hoặc publish Knowledge Base.
+
+## Thực thi code và trạng thái hiển thị
+
+CodeAction tách code thực thi bằng `dbgpt.util.execution_code`, không lấy các
+ví dụ nằm trong `vis-thinking` hoặc `<think>` làm hành động. Block Python/shell
+có nhãn được ưu tiên; block đầu ra minh họa không được chạy thêm sau code.
+Vẫn hỗ trợ suy luận ngôn ngữ cho bare code/block không nhãn, alias Python và
+nhiều block thực thi. Fence chưa đóng hoặc câu trả lời không có code trả lỗi
+cụ thể cho cơ chế retry hiện hành; không thay thinking mode hoặc ngân sách Agent.
+
+Phần hiển thị kế hoạch lấy trạng thái từ action report và cờ thành công của
+message, thay vì coi mọi message đã ghi là `complete`. Bước thất bại hiển thị
+biểu tượng lỗi; bước đang chạy chưa có action report giữ trạng thái chạy/chờ.
+
+Kiểm thử hồi quy:
+
+```sh
+python -m unittest discover -s packages/dbgpt-app/tests -p test_multi_agent_code_execution.py -v
+```
+
+## Quay về Pipeline và đồng bộ theme
+
+Endpoint xác thực `/api/auth/funnelmetry/me` trả thêm `ui_origin` từ cấu hình
+backend `DBGPT_PIPELINE_UI_ORIGIN`. UI dùng giá trị này trong identity context
+cho nút **Về Funnelmetry**, message ready và đồng bộ sáng/tối. Cấu hình build
+`NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN` vẫn làm fallback cho backend cũ. Không lấy
+origin từ referrer/query và không gửi message với target `*`.
+
+Cơ chế này tránh nút im lặng khi static UI thiếu biến origin lúc build. Không
+đổi phiên đăng nhập hay quyền API; parent Pipeline tiếp tục kiểm tra origin và
+source iframe trước khi điều hướng. Không cần thay source Pipeline.
+
+## Danh sách hội thoại và header ứng dụng
+
+Danh sách hỗ trợ `list_scope=all|native|workspace`, mặc định `all`. DAO lọc
+nhóm chat trước COUNT/OFFSET/LIMIT. Trang chat ứng dụng dùng `native`, sidebar
+chính dùng `workspace` (ReAct và chat_flow). Đây là bộ lọc hiển thị; điều kiện
+owner vẫn áp dụng: Admin đọc mọi owner, Analyst chỉ đọc owner của phiên đã
+xác thực. Admin xem hội thoại người khác ở trạng thái read-only; các thao tác
+xóa/chia sẻ trong danh sách native được ẩn cho dòng read-only.
+
+Hội thoại chưa có câu hỏi có tiêu đề dự phòng và mã ngắn. Header ứng dụng và
+danh sách dùng CSS truncate với giới hạn flex, giữ tooltip chứa tên/mô tả đầy
+đủ; không phụ thuộc phép đo JS ellipsis khi sidebar/layout thay kích thước.
+Không có migration hoặc thay dữ liệu hội thoại lịch sử.

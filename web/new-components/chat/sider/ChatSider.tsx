@@ -3,7 +3,7 @@ import { apiInterceptors, delDialogue } from '@/client/api';
 import { IChatDialogueSchema } from '@/types/chat';
 import { CaretLeftOutlined, CaretRightOutlined, DeleteOutlined, ShareAltOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
-import { Flex, Layout, Modal, Spin, Tooltip, Typography, message } from 'antd';
+import { Flex, Layout, Modal, Spin, Tooltip, message } from 'antd';
 import copy from 'copy-to-clipboard';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -12,6 +12,15 @@ import { useTranslation } from 'react-i18next';
 import AppDefaultIcon from '../../common/AppDefaultIcon';
 
 const { Sider } = Layout;
+
+function conversationTitle(item: IChatDialogueSchema, fallback: string): string {
+  const input = item.user_input;
+  const text = typeof input === 'string' ? input : Array.isArray(input?.content)
+    ? input.content.filter(part => part?.type === 'text' && typeof part.text === 'string')
+      .map(part => part.text as string).join(' ') : '';
+  const parameter = typeof item.select_param === 'string' ? item.select_param.trim() : '';
+  return text.trim() || parameter || `${fallback} · ${item.conv_uid.slice(0, 8)}`;
+}
 
 const zeroWidthTriggerDefaultStyle: React.CSSProperties = {
   display: 'flex',
@@ -75,7 +84,9 @@ const MenuItem: React.FC<{
   return (
     <Flex
       align='center'
-      className={`group/item w-full h-12 p-3 rounded-lg  hover:bg-white dark:hover:bg-theme-dark cursor-pointer mb-2 relative ${
+      aria-current={active ? 'page' : undefined}
+      title={item.label}
+      className={`group/item w-full min-w-0 h-12 shrink-0 p-3 rounded-lg  hover:bg-white dark:hover:bg-theme-dark cursor-pointer mb-2 relative ${
         active ? 'bg-white dark:bg-theme-dark bg-opacity-100' : ''
       }`}
       onClick={() => {
@@ -98,19 +109,11 @@ const MenuItem: React.FC<{
       }}
     >
       <Tooltip title={item.chat_mode}>
-        <div className='flex items-center justify-center w-8 h-8 rounded-lg mr-3 bg-white'>{item.icon}</div>
+        <div className='flex shrink-0 items-center justify-center w-8 h-8 rounded-lg mr-3 bg-white'>{item.icon}</div>
       </Tooltip>
-      <div className='flex flex-1 line-clamp-1'>
-        <Typography.Text
-          ellipsis={{
-            tooltip: true,
-          }}
-        >
-          {item.label}
-        </Typography.Text>
-      </div>
-      {!item.default && (
-        <div className='flex gap-1 ml-1'>
+      <span className='block min-w-0 flex-1 truncate'>{item.label}</span>
+      {!item.default && !item.read_only && (
+        <div className='flex shrink-0 gap-1 ml-1'>
           <div
             className='group-hover/item:opacity-100 cursor-pointer opacity-0'
             onClick={e => {
@@ -179,17 +182,17 @@ const ChatSider: React.FC<{
     const list = dialogueList[1] || [];
     if (list?.length > 0) {
       return list
-        .filter((item: IChatDialogueSchema) => item.chat_mode !== 'chat_react_agent')
+        .filter((item: IChatDialogueSchema) => !['chat_react_agent', 'chat_flow'].includes(item.chat_mode))
         .map((item: IChatDialogueSchema) => ({
           ...item,
-          label: item.user_input || item.select_param,
+          label: conversationTitle(item, t('new_chat')),
           key: item.conv_uid,
           icon: <AppDefaultIcon scene={item.chat_mode} />,
           default: false,
         }));
     }
     return [];
-  }, [dialogueList]);
+  }, [dialogueList, t]);
 
   return (
     <Sider
@@ -203,11 +206,11 @@ const ChatSider: React.FC<{
       zeroWidthTriggerStyle={triggerStyle}
       onCollapse={collapsed => setCollapsed(collapsed)}
     >
-      <div className='flex flex-col h-full w-full bg-transparent px-4 pt-6  '>
+      <div className='flex min-h-0 flex-col h-full w-full bg-transparent px-4 pt-6'>
         <div className='w-full text-base font-semibold text-[#1c2533] dark:text-[rgba(255,255,255,0.85)] mb-4 line-clamp-1'>
           {t('dialog_list')}
         </div>
-        <Flex flex={1} vertical={true} className='overflow-y-auto'>
+        <Flex flex={1} vertical={true} className='min-h-0 overflow-y-auto'>
           <MenuItem
             item={{
               label: t('assistant'),

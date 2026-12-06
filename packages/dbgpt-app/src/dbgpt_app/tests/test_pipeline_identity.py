@@ -376,7 +376,10 @@ def test_session_handoff_is_origin_bound_and_cookie_identity_is_revalidated():
     assert received[-1]["state"]["pipeline_actor"].id == "analyst-1"
     me = asyncio.run(request("GET", "/api/auth/funnelmetry/me", [cookie_header]))
     import json
-    assert json.loads(me[1]["body"]) == {"actor": {"id": "analyst-1", "role": "analyst"}}
+    assert json.loads(me[1]["body"]) == {
+        "actor": {"id": "analyst-1", "role": "analyst"},
+        "ui_origin": "https://analyst.example.test",
+    }
     assert dict(me[0]["headers"])[b"cache-control"] == b"no-store"
     assert asyncio.run(request("POST", "/api/v1/dashboards", [cookie_header]))[0]["status"] == 403
     assert asyncio.run(request("POST", "/api/v1/dashboards", [

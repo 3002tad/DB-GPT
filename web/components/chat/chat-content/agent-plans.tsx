@@ -1,4 +1,4 @@
-import { CaretRightOutlined, CheckOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { CaretRightOutlined, CheckOutlined, ClockCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { GPTVis } from '@antv/gpt-vis';
 import { Collapse } from 'antd';
 
@@ -8,7 +8,7 @@ interface Props {
   data: {
     name: string;
     num: number;
-    status: 'complete' | 'todo';
+    status: 'complete' | 'todo' | 'running' | 'waiting' | 'retrying' | 'failed';
     agent: string;
     markdown: string;
   }[];
@@ -32,6 +32,8 @@ function AgentPlans({ data }: Props) {
               </span>
               {item.status === 'complete' ? (
                 <CheckOutlined className='!text-green-500 ml-2' />
+              ) : item.status === 'failed' ? (
+                <CloseCircleOutlined className='!text-red-500 ml-2' />
               ) : (
                 <ClockCircleOutlined className='!text-gray-500 ml-2' />
               )}

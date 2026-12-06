@@ -2,7 +2,7 @@ import { useUiText } from '@/hooks/use-ui-text';
 import { apiInterceptors, collectApp, unCollectApp } from '@/client/api';
 import { ChatContentContext } from '@/pages/chat';
 import { ExportOutlined, LoadingOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
-import { Spin, Tag, Typography, message } from 'antd';
+import { Spin, Tag, message } from 'antd';
 import copy from 'copy-to-clipboard';
 import React, { useContext, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -60,29 +60,25 @@ const ChatHeader: React.FC<{ isScrollToTop: boolean }> = ({ isScrollToTop }) => 
   const headerContent = () => {
     return (
       <header className='flex items-center justify-between w-5/6 h-full px-6  bg-[#ffffff99] border dark:bg-[rgba(255,255,255,0.1)] dark:border-[rgba(255,255,255,0.1)] rounded-2xl mx-auto transition-all duration-400 ease-in-out relative'>
-        <div className='flex items-center'>
-          <div className='flex w-12 h-12 justify-center items-center rounded-xl mr-4 bg-white'>
+        <div className='flex min-w-0 flex-1 items-center'>
+          <div className='flex shrink-0 w-12 h-12 justify-center items-center rounded-xl mr-4 bg-white'>
             <AppDefaultIcon scene={appScene} width={16} height={16} />
           </div>
-          <div className='flex flex-col flex-1'>
-            <div className='flex items-center text-base text-[#1c2533] dark:text-[rgba(255,255,255,0.85)] font-semibold gap-2'>
-              <span>{appInfo?.app_name}</span>
-              <div className='flex gap-1'>
+          <div className='flex min-w-0 flex-col flex-1'>
+            <div className='flex min-w-0 flex-wrap items-center text-base text-[#1c2533] dark:text-[rgba(255,255,255,0.85)] font-semibold gap-2'>
+              <span className='min-w-0 truncate' title={appInfo?.app_name}>{appInfo?.app_name}</span>
+              <div className='flex shrink-0 gap-1'>
                 {appInfo?.team_mode && <Tag color='green'>{appInfo?.team_mode}</Tag>}
                 {appInfo?.team_context?.chat_scene && <Tag color='cyan'>{appInfo?.team_context?.chat_scene}</Tag>}
               </div>
             </div>
-            <Typography.Text
-              className='text-sm text-[#525964] dark:text-[rgba(255,255,255,0.65)] leading-6'
-              ellipsis={{
-                tooltip: true,
-              }}
-            >
+            <span title={appInfo?.app_describe}
+              className='block min-w-0 truncate text-sm text-[#525964] dark:text-[rgba(255,255,255,0.65)] leading-6'>
               {appInfo?.app_describe}
-            </Typography.Text>
+            </span>
           </div>
         </div>
-        <div className='flex items-center gap-4'>
+        <div className='flex shrink-0 items-center gap-4 ml-3'>
           <div
             onClick={async () => {
               await operate();
@@ -147,20 +143,20 @@ const ChatHeader: React.FC<{ isScrollToTop: boolean }> = ({ isScrollToTop }) => 
   const topHeaderContent = () => {
     return (
       <header className='flex items-center justify-between w-full h-14 bg-[#ffffffb7] dark:bg-[rgba(41,63,89,0.4)]  px-8 transition-all duration-500 ease-in-out'>
-        <div className='flex items-center'>
-          <div className='flex items-center justify-center w-8 h-8 rounded-lg mr-2 bg-white'>
+        <div className='flex min-w-0 flex-1 items-center'>
+          <div className='flex shrink-0 items-center justify-center w-8 h-8 rounded-lg mr-2 bg-white'>
             <AppDefaultIcon scene={appScene} />
           </div>
-          <div className='flex items-center text-base text-[#1c2533] dark:text-[rgba(255,255,255,0.85)] font-semibold gap-2'>
-            <span>{appInfo?.app_name}</span>
-            <div className='flex gap-1'>
+          <div className='flex min-w-0 items-center text-base text-[#1c2533] dark:text-[rgba(255,255,255,0.85)] font-semibold gap-2'>
+            <span className='min-w-0 truncate' title={appInfo?.app_name}>{appInfo?.app_name}</span>
+            <div className='flex shrink-0 gap-1'>
               {appInfo?.team_mode && <Tag color='green'>{appInfo?.team_mode}</Tag>}
               {appInfo?.team_context?.chat_scene && <Tag color='cyan'>{appInfo?.team_context?.chat_scene}</Tag>}
             </div>
           </div>
         </div>
         <div
-          className='flex gap-8'
+          className='flex shrink-0 gap-8 ml-3'
           onClick={async () => {
             await operate();
           }}

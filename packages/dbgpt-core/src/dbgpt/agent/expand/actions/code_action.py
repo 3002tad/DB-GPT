@@ -3,7 +3,8 @@
 import logging
 from typing import Optional, Union
 
-from dbgpt.util.code_utils import UNKNOWN, execute_code, extract_code, infer_lang
+from dbgpt.util.code_utils import execute_code, infer_lang
+from dbgpt.util.execution_code import extract_execution_code
 from dbgpt.util.utils import colored
 from dbgpt.vis.tags.vis_code import Vis, VisCode
 
@@ -37,24 +38,15 @@ class CodeAction(Action[None]):
     ) -> ActionOutput:
         """Perform the action."""
         try:
-            code_blocks = extract_code(ai_message)
+            code_blocks = extract_execution_code(ai_message)
             if len(code_blocks) < 1:
                 logger.info(
                     f"No executable code found in answer,{ai_message}",
                 )
                 return ActionOutput(
-                    is_exe_success=False, content="No executable code found in answer."
-                )
-            elif len(code_blocks) > 1 and code_blocks[0][0] == UNKNOWN:
-                # found code blocks, execute code and push "last_n_messages" back
-                logger.info(
-                    f"Missing available code block type, unable to execute code,"
-                    f"{ai_message}",
-                )
-                return ActionOutput(
                     is_exe_success=False,
-                    content="Missing available code block type, "
-                    "unable to execute code.",
+                    content="No executable code found. Return a complete ```python "
+                    "or ```sh block; keep sample output outside executable blocks.",
                 )
             exitcode, logs = self.execute_code_blocks(code_blocks)
             exit_success = exitcode == 0

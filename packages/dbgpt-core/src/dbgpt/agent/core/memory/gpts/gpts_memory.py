@@ -242,7 +242,7 @@ class GptsMemory:
                         {
                             "name": key,
                             "num": num,
-                            "status": "complete",
+                            "status": self._message_group_status(value),
                             "agent": value[0].receiver if value else "",
                             "markdown": await self._messages_to_agents_vis(value),
                         }
@@ -330,7 +330,7 @@ class GptsMemory:
                 {
                     "name": key,
                     "num": num,
-                    "status": "complete",
+                    "status": self._message_group_status(value),
                     "agent": value[0].receiver if value else "",
                     "markdown": await self._messages_to_agents_vis(value),
                 }
@@ -479,6 +479,30 @@ class GptsMemory:
         return await vis_client.get(VisAgentMessages.vis_tag()).display(
             content=messages_view
         )
+
+    @staticmethod
+    def _message_group_status(messages: List[GptsMessage]) -> str:
+        """A recorded message is not proof that its action completed."""
+        if not messages:
+            return Status.TODO.value
+        last = messages[-1]
+        if last.action_report:
+            try:
+                report = ActionOutput.from_dict(json.loads(last.action_report))
+                if (
+                    not report
+                    or not report.is_exe_success
+                    or not last.is_success
+                    or not report.content.strip()
+                ):
+                    return Status.FAILED.value
+                return Status.COMPLETE.value
+            except (ValueError, TypeError):
+                return Status.FAILED.value
+        if not last.is_success:
+            return Status.FAILED.value
+        # Requests to a worker and partial model output have no action result.
+        return Status.RUNNING.value
 
     async def _messages_to_plan_vis(self, messages: List[Dict]):
         if messages is None or len(messages) <= 0:

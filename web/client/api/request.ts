@@ -112,8 +112,8 @@ export const postDbRefresh = (data: PostDbRefreshParams) => {
 };
 
 /** Chat Page */
-export const getDialogueList = () => {
-  return GET<null, DialogueListResponse>('/api/v1/chat/dialogue/list');
+export const getDialogueList = (list_scope: 'all' | 'native' | 'workspace' = 'all') => {
+  return GET<{ list_scope: string }, DialogueListResponse>('/api/v1/chat/dialogue/list', { list_scope });
 };
 export const getDialogueListPaged = (
   data: { chat_mode?: string; user_name?: string; sys_code?: string },

@@ -77,7 +77,7 @@ function SideBar() {
   } = useContext(ChatContext);
   const router = useRouter();
   const { pathname } = router;
-  const { integrated, role } = useFunnelmetryIdentity();
+  const { integrated, role, uiOrigin } = useFunnelmetryIdentity();
   const [embedded, setEmbedded] = useState(false);
   useEffect(() => { setEmbedded(integrated && window.self !== window.top); }, [integrated]);
   const canAnalyze = !integrated || role === 'analyst' || role === 'super_admin';
@@ -116,7 +116,7 @@ function SideBar() {
   const fetchDialogueList = useCallback(async () => {
     setLoadingDialogues(true);
     try {
-      const [, data] = await apiInterceptors(getDialogueList());
+      const [, data] = await apiInterceptors(getDialogueList('workspace'));
       if (data && Array.isArray(data)) {
         setDialogueList(data.filter(item => item.chat_mode === 'chat_react_agent' || item.chat_mode === 'chat_flow'));
       }
@@ -212,16 +212,20 @@ function SideBar() {
     const theme = mode === 'light' ? 'dark' : 'light';
     setMode(theme);
     localStorage.setItem(STORAGE_THEME_KEY, theme);
-    const parentOrigin = process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN;
+    const parentOrigin = uiOrigin || process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN;
     if (embedded && parentOrigin) {
       window.parent.postMessage({ type: 'funnelmetry:ai-theme-change', theme }, parentOrigin);
     }
-  }, [mode, setMode, embedded]);
+  }, [mode, setMode, embedded, uiOrigin]);
 
   const returnToPipeline = useCallback(() => {
-    const parentOrigin = process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN;
-    if (embedded && parentOrigin) window.parent.postMessage({ type: 'funnelmetry:ai-back' }, parentOrigin);
-  }, [embedded]);
+    const parentOrigin = uiOrigin || process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN;
+    if (embedded && parentOrigin) {
+      window.parent.postMessage({ type: 'funnelmetry:ai-back' }, parentOrigin);
+    } else {
+      message.error('Chưa có cấu hình kết nối về Funnelmetry. Hãy mở lại Trợ lý AI từ Pipeline.');
+    }
+  }, [embedded, uiOrigin]);
 
   const handleChangeLang = useCallback((language: 'vi' | 'en' | 'zh') => {
     i18n.changeLanguage(language);
@@ -535,7 +539,7 @@ function SideBar() {
     <div className='flex flex-col h-screen min-h-0 overflow-hidden w-[240px] min-w-[240px] px-3 pt-2 bg-bar dark:bg-[#232734] animate-fade animate-duration-300'>
       {/* Collapse Toggle */}
       <div className='flex shrink-0 items-center justify-between h-9 mb-1 px-2'>
-        {embedded ? <button type='button' onClick={returnToPipeline}
+        {embedded ? <button type='button' onClick={returnToPipeline} aria-label='Về Funnelmetry'
           className='flex items-center gap-2 rounded-md py-1 text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400'>
           <HomeOutlined /> Về Funnelmetry
         </button> : <span />}

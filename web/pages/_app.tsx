@@ -64,6 +64,7 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const [isLogin, setIsLogin] = useState(false);
   const [authError, setAuthError] = useState('');
   const [pipelineRole, setPipelineRole] = useState('');
+  const [pipelineUiOrigin, setPipelineUiOrigin] = useState(process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN || '');
   const [integrated, setIntegrated] = useState(process.env.NEXT_PUBLIC_FUNNELMETRY_IDENTITY === '1');
   const [embedded, setEmbedded] = useState(false);
 
@@ -83,6 +84,7 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
         localStorage.setItem(STORAGE_USERINFO_VALID_TIME_KEY, Date.now().toString());
         setAuthError('');
         setPipelineRole(actor.role);
+        setPipelineUiOrigin(actor.uiOrigin || process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN || '');
         setIsLogin(true);
         return;
       }
@@ -125,7 +127,7 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
     setEmbedded(framed);
     document.body.classList.toggle('funnelmetry-ai-embedded', framed);
     if (!framed) return;
-    const parentOrigin = process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN;
+    const parentOrigin = pipelineUiOrigin;
     if (!parentOrigin) return;
     i18n.changeLanguage('vi');
     localStorage.setItem(STORAGE_LANG_KEY, 'vi');
@@ -142,14 +144,14 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
       document.body.classList.remove('funnelmetry-ai-embedded');
       window.removeEventListener('message', onMessage);
     };
-  }, [i18n, router, setMode, integrated]);
+  }, [i18n, router, setMode, integrated, pipelineUiOrigin]);
 
   useEffect(() => {
-    const parentOrigin = process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN;
+    const parentOrigin = pipelineUiOrigin;
     if (embedded && isLogin && parentOrigin) {
       window.parent.postMessage({ type: 'funnelmetry:ai-ready', path: router.pathname }, parentOrigin);
     }
-  }, [embedded, isLogin, router.pathname]);
+  }, [embedded, isLogin, router.pathname, pipelineUiOrigin]);
 
   if (!isLogin && !isPublicShare) {
     return authError ? <div role='alert' style={{ padding: 24 }}>{authError}</div> : null;
@@ -189,7 +191,7 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <FunnelmetryIdentityContext.Provider value={{ integrated, role: pipelineRole }}>
+    <FunnelmetryIdentityContext.Provider value={{ integrated, role: pipelineRole, uiOrigin: pipelineUiOrigin }}>
       <ConfigProvider
         locale={i18n.language.startsWith('vi') ? viVN : i18n.language.startsWith('zh') ? zhCN : enUS}
         theme={{

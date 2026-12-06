@@ -166,8 +166,8 @@ const Chat: React.FC = () => {
     refresh: refreshDialogList,
     loading: listLoading,
   } = useRequest(async () => {
-    return await apiInterceptors(getDialogueList());
-  });
+    return await apiInterceptors(getDialogueList('native'));
+  }, { refreshOnWindowFocus: true, refreshDeps: [chatId] });
 
   // 获取应用详情
   const { run: queryAppInfo, refresh: refreshAppInfo } = useRequest(

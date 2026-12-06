@@ -1,5 +1,5 @@
 # Define your Pydantic schemas here
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 from dbgpt._private.pydantic import BaseModel, ConfigDict, Field, model_to_dict
 
@@ -12,6 +12,9 @@ class ServeRequest(BaseModel):
     model_config = ConfigDict(title=f"ServeRequest for {SERVE_APP_NAME_HUMP}")
 
     # Just for query
+    list_scope: Literal["all", "native", "workspace"] = Field(
+        default="all", exclude=True, description="Filter chat family before pagination."
+    )
     chat_mode: str = Field(
         default=None,
         description="The chat mode.",

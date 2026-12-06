@@ -260,6 +260,7 @@ async def list_latest_conv(
     user_name: str = None,
     user_id: str = None,
     sys_code: str = None,
+    list_scope: Literal["all", "native", "workspace"] = "all",
     page: Optional[int] = Query(default=1, description="current page"),
     page_size: Optional[int] = Query(default=10, description="page size"),
     service: Service = Depends(get_service),
@@ -270,6 +271,7 @@ async def list_latest_conv(
     request = ServeRequest(
         user_name=_read_owner(actor, user_name or user_id),
         sys_code=sys_code,
+        list_scope=list_scope,
     )
     return Result.succ([
         _read_response(conversation, actor)

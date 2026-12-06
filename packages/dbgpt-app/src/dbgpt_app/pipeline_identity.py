@@ -198,7 +198,10 @@ class PipelineIdentityMiddleware:
         except PipelineIdentityError as exc:
             return await self._reject(send, getattr(exc, "status_code", 401))
         if path == "/api/auth/funnelmetry/me" and scope.get("method") == "GET":
-            body = json.dumps({"actor": {"id": actor.id, "role": actor.role}}).encode("utf-8")
+            body = json.dumps({
+                "actor": {"id": actor.id, "role": actor.role},
+                "ui_origin": self.ui_origin,
+            }).encode("utf-8")
             await send({"type": "http.response.start", "status": 200, "headers": [
                 (b"content-type", b"application/json"),
                 (b"cache-control", b"no-store"),

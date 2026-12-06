@@ -160,6 +160,36 @@ class NativeConversationLifecycleTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(2, session.query(ChatHistoryEntity).count())
             self.assertEqual(0, session.query(ChatHistoryMessageEntity).count())
 
+    async def test_chat_family_filters_before_pagination_and_preserves_owner_scope(self):
+        analyst_native = await self.create(mode="chat_agent")
+        admin_native = await self.create("super_admin", mode="chat_agent")
+        for _ in range(12):
+            await self.create("super_admin", mode="chat_react_agent")
+        for role, expected in (
+            ("super_admin", {analyst_native, admin_native}),
+            ("analyst", {analyst_native}),
+        ):
+            headers = {"Authorization": f"Bearer {role}"}
+            listed = await self.client.get(
+                "/api/v1/chat/dialogue/list?list_scope=native", headers=headers
+            )
+            self.assertEqual(200, listed.status_code, listed.text)
+            rows = listed.json()["data"]
+            self.assertEqual(expected, {row["conv_uid"] for row in rows})
+            if role == "super_admin":
+                foreign = next(row for row in rows if row["conv_uid"] == analyst_native)
+                self.assertTrue(foreign["read_only"])
+            paged = await self.client.post(
+                "/api/v1/chat/dialogue/query_page", json={"list_scope": "native"}, headers=headers
+            )
+            self.assertEqual(len(expected), paged.json()["data"]["total_count"])
+        workspace = await self.client.get(
+            "/api/v1/chat/dialogue/list?list_scope=workspace",
+            headers={"Authorization": "Bearer super_admin"},
+        )
+        self.assertEqual(10, len(workspace.json()["data"]))
+        self.assertTrue(all(row["chat_mode"] == "chat_react_agent" for row in workspace.json()["data"]))
+
 
 if __name__ == "__main__":
     unittest.main()

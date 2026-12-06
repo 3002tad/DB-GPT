@@ -132,6 +132,11 @@ class ServeDao(BaseDao[ServeEntity, ServeRequest, ServerResponse]):
         """
         with self.session(commit=False) as session:
             query = self._create_query_object(session, req)
+            workspace_modes = ("chat_react_agent", "chat_flow")
+            if req.list_scope == "native":
+                query = query.filter(ServeEntity.chat_mode.notin_(workspace_modes))
+            elif req.list_scope == "workspace":
+                query = query.filter(ServeEntity.chat_mode.in_(workspace_modes))
             query = query.order_by(ServeEntity.gmt_created.desc())
             total_count = query.count()
             items = query.offset((page - 1) * page_size).limit(page_size)
