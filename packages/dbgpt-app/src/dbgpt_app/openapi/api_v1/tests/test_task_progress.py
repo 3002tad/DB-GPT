@@ -172,6 +172,24 @@ def test_explicit_blocked_or_ambiguous_summary_does_not_use_name_fallback():
         assert tasks == original
 
 
+def test_untyped_a02_summary_completes_without_verifying_previous_tasks():
+    tasks = [
+        task("Tải skill và xác nhận phạm vi dữ liệu demo (dataset_coverage)"),
+        task("Đếm phiên và hành vi", "pending"),
+        task("Đếm bản ghi đơn hàng", "pending"),
+        task(
+            "Tổng hợp kết luận: điều xác nhận được / chưa xác nhận được, "
+            "không tuyên bố conversion", "pending"
+        ),
+    ]
+    assert complete_delivery_task(tasks, summary_delivered=True)
+    assert [item["status"] for item in tasks] == [
+        "in_progress", "pending", "pending", "completed",
+    ]
+    assert not complete_delivery_task(tasks, summary_delivered=True)
+    assert task_plan_meta(tasks) == {"state": "progress", "done": 1, "total": 4}
+
+
 @pytest.mark.parametrize(
     "report_task",
     ["生成网页报告", "提交最终报告", "生成数据大屏", "输出看板", "制作可视化页面"],

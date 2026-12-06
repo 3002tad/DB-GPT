@@ -299,6 +299,18 @@ class ClaimScopeRegressionTests(unittest.TestCase):
         )
         self.assertEqual(guard_final_claims(answer, []), (answer, []))
 
+    def test_labeled_unpublished_metric_is_a_limitation(self):
+        answer = (
+            "- **Tỷ lệ chuyển đổi giữa các bước** (xem sản phẩm → giỏ → checkout → đơn): "
+            "chưa có metric đã công bố với binding, cohort chung được nối khóa, "
+            "quy tắc thứ tự thời gian và khử trùng lặp."
+        )
+        self.assertEqual(guard_final_claims(answer, []), (answer, []))
+        positive = "- **Tỷ lệ chuyển đổi**: 12%; chưa có metric đã công bố."
+        result, issues = guard_final_claims(positive, [])
+        self.assertIn("conversion_claim", issues)
+        self.assertNotIn("12%", result)
+
     def test_labeled_measurement_remains_a_claim_when_a_caveat_follows(self):
         answer = (
             "- **Tỷ lệ chuyển đổi**: 12%, nhưng chưa có bằng chứng cohort chung."

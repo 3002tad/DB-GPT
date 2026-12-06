@@ -30,6 +30,19 @@ def pause_unfinished_tasks(tasks: List[Dict[str, Any]], locale: str) -> bool:
     return changed
 
 
+def _is_summary_task(content: str) -> bool:
+    """Recognize delivery wording without treating calculations as delivery."""
+    return bool(re.fullmatch(
+        r"(?:返回|输出|提供|提交)(?:最终)?(?:摘要|总结|回复)[。.!！\s]*|"
+        r"(?:return|provide|deliver|output) (?:the )?(?:final )?"
+        r"(?:summary|response)[.!\s]*|"
+        r"(?:tổng hợp (?:kết quả|kết luận)|trình bày kết quả|trả lời cuối cùng)"
+        r"(?: xu hướng tháng| phân tích| và trình bày phân tích)?"
+        r"(?:\s*:\s*[^\n]+)?[.!\s]*",
+        content.strip().lower(),
+    ))
+
+
 def complete_delivery_task(
     tasks: List[Dict[str, Any]],
     *,
@@ -46,6 +59,25 @@ def complete_delivery_task(
                 return True
         # An explicit summary takes precedence over guesses based on task names.
         summary_delivered = False
+    if summary_delivered and (
+        any(task.get("status") == "in_progress" for task in tasks)
+        or sum(task.get("status") != "completed" for task in tasks) == 1
+    ):
+        summaries = [
+            task for task in tasks
+            if re.match(
+                r"^tổng hợp kết luận\s*:",
+                str(task.get("content", "")).strip(), re.IGNORECASE,
+            )
+            and _is_summary_task(str(task.get("content", "")))
+        ]
+        if summaries:
+            if len(summaries) == 1:
+                summary = summaries[0]
+                if summary.get("status") in {"pending", "in_progress"} and not summary.get("blocker"):
+                    summary["status"] = "completed"
+                    return True
+            summary_delivered = False
     active = next(
         (i for i, task in enumerate(tasks) if task.get("status") == "in_progress"),
         None,
@@ -74,16 +106,7 @@ def complete_delivery_task(
             content,
         )
     )
-    summary_task = bool(
-        re.fullmatch(
-            r"(?:返回|输出|提供|提交)(?:最终)?(?:摘要|总结|回复)[。.!！\s]*|"
-            r"(?:return|provide|deliver|output) (?:the )?(?:final )?"
-            r"(?:summary|response)[.!\s]*|"
-            r"(?:tổng hợp kết quả|trình bày kết quả|trả lời cuối cùng)"
-            r"(?: xu hướng tháng| phân tích| và trình bày phân tích)?[.!\s]*",
-            content,
-        )
-    )
+    summary_task = _is_summary_task(content)
     if not ((report_completed and report_task) or (summary_delivered and summary_task)):
         return False
     tasks[active]["status"] = "completed"

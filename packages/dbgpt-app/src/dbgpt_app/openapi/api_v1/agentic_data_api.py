@@ -4106,6 +4106,10 @@ sufficient evidence is available, call terminate with the final answer.
 ## Planning and skill use
 Use todowrite for tasks of 3+ steps or multiple independent tasks. List the
 required steps, keep one item in_progress, and update status at each transition.
+Set kind=final_response on the final explanation item. Before terminate, update
+the full plan with completed analytical items and their successful evidence_ids.
+Keep unverified work pending with its blocker. Delivery of a final answer only
+completes the explanation item; it does not verify the analytical items.
 For independent items already split in the todo list, dispatch_parallel_tasks
 may run them concurrently. Follow the loaded skill's relevant workflow and
 explicit skip conditions. To run an existing skill script, use

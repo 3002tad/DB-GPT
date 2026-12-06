@@ -49,7 +49,7 @@ def _artifact_sql(artifacts: Iterable[Any]) -> list[str]:
 _LIMITATION = re.compile(
     r"\b(?:không chứng minh|không suy ra|không phải|chưa đủ|không có đủ|"
     r"không thể kết luận|chưa xác nhận|không rõ|không có dữ liệu|"
-    r"thiếu bằng chứng|chưa có bằng chứng|does not prove|cannot infer|"
+    r"thiếu bằng chứng|chưa có|chưa thể xác nhận|does not prove|cannot infer|"
     r"insufficient evidence|not evidence of)\b",
     re.IGNORECASE,
 )
