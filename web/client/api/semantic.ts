@@ -1,4 +1,4 @@
-import { GET, POST } from './index';
+import { DELETE, GET, POST } from './index';
 
 export interface SemanticSpace {
   id: number;
@@ -107,6 +107,14 @@ export interface SemanticCoverage {
 export const getSemanticSpaces = () => GET<null, SemanticSpace[]>('/api/v1/semantic/spaces');
 
 export const getSemanticSpace = (id: number) => GET<null, SemanticSpace>(`/api/v1/semantic/spaces/${id}`);
+
+export const deleteSemanticSpace = (id: number) =>
+  DELETE<null, { id: number }>(`/api/v1/semantic/spaces/${id}`);
+
+export const syncPipelineCatalog = (id: number) =>
+  POST<null, { release_id: string; assets: number; measures: number; relations: number; examples: number }>(
+    `/api/v1/semantic/spaces/${id}/pipeline-catalog`,
+  );
 
 export const postSemanticActivate = (
   id: number,

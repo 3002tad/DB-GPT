@@ -133,6 +133,53 @@ async def sync_space(ds_id: int, payload: Dict[str, Any] = Body(default={})):
     return Result.succ(asdict(report))
 
 
+@router.post("/v1/semantic/spaces/{ds_id}/pipeline-catalog")
+def sync_pipeline_catalog(ds_id: int):
+    from dbgpt_serve.semantic.models import SemDatasourceDao
+    from dbgpt_serve.semantic.pipeline_catalog import CONNECTION, import_release, read_release
+
+    space = get_semantic_service().get_space(ds_id)
+    if not space:
+        raise HTTPException(status_code=404, detail="Semantic space not found")
+    if space["conn_id"] != CONNECTION:
+        raise HTTPException(status_code=409, detail="Select the Funnelmetry datasource")
+    session = SemDatasourceDao().get_raw_session()
+    try:
+        release = read_release(_connector(CONNECTION))
+        result = import_release(session, ds_id, *release)
+        session.commit()
+        return Result.succ(result)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    finally:
+        session.close()
+
+
+@router.delete("/v1/semantic/spaces/{ds_id}")
+def remove_unused_space(ds_id: int):
+    from dbgpt_serve.semantic.models import SemDatasourceDao, SemDatasourceEntity
+    from dbgpt_serve.semantic.pipeline_catalog import CONNECTION, delete_space
+
+    session = SemDatasourceDao().get_raw_session()
+    try:
+        space = (
+            session.query(SemDatasourceEntity).filter_by(id=ds_id)
+            .with_for_update().one_or_none()
+        )
+        if space is None:
+            raise HTTPException(status_code=404, detail="Semantic space not found")
+        source = _with_connection_status([{"conn_id": space.conn_id}])[0]
+        if space.conn_id == CONNECTION or source["connection_status"] != "missing":
+            raise HTTPException(
+                status_code=409, detail="Only spaces without a registered datasource can be deleted"
+            )
+        delete_space(session, ds_id)
+        session.commit()
+        return Result.succ({"id": ds_id})
+    finally:
+        session.close()
+
+
 @router.post("/v1/semantic/spaces/backfill")
 async def backfill_spaces():
     """Register + L1-sync spaces for pre-existing datasource connections.

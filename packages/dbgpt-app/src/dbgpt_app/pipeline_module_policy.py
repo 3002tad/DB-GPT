@@ -96,6 +96,10 @@ SHARED_MODULE_ROUTES = {
 }
 
 ADMIN_MODULE_ROUTES = {
+    "semantic_management": {
+        "DELETE": [rf"/api/v1/semantic/spaces/{_ID}"],
+        "POST": [rf"/api/v1/semantic/spaces/{_ID}/pipeline-catalog"],
+    },
     "plugins_sync": {"GET": [r"/api/v1/suites/sync"], "POST": [r"/api/v1/suites/sync"]},
     "agent_configuration": {
         "GET": [r"/api/v1/chat/harness/engines", r"/api/v1/chat/approval/(?:policy|whitelist)"],

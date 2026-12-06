@@ -1,5 +1,6 @@
 import { serverDate } from '@/utils/server-time';
 import { apiInterceptors } from '@/client/api';
+import { useFunnelmetryIdentity } from '@/app/funnelmetry-identity';
 import {
   SemanticCoverage,
   SemanticEntry,
@@ -19,6 +20,8 @@ import {
   getSemanticSpace,
   getSemanticSpaces,
   getSemanticTables,
+  deleteSemanticSpace,
+  syncPipelineCatalog,
   postEntryReview,
   postMetricPublish,
   postRuleStatus,
@@ -63,6 +66,8 @@ const defaultRuleCopy: Record<string, readonly [string, string]> = {
 
 const SemanticCenter = () => {
   const router = useRouter();
+  const { integrated, role } = useFunnelmetryIdentity();
+  const canManage = !integrated || role === 'super_admin';
   const { t, i18n } = useTranslation();
   const label = (key: string, values?: Record<string, unknown>): string => String(t(`semantic_center.${key}`, values));
   const dsId = router.query.ds ? Number(router.query.ds) : null;
@@ -264,6 +269,25 @@ const SemanticCenter = () => {
     else await loadSpaces();
   };
 
+  const importPipelineCatalog = async (id: number) => {
+    const [error, report] = await apiInterceptors(syncPipelineCatalog(id));
+    if (error || !report) return;
+    message.success(label('pipeline_sync_done', { release: report.release_id }));
+    await loadSpaces();
+  };
+
+  const confirmDeleteSpace = (row: SemanticSpace) => {
+    Modal.confirm({
+      title: label('remove_space'),
+      content: label('remove_space_confirm', { name: row.conn_name || row.conn_id }),
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        const [error] = await apiInterceptors(deleteSemanticSpace(row.id));
+        if (!error) await loadSpaces();
+      },
+    });
+  };
+
   const doActivate = async () => {
     if (activateId == null) return;
     const [error, res] = await apiInterceptors(
@@ -441,6 +465,19 @@ const SemanticCenter = () => {
                         {row.status === 'not_activated' && (
                           <Button type='link' onClick={() => setActivateId(row.id)}>
                             {label('activate')}
+                          </Button>
+                        )}
+                        {canManage && row.conn_id === 'funnelmetry_handoff' && row.connection_status === 'configured' && (
+                          <Button type='link' disabled={!!busy}
+                            loading={busy === `pipeline-${row.id}`}
+                            onClick={() => runAction(`pipeline-${row.id}`, () => importPipelineCatalog(row.id))}
+                          >
+                            {label('pipeline_sync')}
+                          </Button>
+                        )}
+                        {canManage && row.conn_id !== 'funnelmetry_handoff' && row.connection_status === 'missing' && (
+                          <Button type='link' danger disabled={!!busy} onClick={() => confirmDeleteSpace(row)}>
+                            {label('remove_space')}
                           </Button>
                         )}
                       </Space>

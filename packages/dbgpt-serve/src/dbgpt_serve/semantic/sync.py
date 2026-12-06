@@ -131,6 +131,11 @@ class SemanticSyncService:
             stale_table_ids: List[int] = []
             for name, table in existing.items():
                 if name not in seen:
+                    # The release importer checks these qualified bindings in
+                    # PostgreSQL. Default connector discovery covers another schema.
+                    if conn_id == "funnelmetry_handoff" and name.startswith("funnelmetry_demo."):
+                        seen[name] = table
+                        continue
                     table.status = "deleted"
                     stale_table_ids.append(table.id)
                     report.tables_deleted += 1
