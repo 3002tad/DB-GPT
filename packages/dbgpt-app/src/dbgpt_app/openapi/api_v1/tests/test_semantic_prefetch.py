@@ -1,5 +1,27 @@
 from dbgpt_app.openapi.api_v1.semantic_prefetch import semantic_context
 from dbgpt_app.openapi.api_v1.task_progress import chat_delivery_status
+from dbgpt_app.openapi.api_v1.conversation_resources import (
+    resource_context_snapshot,
+    skill_command_name,
+)
+
+
+def test_registered_skill_prefix_resolves_with_ui_resource_labels():
+    name = "funnelmetry-ecommerce-analysis"
+    for text in (
+        "/" + name + " Analyse sessions",
+        "[Database: db] [Knowledge: kb] /FUNNELMETRY-ECOMMERCE-ANALYSIS Analyse sessions",
+    ):
+        resolved = skill_command_name(text, [name])
+        assert resolved == name
+        assert resource_context_snapshot({"skill_name": resolved})["skill_name"] == name
+    for text in (
+        "Explain /" + name,
+        "/unknown Analyse sessions",
+        "/" + name + "/../../x",
+        "[untrusted: x] /" + name,
+    ):
+        assert skill_command_name(text, [name]) is None
 
 
 def test_metadata_prefetch_uses_relevant_fields_from_active_space():

@@ -2748,6 +2748,14 @@ async def _react_agent_stream_impl(
         for skill in registry.list_skills()
         if not is_internal_dashboard_skill(skill.file_path)
     ]
+    if not skill_name and creation_mode != "expert_suite":
+        from .conversation_resources import skill_command_name
+
+        skill_name = skill_command_name(
+            user_input, (skill.name for skill in all_skills)
+        )
+        if skill_name:
+            dialogue.ext_info = {**(dialogue.ext_info or {}), "skill_name": skill_name}
 
     # Step 2: Get business tools from ResourceManager
     rm = get_resource_manager(CFG.SYSTEM_APP)

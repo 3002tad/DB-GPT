@@ -1,11 +1,25 @@
 """Display-safe resource selections persisted with each owned conversation turn."""
 
-from typing import Any, Dict
+import re
+from typing import Any, Dict, Iterable, Optional
 
 RESOURCE_KEYS = (
     "database_name", "database_type", "knowledge_space_name", "knowledge_space_id",
     "skill_name", "skill_id",
 )
+
+
+def skill_command_name(text: str, known_names: Iterable[str]) -> Optional[str]:
+    """Resolve only a leading command naming an available registered skill."""
+    text = re.sub(
+        r"^\s*(?:\[(?:Database|Knowledge):[^\]\r\n]*\]\s*)+",
+        "", text, flags=re.IGNORECASE,
+    )
+    command = re.match(r"^\s*/([\w-]+)(?=\s|$)", text)
+    if not command:
+        return None
+    names = {name.casefold(): name for name in known_names}
+    return names.get(command[1].casefold())
 
 
 def resource_context_snapshot(ext_info: Any) -> Dict[str, Any]:

@@ -290,6 +290,30 @@ class TraceRegressionTests(unittest.TestCase):
 
 
 class ClaimScopeRegressionTests(unittest.TestCase):
+    def test_limitations_section_does_not_turn_topics_into_claims(self):
+        answer = (
+            "**Chưa thể xác nhận (không công bố):**\n"
+            "- **Tỷ lệ chuyển đổi giữa các bước** (xem sản phẩm → giỏ → đơn): "
+            "chưa kiểm chứng cohort chung và thứ tự thời gian.\n"
+            "- **Bỏ giỏ / bỏ checkout**: phiên có liên kết giỏ nhưng không có "
+            "checkout.started chỉ là khoảng cách mô tả; không đo bỏ cuộc.\n"
+        )
+        self.assertEqual(guard_final_claims(answer, []), (answer, []))
+
+    def test_limitations_section_still_checks_positive_measurements(self):
+        answer = (
+            "**Chưa thể xác nhận:**\n"
+            "- **Tỷ lệ chuyển đổi**: 12%.\n"
+            "- **Thanh toán**: Đã thanh toán 100 đơn.\n"
+            "\n**Kết quả:**\n"
+            "- **Bỏ giỏ**: nhiều khách bỏ giỏ.\n"
+        )
+        result, issues = guard_final_claims(answer, [])
+        self.assertIn("conversion_claim", issues)
+        self.assertIn("payment_outcome", issues)
+        self.assertIn("cart_abandonment", issues)
+        self.assertNotIn("12%", result)
+
     def test_labeled_funnel_limitations_are_retained(self):
         answer = (
             "- **Tỷ lệ chuyển đổi giữa các bước** (xem sản phẩm → giỏ → checkout → đơn): "

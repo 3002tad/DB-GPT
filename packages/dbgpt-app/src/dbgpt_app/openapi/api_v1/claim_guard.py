@@ -49,7 +49,7 @@ def _artifact_sql(artifacts: Iterable[Any]) -> list[str]:
 _LIMITATION = re.compile(
     r"\b(?:không chứng minh|không suy ra|không phải|chưa đủ|không có đủ|"
     r"không thể kết luận|chưa xác nhận|không rõ|không có dữ liệu|"
-    r"thiếu bằng chứng|chưa có|chưa thể xác nhận|does not prove|cannot infer|"
+    r"thiếu bằng chứng|chưa có|chưa kiểm chứng|chưa thể xác nhận|does not prove|cannot infer|"
     r"insufficient evidence|not evidence of)\b",
     re.IGNORECASE,
 )
@@ -249,7 +249,7 @@ def _dataset_session_grain_supported(queries: list[str]) -> bool:
     return False
 
 
-def _limitation_label_end(line: str) -> int:
+def _limitation_label_end(line: str, *, in_limitation_section: bool = False) -> int:
     """Keep a neutral topic label attached to its explicit evidence limitation."""
     statement = _LABELED_STATEMENT.match(line)
     if not statement:
@@ -261,6 +261,10 @@ def _limitation_label_end(line: str) -> int:
         or _EMPIRICAL_ANCHOR.search(label)
     ):
         return 0
+    # Under an explicit limitations heading, a neutral bold topic is a label.
+    # Continue checking its body and subsequent sentences for positive claims.
+    if in_limitation_section and _claim_scope(body, "") == "uncertain":
+        return statement.start("body")
     scope = _SCOPE_BEFORE_LIMITATION.match(body)
     if scope and any(
         pattern.search(scope[0])
@@ -372,6 +376,7 @@ def guard_final_claims(content: str, steps: Iterable[dict[str, Any]],
     issues = ["unverified_sql_example"] if unverified_sql_example else []
     output = []
     in_code_fence = False
+    in_limitation_section = False
     for line in content.splitlines(keepends=True):
         if line.lstrip().startswith("```"):
             in_code_fence = not in_code_fence
@@ -380,6 +385,19 @@ def guard_final_claims(content: str, steps: Iterable[dict[str, Any]],
         if in_code_fence:
             output.append(line)
             continue
+        heading = re.fullmatch(
+            r"\s*(?:\#{1,6}\s+(.+)|\*\*(.+)\*\*)\s*", line
+        )
+        if heading:
+            title = (heading[1] or heading[2]).strip()
+            in_limitation_section = bool(re.match(
+                r"(?:chưa (?:thể )?xác nhận|chưa đủ (?:dữ kiện|bằng chứng)|"
+                r"giới hạn(?: phân tích| dữ liệu)?|limitations|"
+                r"(?:cannot|unable to) (?:yet )?confirm)\b",
+                title, re.IGNORECASE,
+            ))
+        elif line.strip() and not re.match(r"^\s*[-*]\s", line):
+            in_limitation_section = False
         if line.lstrip().startswith("#") and not re.search(
             r"\d|đã|tăng|giảm|mang lại|gây ra|dẫn đến|caused|generated", line,
             re.IGNORECASE,
@@ -388,7 +406,9 @@ def guard_final_claims(content: str, steps: Iterable[dict[str, Any]],
             continue
         # Keep a supported observation when a later sentence on the same
         # line makes an unsupported interpretation.
-        label_end = _limitation_label_end(line)
+        label_end = _limitation_label_end(
+            line, in_limitation_section=in_limitation_section
+        )
         if label_end:
             output.append(line[:label_end])
         sentences = re.split(
