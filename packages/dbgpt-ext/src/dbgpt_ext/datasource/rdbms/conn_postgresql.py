@@ -7,6 +7,7 @@ from urllib.parse import quote
 from urllib.parse import quote_plus as urlquote
 
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from dbgpt.core.awel.flow import (
     TAGS_ORDER_HIGH,
@@ -77,6 +78,9 @@ class PostgreSQLConnector(RDBMSConnector):
         db_url: str = (
             f"{cls.driver}://{quote(user)}:{urlquote(pwd)}@{host}:{str(port)}/{db_name}"
         )
+        # Legacy datasource records use this factory without parameter defaults.
+        # Validate pooled connections at checkout after idle disconnects.
+        engine_args = {"pool_pre_ping": True, **(engine_args or {})}
         return cast(PostgreSQLConnector, cls.from_uri(db_url, engine_args, **kwargs))
 
     @classmethod
@@ -303,13 +307,15 @@ class PostgreSQLConnector(RDBMSConnector):
             ) sub
             GROUP BY table_name;
             """
-        with self.session_scope() as session:
-            cursor = session.execute(text(_sql))
-            results = cursor.fetchall()
-            results_str = []
-            for result in results:
-                results_str.append((str(result[0]), str(result[1])))
-            return results_str
+        for attempt in range(2):
+            try:
+                with self.session_scope(commit=False) as session:
+                    results = session.execute(text(_sql)).fetchall()
+                    return [(str(row[0]), str(row[1])) for row in results]
+            except DBAPIError as error:
+                if attempt or not error.connection_invalidated:
+                    raise
+                logger.warning("PostgreSQL schema connection lost; retrying once.")
 
     def get_fields_wit_schema(self, table_name, schema_name="public"):
         """Get column fields about specified table."""

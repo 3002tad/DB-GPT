@@ -49,9 +49,14 @@ class GptsPlansEntity(Model):
 class GptsPlansDao(BaseDao):
     def batch_save(self, plans: list[dict]):
         session = self.get_raw_session()
-        session.bulk_insert_mappings(GptsPlansEntity, plans)
-        session.commit()
-        session.close()
+        try:
+            session.bulk_insert_mappings(GptsPlansEntity, plans)
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
 
     def get_by_conv_id(self, conv_id: str) -> list[GptsPlansEntity]:
         session = self.get_raw_session()

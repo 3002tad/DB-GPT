@@ -290,6 +290,41 @@ class TraceRegressionTests(unittest.TestCase):
 
 
 class ClaimScopeRegressionTests(unittest.TestCase):
+    def test_negated_calculation_and_publication_are_limitations(self):
+        for prefix in (
+            "không thể tính hay tuyên bố",
+            "chưa thể tính toán",
+            "không công bố",
+            "chưa thể xác định",
+        ):
+            answer = (
+                "**Một điều chưa thể kết luận:** " + prefix
+                + " tỷ lệ chuyển đổi từ phiên sang đơn ON (ví dụ 2.386/100.000), "
+                "vì chưa có bằng chứng cohort chung."
+            )
+            with self.subTest(prefix=prefix):
+                self.assertEqual(guard_final_claims(answer, []), (answer, []))
+
+    def test_negated_calculation_does_not_excuse_a_positive_following_clause(self):
+        for separator in (". ", "; ", ", nhưng ", " nhưng "):
+            answer = (
+                "Không thể tính tỷ lệ chuyển đổi" + separator
+                + "tỷ lệ chuyển đổi của shop là 12%."
+            )
+            with self.subTest(separator=separator):
+                result, issues = guard_final_claims(answer, [])
+                self.assertIn("conversion_claim", issues)
+                self.assertNotIn("12%", result)
+                self.assertIn("Không thể tính tỷ lệ chuyển đổi", result)
+
+    def test_conversion_limitations_heading_cannot_excuse_a_positive_value(self):
+        result, issues = guard_final_claims(
+            "**Một điều chưa thể kết luận:** Tỷ lệ chuyển đổi của shop là 12%.",
+            [],
+        )
+        self.assertIn("conversion_claim", issues)
+        self.assertNotIn("12%", result)
+
     def test_limitations_section_does_not_turn_topics_into_claims(self):
         answer = (
             "**Chưa thể xác nhận (không công bố):**\n"

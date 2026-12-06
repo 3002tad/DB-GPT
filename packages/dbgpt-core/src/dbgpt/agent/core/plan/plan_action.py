@@ -87,7 +87,12 @@ class PlanAction(Action[List[PlanInput]]):
                     plan.resource_name = ""
                     plan.max_retry_times = context.max_retry_round
                     plan.sub_task_agent = item.agent
-                    plan.sub_task_title = item.content
+                    # The title column is VARCHAR(255); execution uses the full
+                    # content stored separately in the TEXT column.
+                    plan.sub_task_title = (
+                        item.content if len(item.content) <= 255
+                        else item.content[:254] + "…"
+                    )
                     plan.rely = item.rely
                     plan.retry_times = 0
                     plan.state = Status.TODO.value

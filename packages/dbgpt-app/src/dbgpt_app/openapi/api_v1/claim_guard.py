@@ -48,6 +48,7 @@ def _artifact_sql(artifacts: Iterable[Any]) -> list[str]:
 
 _LIMITATION = re.compile(
     r"\b(?:không chứng minh|không suy ra|không phải|chưa đủ|không có đủ|"
+    r"(?:không|chưa)(?:\s+thể)?\s+(?:tính(?:\s+toán)?|công bố|tuyên bố|xác định)|"
     r"không thể kết luận|chưa xác nhận|không rõ|không có dữ liệu|"
     r"thiếu bằng chứng|chưa có|chưa kiểm chứng|chưa thể xác nhận|does not prove|cannot infer|"
     r"insufficient evidence|not evidence of)\b",
@@ -415,6 +416,8 @@ def guard_final_claims(content: str, steps: Iterable[dict[str, Any]],
             r"(?<=[.!?;])(?=\s+\S)|"
             r"(?=,\s*(?:cho thấy|chứng tỏ|suy ra|therefore|which shows|indicating)\b)|"
             r"(?=,\s*(?:nhưng|tuy nhiên|thực tế|but|however|in fact)\b)|"
+            r"(?=\s+(?:nhưng|tuy nhiên|thực tế|but|however|in fact)"
+            r"\s+(?!(?:không|chưa|not)\b))|"
             r"(?=\s*(?:→|->)\s*)",
             line[label_end:], flags=re.IGNORECASE,
         )
