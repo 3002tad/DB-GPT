@@ -18,19 +18,26 @@
 }
 
 /* 定时任务页面：让 Tabs 内容区域可滚动，不影响其他页面 */
-.scrollable-tabs.ant-tabs {
-  height: 100%;
-}
-.scrollable-tabs .ant-tabs-content-holder {
-  flex: auto;
+.construct-tabs.ant-tabs {
+  flex: 1;
   min-height: 0;
-  overflow: auto !important;
+  min-width: 0;
 }
-.scrollable-tabs .ant-tabs-content {
-  height: auto !important;
+.construct-tabs > .ant-tabs-nav {
+  flex-shrink: 0;
 }
-.scrollable-tabs .ant-tabs-tabpane {
-  height: auto !important;
+.construct-tabs.scrollable-tabs > .ant-tabs-content-holder {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.construct-tabs.scrollable-tabs > .ant-tabs-content-holder > .ant-tabs-content {
+  height: auto;
+  min-height: 100%;
+}
+.construct-tabs.scrollable-tabs > .ant-tabs-content-holder > .ant-tabs-content > .ant-tabs-tabpane {
+  height: auto;
+  min-width: 0;
 }
 
 /* 定时任务:增强 Switch off(暂停)态在浅色磨砂背景上的对比度。

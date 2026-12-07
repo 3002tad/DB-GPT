@@ -16,6 +16,18 @@ afterEach(() => {
 });
 
 describe('Construct module navigation', () => {
+  it.each(['database', 'app', 'knowledge', 'skills', 'connectors', 'semantic', 'suites', 'taskflow', 'scheduled-tasks'])('provides a shared scroll region for %s', module => {
+    route.pathname = `/construct/${module}`;
+    const { container } = render(<ConstructLayout><h1>Page content</h1></ConstructLayout>);
+    expect(container.querySelector('.construct-tabs.scrollable-tabs')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Page content' })).not.toBeNull();
+  });
+  it('preserves independent scroll panes for model provider configuration', () => {
+    route.pathname = '/construct/models-config';
+    const { container } = render(<ConstructLayout className='models-config-tabs'><h1>Providers</h1></ConstructLayout>);
+    expect(container.querySelector('.construct-tabs.models-config-tabs')).not.toBeNull();
+    expect(container.querySelector('.construct-tabs.scrollable-tabs')).toBeNull();
+  });
   it.each(['analyst', 'super_admin'])('uses runtime role without the build flag for %s', role => {
     vi.stubEnv('NEXT_PUBLIC_FUNNELMETRY_IDENTITY', '');
     // A stale stored Admin identity must not override the verified runtime role.

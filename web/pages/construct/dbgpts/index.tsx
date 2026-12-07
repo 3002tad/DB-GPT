@@ -169,7 +169,7 @@ function Agent() {
   return (
     <ConstructLayout>
       <Spin spinning={loading}>
-        <div className='h-screen w-full p-4 md:p-6 overflow-y-auto'>
+        <div className='min-h-full w-full p-4 md:p-6'>
           <div className='flex justify-between items-center mb-6'>
             <div className='flex items-center gap-4'>
               <Segmented

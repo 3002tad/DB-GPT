@@ -110,7 +110,7 @@ function ConstructLayout({ children, className }: { children: React.ReactNode; c
   // const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches; // unused
 
   return (
-    <div className='flex flex-col h-full w-full  dark:bg-gradient-dark bg-gradient-light bg-cover bg-center'>
+    <div className='flex flex-col h-full min-h-0 min-w-0 w-full dark:bg-gradient-dark bg-gradient-light bg-cover bg-center'>
       <ConfigProvider
         theme={{
           components: {
@@ -125,7 +125,7 @@ function ConstructLayout({ children, className }: { children: React.ReactNode; c
         }}
       >
         <Tabs
-          className={className}
+          className={`construct-tabs ${className?.includes('models-config-tabs') ? '' : 'scrollable-tabs'} ${className ?? ''}`}
           // tabBarStyle={{
           //   background: '#edf8fb',
           //   border: 'none',
