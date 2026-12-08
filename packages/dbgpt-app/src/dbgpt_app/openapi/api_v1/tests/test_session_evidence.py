@@ -15,6 +15,15 @@ from dbgpt_app.openapi.api_v1.tools.session_evidence import evidence_page, inven
 from dbgpt_app.openapi.api_v1.tools.sql_query import make_sql_query
 from dbgpt_app.openapi.api_v1.tools.sql_result_scope import describe_sql_result_scope
 from dbgpt_app.openapi.api_v1.tools.todowrite import make_todowrite
+
+
+def test_progress_tasks_preserve_patch_ids_without_certifying_completion():
+    from dbgpt_app.openapi.api_v1.tools.session_evidence import _task_evidence
+    tasks = [{"id": "task-check", "content": "Verify coverage", "status": "in_progress"}]
+    result = _task_evidence(tasks, [])
+    assert result[0]["id"] == "task-check"
+    assert result[0]["check_before_answer"] is True
+    assert result[0]["status"] == "in_progress"
 from dbgpt.agent.expand.analysis_progress import pin_analysis_progress
 from dbgpt_app.openapi.api_v1.suite_binder import SuiteBinding
 from dbgpt_app.openapi.api_v1.tools.tool_catalog import BASE_TOOLS

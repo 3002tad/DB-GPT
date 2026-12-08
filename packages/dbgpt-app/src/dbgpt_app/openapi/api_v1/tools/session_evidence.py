@@ -216,6 +216,8 @@ def _task_evidence(tasks, artifacts):
         if task.get("status") == "cancelled" or task.get("kind") == "final_response":
             continue
         entry = {"content": task["content"][:180], "status": task["status"]}
+        if task.get("id"):
+            entry["id"] = task["id"]
         references = task.get("evidence_ids", [])
         available = [item for item in references if item in captured]
         if available:

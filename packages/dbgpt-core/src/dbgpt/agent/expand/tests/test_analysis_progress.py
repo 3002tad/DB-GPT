@@ -51,5 +51,22 @@ def test_oversized_observations_keep_open_checks_in_synthesis_context():
     result = pin_analysis_progress("", {"_analysis_progress_provider": lambda: data})
     assert '"content":"Verify ordering","check_before_answer":true' in result
     assert '"rows":[[100]]' in result
-    assert "without another plan update" in result
+    assert "do not defer all updates until the final answer" in result
+    assert "todowrite(update_mode=merge)" in result
     assert len(data["turn_knowledge"]) == 1
+
+
+def test_intermediate_progress_retains_ids_and_new_evidence_between_turns():
+    data = {"tasks": [{"id": "task-a", "status": "in_progress"}],
+            "recent_evidence": [{"artifact_id": "sql-1"}]}
+    state = {"_analysis_progress_provider": lambda: data}
+    first = pin_analysis_progress("base", state)
+    assert '"id":"task-a"' in first
+    assert '"artifact_id":"sql-1"' in first
+    data["tasks"][0]["status"] = "completed"
+    data["recent_evidence"] = [{"artifact_id": "sql-2"}]
+    second = pin_analysis_progress(first, state)
+    assert '"completed"' in second
+    assert '"sql-2"' in second and '"sql-1"' not in second
+    assert second.count(START) == 1
+    assert "Tool success alone must not auto-complete" in second
