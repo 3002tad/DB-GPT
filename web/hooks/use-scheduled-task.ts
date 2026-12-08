@@ -3,6 +3,7 @@ import { getUserId } from '@/utils';
 import { HEADER_USER_ID_KEY } from '@/utils/constants/index';
 import axios from '@/utils/ctx-axios';
 import { useCallback } from 'react';
+import i18next from 'i18next';
 
 const BASE = '/api/v2/serve/scheduled-tasks';
 const taskRequestConfig = () => ({ headers: { [HEADER_USER_ID_KEY]: getUserId() } });
@@ -13,7 +14,7 @@ const taskRequestConfig = () => ({ headers: { [HEADER_USER_ID_KEY]: getUserId() 
  * 这里再取 .data 得到业务数据。
  */
 function unwrap<T>(payload: any): T {
-  if (payload?.success === false) throw new Error(payload.err_msg || '定时任务操作失败');
+  if (payload?.success === false) throw new Error(payload.err_msg || i18next.t('popup_schedule_failed'));
   return (payload && 'data' in payload ? payload.data : payload) as T;
 }
 

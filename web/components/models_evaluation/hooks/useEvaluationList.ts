@@ -3,6 +3,7 @@ import { getBenchmarkTaskList } from '@/client/api/models_evaluation';
 import { EvaluationData, getBenchmarkTaskListRequest } from '@/types/models_evaluation';
 import { useRequest } from 'ahooks';
 import { message } from 'antd';
+import i18next from 'i18next';
 
 interface UseEvaluationListProps {
   filterValue?: string;
@@ -33,7 +34,7 @@ export const useEvaluationList = (props: UseEvaluationListProps) => {
     {
       manual: true,
       onError: e => {
-        message.error(e.message || '获取评估列表失败');
+        message.error(e.message || i18next.t('popup_evaluation_failed'));
       },
     },
   );

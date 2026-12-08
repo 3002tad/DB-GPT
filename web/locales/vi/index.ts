@@ -2,6 +2,16 @@ import upstreamVi from './upstream-integration';
 
 // Missing translations deliberately fall back to English in app/i18n.ts.
 const vi: Record<string, string> = {
+  popup_invalid_headers: 'Headers phải là JSON hợp lệ.',
+  popup_invalid_mapping: 'Ánh xạ phản hồi phải là JSON hợp lệ.',
+  popup_evaluation_failed: 'Không thể tải danh sách đánh giá.',
+  popup_schedule_failed: 'Thao tác tác vụ theo lịch thất bại.',
+  popup_timeout: 'Yêu cầu quá thời gian chờ. Nội dung được giữ lại; hãy xem lịch sử tác vụ hoặc thử lại sau.',
+  popup_service_failed: 'DB-GPT tạm không khả dụng (HTTP {{status}}). Hãy thử lại sau.',
+  popup_offline: 'Thiết bị đang ngoại tuyến. Hãy kết nối mạng rồi thử lại.',
+  popup_connection_failed: 'Không thể kết nối DB-GPT. Hãy kiểm tra dịch vụ và kết nối proxy.',
+  popup_connection_title: 'Lỗi kết nối',
+  popup_request_failed: 'Yêu cầu thất bại. Hãy thử lại.',
   agent_prompt_label: 'Mẫu chỉ dẫn cho Agent',
   agent_prompt_default: 'Dùng chỉ dẫn mặc định của vai trò',
   agent_prompt_help:

@@ -2,7 +2,8 @@ import { serverDate } from '@/utils/server-time';
 import { ChatContext } from '@/app/chat-context';
 import { useFunnelmetryIdentity } from '@/app/funnelmetry-identity';
 import { getHarnessEngines, saveHarnessEngine } from '@/client/api/chat';
-import { delDialogue, getDialogueList } from '@/client/api/request';
+import { delDialogue } from '@/client/api/request';
+import { useSidebarDialogues } from '@/hooks/use-sidebar-dialogues';
 import { apiInterceptors } from '@/client/api/tools/interceptors';
 import { DarkSvg, ModelSvg, PanelLeft, SunnySvg } from '@/components/icons';
 import { useStartNewTask } from '@/modules/new-task';
@@ -92,8 +93,7 @@ function SideBar() {
   const { t, i18n } = useTranslation();
   const startNewTask = useStartNewTask();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [dialogueList, setDialogueList] = useState<IChatDialogueSchema[]>([]);
-  const [loadingDialogues, setLoadingDialogues] = useState(false);
+  const { dialogueList, setDialogueList, loadingDialogues } = useSidebarDialogues(canAnalyze, dialogueListVersion);
   const [harnessEngine, setHarnessEngine] = useState<string>('dbgpt');
   const [harnessEngines, setHarnessEngines] = useState<
     { engine: string; name: string; available: boolean; detail: string }[]
@@ -113,20 +113,6 @@ function SideBar() {
     return [...pending, ...dialogueList];
   }, [optimisticConvs, dialogueList]);
 
-  const fetchDialogueList = useCallback(async () => {
-    setLoadingDialogues(true);
-    try {
-      const [, data] = await apiInterceptors(getDialogueList('workspace'));
-      if (data && Array.isArray(data)) {
-        setDialogueList(data.filter(item => item.chat_mode === 'chat_react_agent' || item.chat_mode === 'chat_flow'));
-      }
-    } catch (e) {
-      console.error('Failed to fetch dialogue list', e);
-    } finally {
-      setLoadingDialogues(false);
-    }
-  }, []);
-
   const handleDeleteDialogue = useCallback(
     async (e: React.MouseEvent, convUid: string) => {
       e.stopPropagation();
@@ -136,13 +122,13 @@ function SideBar() {
         if (!err) {
           clearConvAttention(convUid);
           setDialogueList(prev => prev.filter(d => d.conv_uid !== convUid));
-          message.success('已删除');
+          message.success(t('ui_deleted'));
         }
       } catch (error) {
         console.error('Failed to delete dialogue', error);
       }
     },
-    [clearConvAttention],
+    [clearConvAttention, t],
   );
 
   const formatRelativeTime = useCallback((dateStr?: string) => {
@@ -450,24 +436,6 @@ function SideBar() {
     if (language === 'vi') moment.locale('vi');
   }, [i18n.language]);
 
-
-  useEffect(() => {
-    if (canAnalyze) fetchDialogueList();
-  }, [fetchDialogueList, dialogueListVersion, canAnalyze]);
-
-  useEffect(() => {
-    if (!canAnalyze) return;
-    // API-created conversations may arrive while this tab is in the background.
-    const refresh = () => {
-      if (document.visibilityState === 'visible') void fetchDialogueList();
-    };
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [canAnalyze, fetchDialogueList]);
 
   useEffect(() => {
     if (settingsOpen) {

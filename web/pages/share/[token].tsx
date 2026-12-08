@@ -6,6 +6,7 @@
  */
 
 import { displayOnlySnapshots, parseShareViewPayload, type SessionFileSnapshot } from '@/modules/session-files';
+import i18next from 'i18next';
 import ManusLeftPanel, {
   ArtifactItem,
   ExecutionStep as ManusExecutionStep,
@@ -595,9 +596,9 @@ const SharePage: NextPage = () => {
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      message.success('链接已复制');
+      message.success(i18next.t('ui_share_copied'));
     } catch {
-      message.error('复制失败');
+      message.error(i18next.t('copy_failed'));
     }
   };
 

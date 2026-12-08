@@ -1,3 +1,4 @@
+import { configureStaticOverlays } from '@/app/static-overlays';
 import { ChatContext, ChatContextProvider } from '@/app/chat-context';
 import { discoverFunnelmetryActor, FunnelmetryIdentityContext } from '@/app/funnelmetry-identity';
 import SideBar from '@/components/layout/side-bar';
@@ -67,6 +68,15 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const [pipelineUiOrigin, setPipelineUiOrigin] = useState(process.env.NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN || '');
   const [integrated, setIntegrated] = useState(process.env.NEXT_PUBLIC_FUNNELMETRY_IDENTITY === '1');
   const [embedded, setEmbedded] = useState(false);
+
+  // Ant Design static Modal/message/notification APIs render outside the app
+  // tree. Give their holders the same locale/theme as context-based overlays.
+  useEffect(() => {
+    return configureStaticOverlays(
+      i18n.language.startsWith('vi') ? viVN : i18n.language.startsWith('zh') ? zhCN : enUS,
+      { token: { colorPrimary: '#0C75FC', borderRadius: 4 }, algorithm: mode === 'dark' ? antdDarkTheme : undefined },
+    );
+  }, [i18n.language, mode]);
 
   const router = useRouter();
   const isPublicShare = router.pathname.startsWith('/share') || router.pathname.startsWith('/dashboard-share');
