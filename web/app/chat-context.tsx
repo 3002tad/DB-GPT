@@ -49,6 +49,7 @@ interface IChatContext {
   /** Optimistic sidebar entries for conversations not yet persisted. */
   optimisticConvs: DialogueListResponse;
   addOptimisticConv: (conv: DialogueListResponse[0]) => void;
+  removeOptimisticConv: (id: string) => void;
   dialogueListVersion: number;
   bumpDialogueList: () => void;
   unviewedResults: ConversationAttention;
@@ -93,6 +94,7 @@ const ChatContext = createContext<IChatContext>({
   runningConvIds: [],
   setConvRunning: () => {},
   optimisticConvs: [],
+  removeOptimisticConv: () => {},
   addOptimisticConv: () => {},
   dialogueListVersion: 0,
   bumpDialogueList: () => {},
@@ -203,6 +205,9 @@ const ChatContextProvider = ({ children, publicView = false }: {
     setOptimisticConvs(prev => (prev.some(x => x.conv_uid === conv.conv_uid) ? prev : [conv, ...prev]));
   }, []);
   const [dialogueListVersion, setDialogueListVersion] = useState(0);
+  const removeOptimisticConv = useCallback((id: string) => {
+    setOptimisticConvs(prev => prev.filter(conv => conv.conv_uid !== id));
+  }, []);
   const bumpDialogueList = useCallback(() => setDialogueListVersion(v => v + 1), []);
 
   const contextValue = {
@@ -233,6 +238,7 @@ const ChatContextProvider = ({ children, publicView = false }: {
     runningConvIds,
     setConvRunning,
     optimisticConvs,
+    removeOptimisticConv,
     addOptimisticConv,
     dialogueListVersion,
     bumpDialogueList,

@@ -12,6 +12,33 @@ def sql_step(sql):
             "action_input": json.dumps({"sql": sql})}
 
 
+class ClaimScopeRecoveryTest(unittest.TestCase):
+    def test_executed_sql_overrides_escaped_model_input_for_grain(self):
+        step = sql_step("broken model arguments")
+        step["outputs"] = [{"output_type": "query", "content": {"sql":
+            "WITH cohort AS (SELECT b.dataset_id, b.session_id, MIN(b.occurred_at) AS first_seen "
+            "FROM browser_events b GROUP BY b.dataset_id, b.session_id) SELECT COUNT(*) FROM cohort"}}]
+        _, issues = guard_final_claims("Counted sessions at grain (dataset_id, session_id).", [step], "en")
+        self.assertFalse(any("unsupported_grain" in issue for issue in issues))
+
+    def test_inline_join_arrow_does_not_turn_a_proposal_into_an_assertion(self):
+        text = "Nên xác minh khóa nối `cart_links → orders` trước khi công bố metric abandonment chính thức."
+        result, issues = guard_final_claims(text, [], "vi")
+        self.assertEqual(result, text)
+        self.assertEqual(issues, [])
+
+    def test_arrow_outside_code_still_checks_positive_outcome(self):
+        _, issues = guard_final_claims(
+            "Cart links increased → customers abandoned checkout.", [sql_step("SELECT COUNT(*) FROM cart_links")], "en")
+        self.assertTrue(issues)
+
+    def test_extra_grouping_dimension_does_not_prove_session_grain(self):
+        _, issues = guard_final_claims(
+            "Counted sessions at grain (dataset_id, session_id).",
+            [sql_step("SELECT COUNT(*) FROM browser_events b GROUP BY b.dataset_id, b.session_id, b.event_type")], "en")
+        self.assertTrue(any("unsupported_grain" in issue for issue in issues))
+
+
 class ClaimGuardTest(unittest.TestCase):
     def test_cart_link_count_does_not_prove_addition_or_abandonment(self):
         answer = ("5.661 phiên có liên kết giỏ hàng.\n"

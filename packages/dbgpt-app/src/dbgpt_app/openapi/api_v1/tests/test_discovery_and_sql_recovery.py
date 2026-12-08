@@ -53,6 +53,25 @@ async def test_postgres_composite_count_hint_does_not_rewrite_or_retry():
 
 
 @pytest.mark.asyncio
+async def test_set_query_sort_hint_preserves_sql_and_does_not_retry():
+    class Connector:
+        dialect = "postgresql"
+        calls = []
+
+        def run(self, sql):
+            self.calls.append(sql)
+            raise RuntimeError("invalid UNION/INTERSECT/EXCEPT ORDER BY clause")
+
+    connector = Connector()
+    sql = "SELECT source FROM events UNION ALL SELECT 'total' ORDER BY COALESCE(source, '')"
+    result = json.loads(await make_sql_query({}, connector)(sql=sql))
+    assert result["error_code"] == "SQL_SET_ORDER_BY"
+    assert "subquery/CTE" in result["recovery_hint"]
+    assert "sort_key" in result["recovery_hint"]
+    assert connector.calls == [sql]
+
+
+@pytest.mark.asyncio
 async def test_missing_tool_then_discovery_then_native_schema_call():
     calls = []
 

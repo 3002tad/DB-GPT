@@ -8,6 +8,19 @@ vi.mock('@/client/api/tools/interceptors', () => ({ apiInterceptors: (promise: u
 const chat = { conv_uid: 'a', chat_mode: 'chat_react_agent' };
 afterEach(() => { vi.restoreAllMocks(); api.list.mockReset(); });
 
+it('does not resurrect a deleted chat from an already running refresh', async () => {
+  api.list.mockResolvedValueOnce([null, [chat]]);
+  const { result } = renderHook(() => useSidebarDialogues(true, 0));
+  await waitFor(() => expect(result.current.dialogueList).toHaveLength(1));
+  let finish!: (value: unknown) => void;
+  api.list.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  act(() => { result.current.refreshDialogues(); });
+  act(() => { result.current.removeDialogue('a'); });
+  expect(result.current.dialogueList).toEqual([]);
+  await act(async () => { finish([null, [chat, { ...chat, conv_uid: 'b' }]]); });
+  expect(result.current.dialogueList.map(item => item.conv_uid)).toEqual(['b']);
+});
+
 it('does not fetch on unrelated renders or repeated focus/visibility events', async () => {
   api.list.mockResolvedValue([null, [chat]]);
   const { rerender } = renderHook(({ version }) => useSidebarDialogues(true, version), { initialProps: { version: 0 } });

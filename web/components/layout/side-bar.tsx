@@ -72,6 +72,8 @@ function SideBar() {
     setMode,
     runningConvIds,
     optimisticConvs,
+    removeOptimisticConv,
+    setConvRunning,
     dialogueListVersion,
     unviewedResults,
     clearConvAttention,
@@ -93,7 +95,7 @@ function SideBar() {
   const { t, i18n } = useTranslation();
   const startNewTask = useStartNewTask();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { dialogueList, setDialogueList, loadingDialogues } = useSidebarDialogues(canAnalyze, dialogueListVersion);
+  const { dialogueList, removeDialogue, loadingDialogues } = useSidebarDialogues(canAnalyze, dialogueListVersion);
   const [harnessEngine, setHarnessEngine] = useState<string>('dbgpt');
   const [harnessEngines, setHarnessEngines] = useState<
     { engine: string; name: string; available: boolean; detail: string }[]
@@ -118,17 +120,22 @@ function SideBar() {
       e.stopPropagation();
       e.preventDefault();
       try {
-        const [err] = await apiInterceptors(delDialogue(convUid));
-        if (!err) {
+        const [err, , envelope] = await apiInterceptors(delDialogue(convUid));
+        if (!err && envelope?.success !== false) {
           clearConvAttention(convUid);
-          setDialogueList(prev => prev.filter(d => d.conv_uid !== convUid));
+          removeOptimisticConv(convUid);
+          setConvRunning(convUid, false);
+          removeDialogue(convUid);
+          if (router.query.id === convUid) {
+            await router.replace('/', undefined, { shallow: router.pathname === '/' });
+          }
           message.success(t('ui_deleted'));
         }
       } catch (error) {
         console.error('Failed to delete dialogue', error);
       }
     },
-    [clearConvAttention, t],
+    [clearConvAttention, removeOptimisticConv, setConvRunning, removeDialogue, router, t],
   );
 
   const formatRelativeTime = useCallback((dateStr?: string) => {

@@ -8,6 +8,7 @@ export function useSidebarDialogues(enabled: boolean, version: number) {
   const [dialogueList, setDialogueList] = useState<IChatDialogueSchema[]>([]);
   const [loadingDialogues, setLoadingDialogues] = useState(false);
   const generation = useRef(0);
+  const deleted = useRef(new Set<string>());
   const refreshRef = useRef<(force?: boolean) => void>(() => {});
 
   useEffect(() => {
@@ -36,7 +37,8 @@ export function useSidebarDialogues(enabled: boolean, version: number) {
         const [error, data] = await apiInterceptors(getDialogueList('workspace'));
         if (generation.current === epoch && !error && Array.isArray(data)) {
           loaded = true;
-          setDialogueList(data.filter(item => item.chat_mode === 'chat_react_agent' || item.chat_mode === 'chat_flow'));
+          setDialogueList(data.filter(item => !deleted.current.has(item.conv_uid) &&
+            (item.chat_mode === 'chat_react_agent' || item.chat_mode === 'chat_flow')));
         }
       } catch (error) {
         console.error('Failed to fetch dialogue list', error);
@@ -65,6 +67,10 @@ export function useSidebarDialogues(enabled: boolean, version: number) {
   }, [enabled]);
 
   useEffect(() => { refreshRef.current(true); }, [enabled, version]);
-  return { dialogueList, setDialogueList, loadingDialogues,
+  const removeDialogue = useCallback((id: string) => {
+    deleted.current.add(id);
+    setDialogueList(previous => previous.filter(item => item.conv_uid !== id));
+  }, []);
+  return { dialogueList, setDialogueList, removeDialogue, loadingDialogues,
     refreshDialogues: useCallback(() => refreshRef.current(true), []) };
 }

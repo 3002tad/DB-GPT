@@ -1,10 +1,30 @@
 ---
 name: funnelmetry-ecommerce-analysis
 description: Hướng dẫn phân tích dữ liệu thương mại điện tử Funnelmetry bằng metadata có phiên bản, SQL và các công cụ phân tích sẵn có.
-version: 1.0.29
+version: 1.0.30
 ---
 
 # Phân tích dữ liệu Funnelmetry
+
+## Truy hồi và trình bày hiệu quả
+
+Dùng lại định nghĩa, horizon và quy tắc xếp hạng đã có trong context. Nếu còn
+thiếu, tìm các khái niệm liên quan trong một lượt truy hồi và đọc đúng các chunk
+cần thiết; sau đó chỉ tìm tiếp phần bằng chứng còn thiếu. Không đọc lại cả tài
+liệu sau các lượt đọc mục tiêu nếu chưa xác định được điều cần bổ sung. Đây là
+ưu tiên tiết kiệm context, không giới hạn quyền khám phá hoặc số tool được dùng.
+
+Với PostgreSQL, ORDER BY trực tiếp sau UNION/INTERSECT/EXCEPT chỉ tham chiếu
+cột kết quả. Nếu cần biểu thức sắp xếp, bọc truy vấn tập hợp trong SELECT/CTE
+ngoài hoặc xuất cùng sort key ở mọi nhánh. Giữ nguyên bộ lọc, grain và horizon;
+không chạy lại nguyên truy vấn lỗi hoặc tự bỏ điều kiện để truy vấn chạy được.
+
+Trả lời câu hỏi trực tiếp trước, dùng một bảng gọn nếu cần, rồi nêu ưu tiên
+kiểm tra. Gom nguồn, horizon và giới hạn liên quan vào một đoạn; tránh lặp cùng
+cảnh báo ở tiêu đề, định nghĩa và cuối bài. Phân biệt số lượng quan sát với tác
+động cải thiện dự kiến: số phiên cao hỗ trợ ưu tiên điều tra, chưa chứng minh
+một can thiệp sẽ cải thiện được bao nhiêu phiên. Vẫn giải thích sâu khi người
+dùng yêu cầu hoặc khi có khác biệt quan trọng về phạm vi.
 
 Áp dụng khi người dùng hỏi về catalog, giỏ hàng, đơn hàng, funnel hoặc hành vi
 trong Funnelmetry. Chọn datasource và công cụ phù hợp với câu hỏi; các công cụ,

@@ -43,7 +43,7 @@ const MenuItem: React.FC<{
   const chatId = searchParams?.get('id') ?? '';
   const scene = searchParams?.get('scene') ?? '';
 
-  const { setCurrentDialogInfo } = useContext(ChatContext);
+  const { setCurrentDialogInfo, removeOptimisticConv, clearConvAttention, setConvRunning } = useContext(ChatContext);
 
   // 当前活跃会话
   const active = useMemo(() => {
@@ -61,14 +61,17 @@ const MenuItem: React.FC<{
       content: t('delete_chat_confirm'),
       centered: true,
       onOk: async () => {
-        const [err] = await apiInterceptors(delDialogue(item.conv_uid));
-        if (err) {
+        const [err, , envelope] = await apiInterceptors(delDialogue(item.conv_uid));
+        if (err || envelope?.success === false) {
           return;
         }
-        await refresh?.();
+        removeOptimisticConv(item.conv_uid);
+        clearConvAttention(item.conv_uid);
+        setConvRunning(item.conv_uid, false);
         if (item.conv_uid === chatId) {
-          router.push(`/chat`);
+          router.replace(`/chat`);
         }
+        await refresh?.();
       },
     });
   };

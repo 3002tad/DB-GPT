@@ -453,6 +453,7 @@ def make_sql_query(
                 and "count(" in error_text and "does not exist" in error_text
             )
             code = (
+                "SQL_SET_ORDER_BY" if "invalid union/intersect/except order by" in error_text else
                 "SQL_COMPOSITE_DISTINCT_SYNTAX" if composite_count_error else
                 "SQL_QUERY_TIMEOUT" if timed_out else
                 "BLOCKED_BY_QUALITY" if quality_blocked else

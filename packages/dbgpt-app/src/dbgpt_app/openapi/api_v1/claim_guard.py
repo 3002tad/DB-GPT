@@ -21,6 +21,13 @@ def _successful_sql(steps: Iterable[dict[str, Any]]) -> list[str]:
                 or step.get("status") != "done"):
             continue
         raw = step.get("action_input") or ""
+        # Prefer the SQL actually executed over model arguments (which may
+        # still contain escaped newlines repaired by the SQL tool).
+        executed = [item.get("content", {}).get("sql") for item in step.get("outputs", [])
+                    if item.get("output_type") == "query" and isinstance(item.get("content"), dict)]
+        if any(isinstance(sql, str) and sql for sql in executed):
+            queries.extend(sql.casefold() for sql in executed if isinstance(sql, str) and sql)
+            continue
         try:
             args = json.loads(raw) if isinstance(raw, str) else raw
         except (TypeError, ValueError):
@@ -149,6 +156,7 @@ _EMPIRICAL_WORDING = re.compile(
 )
 _PROPOSAL = re.compile(
     r"\b(?:ví dụ|giả định|giả thuyết|đề xuất|nên kiểm tra|cần kiểm tra|"
+    r"(?:nên|cần) (?:xác minh|kiểm chứng)|"
     r"có thể(?!\s+bán\b)|có khả năng|for example|hypothetically|hypothesis|"
     r"propose|recommend|may|might|could)\b",
     re.IGNORECASE,
@@ -175,6 +183,13 @@ def _dataset_session_grain_supported(queries: list[str]) -> bool:
         except sqlglot.errors.SqlglotError:
             continue
         for select in tree.find_all(exp.Select):
+            group = select.args.get("group")
+            keys = group.expressions if group else []
+            if (len(keys) == 2 and all(isinstance(key, exp.Column) for key in keys)
+                    and {key.name for key in keys} == {"dataset_id", "session_id"}
+                    and len({key.table for key in keys}) == 1
+                    and not set(group.args) - {"expressions"}):
+                return True
             for column in select.expressions:
                 count = column.unalias()
                 if not isinstance(count, exp.Count) or not isinstance(count.this, exp.Distinct):
@@ -412,15 +427,19 @@ def guard_final_claims(content: str, steps: Iterable[dict[str, Any]],
         )
         if label_end:
             output.append(line[:label_end])
-        sentences = re.split(
+        boundary_pattern = (
             r"(?<=[.!?;])(?=\s+\S)|"
             r"(?=,\s*(?:cho thấy|chứng tỏ|suy ra|therefore|which shows|indicating)\b)|"
             r"(?=,\s*(?:nhưng|tuy nhiên|thực tế|but|however|in fact)\b)|"
             r"(?=\s+(?:nhưng|tuy nhiên|thực tế|but|however|in fact)"
             r"\s+(?!(?:không|chưa|not)\b))|"
-            r"(?=\s*(?:→|->)\s*)",
-            line[label_end:], flags=re.IGNORECASE,
+            r"(?=\s*(?:→|->)\s*)"
         )
+        body = line[label_end:]
+        code_spans = [(match.start(), match.end()) for match in re.finditer(r"(`+).*?\1", body)]
+        boundaries = [0] + [match.start() for match in re.finditer(boundary_pattern, body, re.IGNORECASE)
+                            if not any(start <= match.start() < end for start, end in code_spans)] + [len(body)]
+        sentences = [body[start:end] for start, end in zip(boundaries, boundaries[1:])]
         for sentence in sentences:
             before = len(issues)
             _check_sentence(sentence, queries, output, issues, request_text, opaque_scope)
