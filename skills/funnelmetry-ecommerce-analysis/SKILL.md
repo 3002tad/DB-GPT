@@ -72,6 +72,17 @@ không kéo theo báo cáo HTML. Công cụ báo cáo vẫn dùng được khi c
 xuất báo cáo lỗi, giữ phần phân tích và tệp đã tạo; nêu ngắn gọn phần chưa
 hoàn thành, để chẩn đoán kỹ thuật trong các bước thực thi.
 
+Khi cần so sánh nhiều tiêu chí, ưu tiên SQL trả RANK/DENSE_RANK riêng cho
+từng tiêu chí, cùng tử số/mẫu số. Xếp hạng nhóm trước khi thêm dòng tổng,
+giữ đồng hạng và nhóm NULL/rỗng. Đọc đúng cột rank khi viết “cao nhất”;
+đứng đầu lượng đầu vào không đồng nghĩa đứng đầu tỷ lệ hoặc số kết quả chưa đạt.
+Nếu artifact đã đủ, có thể dùng tool tính trên artifact thay vì chạy SQL lại.
+Mang theo cohort, grain, khóa nối, cửa sổ outcome và nhãn proxy khi tổng hợp.
+query_contexts chỉ ghi predicate SQL; đọc SQL đầy đủ nếu metadata bị cắt,
+không tự suy ra ý nghĩa nghiệp vụ hay upper bound còn thiếu.
+Tách thiếu khóa/liên kết khỏi kết quả âm quan sát được. Tiêu đề, bảng và
+khuyến nghị phải giữ nhãn proxy; đọc định nghĩa cụ thể trong KB.
+
 Trước khi kết luận, đối chiếu từng số và mẫu số với kết quả tool cùng phạm vi;
 nếu có kết quả mâu thuẫn, kiểm tra lại điều kiện truy vấn hoặc nêu rõ chưa
 xác định, không tự chọn hay tính nhẩm. Tính tỷ lệ bằng SQL hoặc công cụ tính.

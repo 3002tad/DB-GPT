@@ -8,7 +8,7 @@ import { DarkSvg, ModelSvg, PanelLeft, SunnySvg } from '@/components/icons';
 import { useStartNewTask } from '@/modules/new-task';
 import type { IChatDialogueSchema } from '@/types/chat';
 import { STORAGE_LANG_KEY, STORAGE_THEME_KEY } from '@/utils/constants/index';
-import { dashboardUserDisplayText } from '@/utils/dashboard-user-message';
+import { conversationTitle } from '@/utils/conversation-title';
 import { dashboardText } from '@/new-components/dashboard/dashboard-i18n';
 import Icon, {
   ApiOutlined,
@@ -639,13 +639,15 @@ function SideBar() {
                   <MessageOutlined className='text-[#8b8b84] flex-shrink-0 text-xs mt-1' />
                 )}
                 <div className='flex-1 min-w-0'>
-                  <div className='font-medium truncate leading-5 text-[#3f3f3a] dark:text-[#d4d2cc]'>
-                    {typeof conv.user_input === 'string'
-                      ? dashboardUserDisplayText(conv.user_input, {
-                          confirm: t('dashboard_chat_confirm'),
-                          revise: t('dashboard_chat_revise'),
-                        }).slice(0, 40) || 'New Conversation'
-                      : 'New Conversation'}
+                  <div
+                    className='font-medium truncate leading-5 text-[#3f3f3a] dark:text-[#d4d2cc]'
+                    title={conversationTitle(conv.user_input, `${t('new_task')} · ${conv.conv_uid.slice(0, 8)}`, {
+                      confirm: t('dashboard_chat_confirm'), revise: t('dashboard_chat_revise'),
+                    })}
+                  >
+                    {conversationTitle(conv.user_input, `${t('new_task')} · ${conv.conv_uid.slice(0, 8)}`, {
+                      confirm: t('dashboard_chat_confirm'), revise: t('dashboard_chat_revise'),
+                    })}
                   </div>
                   {conv.gmt_created && (
                     <div className='text-[11px] text-gray-400 mt-0.5'>{formatRelativeTime(conv.gmt_created)}</div>

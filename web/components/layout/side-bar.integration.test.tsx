@@ -18,6 +18,21 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (s: string) => s, 
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
+it('shows the original question with a full tooltip for optimistic/API-style titles', async () => {
+  const question='Trong tháng 10/2026, nguồn truy cập nào có tỷ lệ chưa ghi nhận đơn cao nhất?';
+  const input='[Database: db] [Knowledge: kb] /analysis '+question;
+  render(
+    <FunnelmetryIdentityContext.Provider value={{ integrated: true, role: 'analyst', uiOrigin: 'https://pipeline.example.test' }}>
+      <ChatContext.Provider value={{ isMenuExpand: true, runningConvIds: [], optimisticConvs: [{conv_uid:'api-prefix',user_input:input}], unviewedResults: {}, mode: 'light' } as any}>
+        <SideBar />
+      </ChatContext.Provider>
+    </FunnelmetryIdentityContext.Provider>,
+  );
+  expect((await screen.findByTitle(question)).textContent).toBe(question);
+  expect(document.body.textContent).not.toContain('[Database:');
+  expect(input).toContain('/analysis');
+});
+
 it.each([true, false])('back button works with runtime identity and expanded=%s, without a build origin', expanded => {
   vi.stubEnv('NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN', '');
   const postMessage = vi.fn();

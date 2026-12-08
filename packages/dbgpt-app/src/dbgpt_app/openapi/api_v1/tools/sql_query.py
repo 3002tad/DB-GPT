@@ -61,6 +61,11 @@ def _result_coverage(columns, rows, *, preview_truncated: bool) -> Dict[str, Any
             "For a full distribution, reconcile disjoint groups against a total "
             "with the same grain, filters and time window. Label requested subsets "
             "or top-N as partial; do not silently change the denominator. "
+            "For highest/lowest claims, use SQL ranks for each named criterion, "
+            "preserving ties and excluding explicit total rows from group rankings. "
+            "Rank for one measure does not rank another. Keep cohort filters and "
+            "outcome observation horizons distinct; missing linkage is not an "
+            "observed negative outcome. "
             "Reuse sufficient successful artifacts; query only missing evidence "
             "or changed freshness. This is advisory, not a quality gate."
         ),

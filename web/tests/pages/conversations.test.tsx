@@ -4,7 +4,7 @@ import ConversationsPage from '@/pages/conversations';
 
 const fixture = vi.hoisted(() => ({
   list: vi.fn().mockResolvedValue({ items: [
-    { conv_uid: 'api-benchmark', user_input: 'API benchmark', chat_mode: 'chat_react_agent', read_only: true },
+    { conv_uid: 'api-benchmark', user_input: '[Database: db] [Knowledge: kb] /analysis API benchmark', chat_mode: 'chat_react_agent', read_only: true },
     { conv_uid: 'own-workflow', user_input: 'My workflow', chat_mode: 'chat_flow', read_only: false },
   ], page: 1, total_count: 2, total_pages: 1 }),
   push: vi.fn(),

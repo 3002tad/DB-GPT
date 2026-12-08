@@ -1,6 +1,7 @@
 import { ChatContext } from '@/app/chat-context';
 import { apiInterceptors, delDialogue } from '@/client/api';
 import { IChatDialogueSchema } from '@/types/chat';
+import { conversationTitle } from '@/utils/conversation-title';
 import { CaretLeftOutlined, CaretRightOutlined, DeleteOutlined, ShareAltOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { Flex, Layout, Modal, Spin, Tooltip, message } from 'antd';
@@ -12,15 +13,6 @@ import { useTranslation } from 'react-i18next';
 import AppDefaultIcon from '../../common/AppDefaultIcon';
 
 const { Sider } = Layout;
-
-function conversationTitle(item: IChatDialogueSchema, fallback: string): string {
-  const input = item.user_input;
-  const text = typeof input === 'string' ? input : Array.isArray(input?.content)
-    ? input.content.filter(part => part?.type === 'text' && typeof part.text === 'string')
-      .map(part => part.text as string).join(' ') : '';
-  const parameter = typeof item.select_param === 'string' ? item.select_param.trim() : '';
-  return text.trim() || parameter || `${fallback} · ${item.conv_uid.slice(0, 8)}`;
-}
 
 const zeroWidthTriggerDefaultStyle: React.CSSProperties = {
   display: 'flex',
@@ -185,7 +177,9 @@ const ChatSider: React.FC<{
         .filter((item: IChatDialogueSchema) => !['chat_react_agent', 'chat_flow'].includes(item.chat_mode))
         .map((item: IChatDialogueSchema) => ({
           ...item,
-          label: conversationTitle(item, t('new_chat')),
+          label: conversationTitle(item.user_input, `${t('new_chat')} · ${item.conv_uid.slice(0, 8)}`, {
+            confirm: t('dashboard_chat_confirm'), revise: t('dashboard_chat_revise'),
+          }),
           key: item.conv_uid,
           icon: <AppDefaultIcon scene={item.chat_mode} />,
           default: false,

@@ -97,10 +97,12 @@ def _field_definitions(query: exp.Select, columns: Sequence[str], dialect: str) 
     definitions = {}
     for column, field in zip(columns, query.expressions):
         expression = field.unalias()
-        if columns.count(column) != 1 or not expression.find(exp.AggFunc, exp.Subquery):
+        if columns.count(column) != 1 or not expression.find(
+            exp.AggFunc, exp.Subquery, exp.Window
+        ):
             continue
         definitions[column] = _sql_text(expression, dialect)
-        if len(definitions) == _MAX_ITEMS:
+        if len(definitions) == 12:
             break
     return definitions
 
@@ -175,9 +177,49 @@ def describe_sql_result_scope(
             and columns.count(name) == 1
         }
         if distinct_counts:
-            grain["distinct_count_keys"] = dict(list(distinct_counts.items())[:_MAX_ITEMS])
+            grain["distinct_count_keys"] = dict(
+                list(distinct_counts.items())[:_MAX_ITEMS]
+            )
     if grain:
         evidence["grain"] = grain
     if definitions := _field_definitions(query, columns, dialect):
         evidence["field_definitions"] = definitions
+    # Observe nested predicates; do not invent business definitions or horizons.
+    contexts = []
+    for block in sources:
+        select = block.expression
+        if not isinstance(select, exp.Select):
+            continue
+        item = {}
+        if where := select.args.get("where"):
+            item["where"] = _sql_text(where.this, dialect)
+        joins = [
+            join.args["on"]
+            for join in select.args.get("joins", [])
+            if join.args.get("on") is not None
+        ]
+        if joins:
+            item["join_on"] = [_sql_text(on, dialect) for on in joins[:4]]
+            if len(joins) > 4:
+                item["partial"] = True
+        time_expressions = {
+            field.alias_or_name: _sql_text(field.unalias(), dialect)
+            for field in select.expressions
+            if field.alias_or_name
+            and (_has_date_literal(field) or field.find(exp.Interval))
+        }
+        if time_expressions:
+            item["time_expressions"] = dict(list(time_expressions.items())[:4])
+            if len(time_expressions) > 4:
+                item["partial"] = True
+        if item:
+            item["block"] = len(contexts) + 1
+            contexts.append(item)
+    if contexts:
+        evidence["query_contexts"] = {
+            "blocks": contexts[:8],
+            "partial": len(contexts) > 8
+            or any(item.get("partial") or " …" in str(item) for item in contexts),
+            "meaning": "Observed SQL predicates only. Read captured SQL for full CTE lineage, cohort and outcome horizon; no business meaning or missing upper bound is inferred.",
+        }
     return evidence

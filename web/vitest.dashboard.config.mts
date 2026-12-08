@@ -19,6 +19,7 @@ export default defineConfig({
     include: [
       './tests/pages/conversations.test.tsx',
       './utils/conversation-resources.test.ts',
+      './utils/conversation-title.test.ts',
       './utils/conversation-model.test.ts',
       './utils/generated-file-output.test.ts',
       './new-components/common/ManualModelMetadataForm.test.tsx',

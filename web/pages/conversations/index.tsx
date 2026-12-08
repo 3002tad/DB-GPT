@@ -1,4 +1,5 @@
 import { serverDate } from '@/utils/server-time';
+import { conversationTitle } from '@/utils/conversation-title';
 import { ChatContext } from '@/app/chat-context';
 import { apiInterceptors, delDialogue, getDialogueListPaged } from '@/client/api';
 import UnviewedResultDot from '@/components/layout/unviewed-result-dot';
@@ -33,10 +34,10 @@ function ConversationsPage() {
     if (!searchKeyword.trim()) return list;
     const keyword = searchKeyword.toLowerCase();
     return list.filter(conv => {
-      const title = typeof conv.user_input === 'string' ? conv.user_input.toLowerCase() : '';
+      const title = conversationTitle(conv.user_input, '', { confirm: t('dashboard_chat_confirm'), revise: t('dashboard_chat_revise') }).toLowerCase();
       return title.includes(keyword);
     });
-  }, [list, searchKeyword]);
+  }, [list, searchKeyword, t]);
 
   const totalRef = useRef<{
     current_page: number;
@@ -85,10 +86,9 @@ function ConversationsPage() {
   };
 
   const getTitle = (conv: IChatDialogueSchema) => {
-    if (typeof conv.user_input === 'string' && conv.user_input.trim()) {
-      return conv.user_input;
-    }
-    return t('new_task') || '新对话';
+    return conversationTitle(conv.user_input, `${t('new_task')} · ${conv.conv_uid.slice(0, 8)}`, {
+      confirm: t('dashboard_chat_confirm'), revise: t('dashboard_chat_revise'),
+    });
   };
 
   return (
@@ -134,7 +134,7 @@ function ConversationsPage() {
                   </div>
 
                   <div className='flex-1 min-w-0'>
-                    <div className='text-sm font-medium text-gray-700 dark:text-gray-200 truncate leading-5'>
+                    <div className='text-sm font-medium text-gray-700 dark:text-gray-200 truncate leading-5' title={getTitle(conv)}>
                       {getTitle(conv)}
                     </div>
                     {conv.gmt_created && (

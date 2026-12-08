@@ -9,6 +9,7 @@ import type { FinancialCitation } from '@/new-components/financial-analysis/repo
 import type { SuiteMessageReference } from '@/types/suite';
 import type { ITaskflowArtifact } from '@/types/taskflow';
 import { dashboardUserDisplayText } from '@/utils/dashboard-user-message';
+import { conversationTitle } from '@/utils/conversation-title';
 import type { QuerySource, SemanticReadGap, SemanticSource } from '@/utils/semantic-provenance';
 import { extractFlowArtifacts, parseTaskflowStream, stripFlowNarration, stripVisBlocks } from '@/utils/taskflow';
 import { envelopeReadableText } from '@/utils/tool-envelope';
@@ -1300,7 +1301,7 @@ const ManusLeftPanel: React.FC<ManusLeftPanelProps> = ({
           <div className='flex justify-end mb-2'>
             <div className='max-w-[85%]'>
               <div className='rounded-2xl bg-gray-100 dark:bg-[#2a2b2f] px-3 py-2 text-sm text-gray-800 dark:text-gray-200 leading-relaxed line-clamp-2'>
-                {displayUserQuery || userCopyText}
+                {conversationTitle(displayUserQuery, userCopyText)}
               </div>
               <div className='flex justify-end mt-1'>
                 <MessageCopyButton text={userCopyText} label={t('copy_user_message')} />

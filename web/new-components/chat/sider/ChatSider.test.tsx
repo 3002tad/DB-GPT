@@ -26,6 +26,14 @@ it('keeps drafts visible and selectable before the first message', () => {
   expect(state.push).toHaveBeenCalledWith('?scene=chat_agent&id=draft-12345');
 });
 
+it('names historical native chats from the original question instead of resources', () => {
+  const input='[Database: db] [Knowledge: kb] /analysis Phân tích nguồn checkout';
+  show([{conv_uid:'prefix-chat',chat_mode:'chat_agent',user_input:input}]);
+  expect(screen.getByText('Phân tích nguồn checkout')).toBeTruthy();
+  expect(document.body.textContent).not.toContain('[Database:');
+  expect(input).toContain('/analysis');
+});
+
 it('supports multimodal text, null inputs and long titles without rendering objects', () => {
   const long = 'Phân tích dữ liệu '.repeat(50);
   show([
