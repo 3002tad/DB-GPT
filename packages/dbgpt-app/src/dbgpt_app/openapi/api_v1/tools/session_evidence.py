@@ -17,7 +17,7 @@ from .result_preview import result_preview
 logger = logging.getLogger(__name__)
 SCOPE_FIELDS = (
     "grain", "scope", "time_window", "parameters", "quality", "semantic_version",
-    "field_definitions", "query_contexts",
+    "field_definitions", "query_contexts", "set_operation",
 )
 PRIVATE_FIELDS = {"password", "api_key", "access_token", "authorization", "secret",
                   "connection_uri", "connection_string", "dsn", "file_path", "uri"}

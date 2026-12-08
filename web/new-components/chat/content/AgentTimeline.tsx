@@ -508,6 +508,7 @@ function ToolPhase({ blocks }: { blocks: TimelineBlock[] }) {
   const failed = blocks.some(block => block.status === 'failed');
   const open = manualOpen ?? running;
   const count = blocks.reduce((total, block) => total + (block.count || 1), 0);
+  const activeCount = blocks.filter(block => block.status === 'running').length;
   return (
     <div className='my-2'>
       <button
@@ -517,7 +518,7 @@ function ToolPhase({ blocks }: { blocks: TimelineBlock[] }) {
         onClick={() => setManualOpen(!open)}
       >
         {running ? <Loading3QuartersOutlined spin /> : <ThunderboltOutlined />}
-        {t(running ? 'timeline_phase_running' : failed ? 'timeline_phase_failed' : 'timeline_phase_done', { count })}
+        {t(running ? 'timeline_phase_running' : failed ? 'timeline_phase_failed' : 'timeline_phase_done', { count, activeCount })}
         <span aria-hidden>{open ? '▾' : '▸'}</span>
       </button>
       <div hidden={!open} className='pl-3 border-l border-[#e6e6e2] dark:border-[#33353b]'>

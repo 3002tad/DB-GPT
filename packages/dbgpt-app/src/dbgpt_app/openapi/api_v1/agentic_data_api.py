@@ -4033,8 +4033,10 @@ native function schemas for tool names and complete JSON arguments; wait for act
 results before drawing conclusions. Other registered tools remain available.
 Generate a report when it is a requested deliverable; generic skill instructions
 do not add extra output formats. For a complex task (3+ steps), use todowrite for
-the required steps, with one item in_progress. Update completed and next items
-together when transitioning between required steps.
+the required steps. Independent items may be in_progress simultaneously.
+Patch changed items by their returned stable id (update_mode=merge) as soon as
+their evidence is ready; do not wait for unrelated tools. Tool success alone
+is not task completion.
 
 {skill_prompt_context}
 {execution_instruction}
@@ -4113,9 +4115,11 @@ sufficient evidence is available, call terminate with the final answer.
 
 ## Planning and skill use
 Use todowrite for tasks of 3+ steps or multiple independent tasks. List the
-required steps, keep one item in_progress, and update status at each transition.
+required steps; independent items may be in_progress simultaneously. Patch
+changed items by returned stable id with update_mode=merge when their evidence
+is ready. Do not wait for unrelated tools or infer completion from tool success.
 Set kind=final_response on the final explanation item. Before terminate, update
-the full plan with completed analytical items and their successful evidence_ids.
+changed analytical items by ID with their successful evidence_ids.
 Keep unverified work pending with its blocker. Delivery of a final answer only
 completes the explanation item; it does not verify the analytical items.
 For independent items already split in the todo list, dispatch_parallel_tasks
@@ -5407,9 +5411,10 @@ or substitute a textual summary for a requested report.
                             todos_payload = obs_json.get("__todos__", [])
                     except Exception:
                         pass
-                # Fallback: read from the closure variable
-                if not todos_payload and _todo_list:
-                    todos_payload = list(_todo_list)
+                # A batched observation can contain an earlier patch snapshot.
+                # Render the committed shared plan instead of regressing the UI.
+                if _todo_list:
+                    todos_payload = copy.deepcopy(_todo_list)
 
                 todo_meta = task_plan_meta(todos_payload)
                 _td_total = todo_meta["total"]

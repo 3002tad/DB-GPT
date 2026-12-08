@@ -35,6 +35,7 @@ export default defineConfig({
       './tests/pages/evaluation/evaluation.test.tsx',
       './hooks/use-conversation-meters.test.tsx',
       './new-components/chat/content/ConversationTokenBadge.test.tsx',
+      './new-components/chat/content/TaskPlanCard.test.tsx',
       './hooks/use-react-agent.locale.test.tsx',
       './new-components/chat/content/ArtifactBundle.i18n.test.tsx',
       './components/chat/chat-content/vis-thinking.test.tsx',

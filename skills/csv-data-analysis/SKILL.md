@@ -1,6 +1,6 @@
 ---
 name: csv-data-analysis
-description: Use this skill when the user provides a CSV, Excel (.xlsx/.xls) or TSV file and wants data analysis, statistical summaries, visualizations, or an analysis report. One analyzer script extracts all statistics and chart data; generate_report then renders the report with this skill's template automatically. Trigger keywords include "analyze CSV", "analyze Excel", "data analysis", "CSV analysis", "Excel analysis", "data statistics", "generate charts", "data visualization", "分析CSV", "分析Excel", "数据分析", "CSV分析", "Excel分析", "数据统计", "生成图表", "数据可视化", "分析报告".
+description: Use this skill when the user provides a CSV, Excel (.xlsx/.xls) or TSV file and wants data analysis, statistical summaries, visualizations, or an analysis report. One analyzer script extracts all statistics and chart data; generate_report then renders the report with this skill's template automatically. Trigger keywords include "analyze CSV", "analyze Excel", "data analysis", "CSV analysis", "Excel analysis", "data statistics", "generate charts", "data visualization".
 ---
 
 # Intelligent Deep Data Analysis Tool
@@ -51,7 +51,7 @@ The rules and placeholder reference below describe the internal template contrac
 
 3. **`*_INSIGHTS`, `EXEC_SUMMARY`, and `CONCLUSIONS`** must use HTML formatting (e.g., `<p>`, `<ul>`, `<li>`, `<strong>`, `<ol>`) to ensure proper layout. These are deep business insights you write based on the statistical summary.
 
-4. **The output language must match the user's input language.** You must also pass the `LANG` placeholder (`"en"` or `"zh"`) so that the template's hardcoded section titles, labels, and footer text are displayed in the matching language. Detect language from the user's query: if the user writes in English, set `LANG` to `"en"`; if the user writes in Chinese, set `LANG` to `"zh"`. Default to `"zh"` when uncertain.
+4. **Write the analysis in the user's language.** Pass `LANG="zh"` only when Chinese is explicitly the requested report language; otherwise use `LANG="en"` for the template's structural headings, labels and footer. For Vietnamese requests, retain Vietnamese titles, summaries and analytical prose with English structural labels. The current template supports English and Chinese structural labels; do not invent a `vi` option. Default to `"en"` when uncertain.
 
 5. **Pass exactly 9 placeholders — no more, no less.** Auto-injected marker fields like `CHART_DATA_JSON` are handled by the backend and should not be passed by you. The template already hardcodes all section titles (Distribution Analysis, Correlation Analysis, etc.), insight box titles ("Insights"), and footer text — you do not need to pass these (the template will automatically translate them based on the `LANG` placeholder).
 
@@ -90,7 +90,7 @@ The placeholders you need to fill in the template are as follows:
 
 | Placeholder | Type | Required | Description |
 |---|---|---|---|
-| `LANG` | Text | Yes | Report language: `"en"` for English, `"zh"` for Chinese. Determines all section titles, labels, and footer text language. Detect from user's input language; default `"zh"` |
+| `LANG` | Text | Yes | Structural labels: `"en"` by default, or `"zh"` for an explicitly Chinese report. Narrative content follows the user's language. |
 | `REPORT_TITLE` | Text | Yes | Report title, e.g., "Sales Dataset Deep Analysis Report" |
 | `REPORT_SUBTITLE` | Text | Yes | Report subtitle, e.g., "Multi-dimensional Data Feature & Business Insight Mining" |
 | `EXEC_SUMMARY` | HTML | Yes | Executive summary: overview of data scale, key findings, and conclusion preview |

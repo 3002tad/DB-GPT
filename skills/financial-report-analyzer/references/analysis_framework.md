@@ -1,23 +1,23 @@
-# 财报分析标准框架
+# Financial-report analysis framework
 
-在进行财报分析时，应遵循以下逻辑步骤以确保分析的全面性和深度。
+Use the following areas to structure analysis when the report supplies evidence.
 
-## 1. 概览与业绩摘要
-- 提取年度营业收入、净利润及其同比增长率。
-- 关注非经常性损益对利润的影响。
+## Performance overview
+- Extract annual operating revenue, net profit and their year-on-year changes.
+- Check the effect of non-recurring gains/losses.
 
-## 2. 盈利质量分析
-- **毛利率趋势**：对比近三年毛利率，分析是成本下降还是售价提升。
-- **费用控制**：观察销售费用、管理费用、研发费用的增速是否超过营收增速。
+## Earnings quality
+- Compare gross margins over available years. Investigate cost/pricing explanations using report evidence rather than inferring causes from margin changes alone.
+- Compare selling, administrative and R&D expense growth with revenue growth.
 
-## 3. 资产负债表健康度
-- **资产结构**：关注货币资金、应收账款、存货、固定资产的占比。
-- **负债风险**：检查有息负债规模及偿债压力。
+## Balance-sheet health
+- Examine cash, receivables, inventory and fixed-asset shares.
+- Review interest-bearing debt and repayment pressure.
 
-## 4. 现金流验证
-- 经营活动现金流是否持续为正。
-- 资本开支（投资活动现金流）是否与公司扩张战略匹配。
+## Cash-flow checks
+- Check whether operating cash flow remains positive.
+- Compare capital expenditure and investing cash flows with the disclosed expansion strategy.
 
-## 5. 业务与行业地位
-- 主营业务的行业竞争力。
-- 研发投入及其转化效果。
+## Business and industry position
+- Examine evidence of competitiveness in the main business.
+- Assess R&D investment and disclosed outcomes.

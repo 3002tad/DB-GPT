@@ -501,11 +501,12 @@ an execution mechanism after decomposition, not a decomposition tool.
 - Never skip `todowrite` and call `dispatch_parallel_tasks` directly. A todo
   list must exist first, and every dispatched subtask must correspond to an
   item in that list.
-- Keep exactly one todo item marked as `in_progress`. This is a progress-board
-  constraint only; other eligible independent `pending` items may still be
-  included in the same dispatch batch.
-- As soon as all parallel subtasks return, call `todowrite` again and mark
-  those items as `completed`. The dispatch tool does not update todo state.
+- Independent dispatched items may be `in_progress` simultaneously. Patch
+  changed items by their returned stable ID using `update_mode=merge`; keep
+  unrelated task states intact.
+- When subtask results arrive, verify each objective and promptly patch its
+  status with `todowrite`. Do not wait for unrelated work. The dispatch tool
+  does not prove completion or update todo state.
 - Do not parallelize dependent tasks. Complete the prerequisite first, then
   pass its result through `context` to the dependent item in a later round.
 

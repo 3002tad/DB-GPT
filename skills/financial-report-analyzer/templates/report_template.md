@@ -1,30 +1,30 @@
-# [公司名称] [年份] 年度财报分析报告
+# [Company] [Year] annual financial analysis
 
-## 1. 核心财务摘要
+## 1. Financial summary
 
-| 指标 | 本期数值 | 同比增长 | 行业平均 (参考) |
+| Metric | Current period | Year-on-year growth | Industry average (reference) |
 | :--- | :--- | :--- | :--- |
-| 营业收入 | | | |
-| 归母净利润 | | | |
-| 扣非净利润 | | | |
-| 毛利率 | | | |
+| Operating revenue | | | |
+| Profit attributable to the parent | | | |
+| Profit excluding non-recurring items | | | |
+| Gross margin | | | |
 | ROE | | | |
 
-## 2. 财务状况深度分析
+## 2. Financial position
 
-### 2.1 盈利能力分析
-[在此处详细描述盈利能力的变动原因，结合毛利率和费用率进行分析]
+### 2.1 Profitability
+[Explain supported profitability changes using margins and expense ratios.]
 
-### 2.2 偿债与风险分析
-[分析资产负债率、流动比率等，评估财务安全性]
+### 2.2 Solvency and risk
+[Review leverage and liquidity ratios using report evidence.]
 
-### 2.3 营运效率分析
-[分析周转率指标，评估公司管理效率]
+### 2.3 Operating efficiency
+[Review turnover ratios and their limitations.]
 
-## 3. 现金流与利润质量
-[对比净利润与经营现金流，评估盈利的真实性]
+## 3. Cash flow and earnings quality
+[Compare net profit with operating cash flow.]
 
-## 4. 结论与建议
-- **优势**：
-- **风险**：
-- **综合评价**：
+## 4. Conclusions and recommendations
+- **Strengths**:
+- **Risks**:
+- **Overall assessment**:

@@ -119,6 +119,8 @@ def describe_sql_result_scope(
     dialect = {"postgresql": "postgres", "mssql": "tsql"}.get(dialect, dialect)
     try:
         query = sqlglot.parse_one(sql, read=dialect)
+        while isinstance(query, exp.Subquery):
+            query = query.this
         sources = traverse_scope(query)
         relations = dict.fromkeys(
             ".".join(part.sql(dialect=dialect) for part in source.parts)
@@ -132,58 +134,99 @@ def describe_sql_result_scope(
         scope["relations"] = list(relations)[:_MAX_ITEMS]
         if len(relations) > _MAX_ITEMS:
             scope["relations_partial"] = True
-    if not isinstance(query, exp.Select):
-        return evidence
+    if isinstance(query, exp.Select):
+        if returned := _dataset_result(query, columns, rows):
+            dataset.update(status="returned_values", **returned)
 
-    if returned := _dataset_result(query, columns, rows):
-        dataset.update(status="returned_values", **returned)
-
-    if where := query.args.get("where"):
-        evidence["parameters"] = {"top_level_where": _sql_text(where.this, dialect)}
-        predicate = where.this.unnest()
-        terms = (
-            [term.unnest() for term in predicate.flatten()]
-            if isinstance(predicate, exp.And)
-            else [predicate]
-        )
-        # Only a simple one-source query can establish its full dataset filter.
-        # Scalar subqueries, CTEs and joins can have independent scopes.
-        if len(sources) == 1 and len(relations) == 1 and not query.args.get("joins"):
-            if filtered := _literal_dataset_filter(terms):
-                dataset.update(status="sql_filter", filter_ids=filtered)
-        date_terms = [
-            _sql_text(term, dialect)
-            for term in terms
-            if isinstance(term, (exp.EQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Between))
-            and _has_date_literal(term)
-        ]
-        if date_terms:
-            evidence["time_window"] = {
-                "top_level_date_predicates": date_terms[:_MAX_ITEMS]
-            }
-
-    grain = {}
-    group = query.args.get("group")
-    if group and group.expressions and not set(group.args) - {"expressions"}:
-        grain["group_by"] = [
-            _sql_text(key, dialect) for key in group.expressions[:_MAX_ITEMS]
-        ]
-    if len(columns) == len(query.expressions):
-        distinct_counts = {
-            name: _sql_text(field.unalias().this, dialect)
-            for name, field in zip(columns, query.expressions)
-            if isinstance(field.unalias(), exp.Count)
-            and isinstance(field.unalias().this, exp.Distinct)
-            and columns.count(name) == 1
-        }
-        if distinct_counts:
-            grain["distinct_count_keys"] = dict(
-                list(distinct_counts.items())[:_MAX_ITEMS]
+        if where := query.args.get("where"):
+            evidence["parameters"] = {"top_level_where": _sql_text(where.this, dialect)}
+            predicate = where.this.unnest()
+            terms = (
+                [term.unnest() for term in predicate.flatten()]
+                if isinstance(predicate, exp.And)
+                else [predicate]
             )
-    if grain:
-        evidence["grain"] = grain
-    if definitions := _field_definitions(query, columns, dialect):
-        evidence["field_definitions"] = definitions
+            # Only a simple one-source query can establish its full dataset filter.
+            # Scalar subqueries, CTEs and joins can have independent scopes.
+            if len(sources) == 1 and len(relations) == 1 and not query.args.get("joins"):
+                if filtered := _literal_dataset_filter(terms):
+                    dataset.update(status="sql_filter", filter_ids=filtered)
+            date_terms = [
+                _sql_text(term, dialect)
+                for term in terms
+                if isinstance(term, (exp.EQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Between))
+                and _has_date_literal(term)
+            ]
+            if date_terms:
+                evidence["time_window"] = {
+                    "top_level_date_predicates": date_terms[:_MAX_ITEMS]
+                }
+
+        grain = {}
+        group = query.args.get("group")
+        if group and group.expressions and not set(group.args) - {"expressions"}:
+            grain["group_by"] = [
+                _sql_text(key, dialect) for key in group.expressions[:_MAX_ITEMS]
+            ]
+        if len(columns) == len(query.expressions):
+            distinct_counts = {
+                name: _sql_text(field.unalias().this, dialect)
+                for name, field in zip(columns, query.expressions)
+                if isinstance(field.unalias(), exp.Count)
+                and isinstance(field.unalias().this, exp.Distinct)
+                and columns.count(name) == 1
+            }
+            if distinct_counts:
+                grain["distinct_count_keys"] = dict(
+                    list(distinct_counts.items())[:_MAX_ITEMS]
+                )
+        if grain:
+            evidence["grain"] = grain
+        if definitions := _field_definitions(query, columns, dialect):
+            evidence["field_definitions"] = definitions
+    elif isinstance(query, exp.SetOperation):
+        # Returned rows cannot be attributed to a branch (especially totals).
+        # Keep branch scopes separate instead of promoting any filter globally.
+        branches, operators = [], []
+        partial = False
+
+        def visit(node, path="root"):
+            nonlocal partial
+            if len(branches) >= 12 or path.count(".") > 32:
+                partial = True
+                return
+            if isinstance(node, exp.Subquery):
+                visit(node.this, path)
+            elif isinstance(node, exp.SetOperation):
+                if len(operators) < 12:
+                    operators.append({"path": path, "operator": node.key.upper(),
+                                      "distinct": node.args.get("distinct", True)})
+                else:
+                    partial = True
+                visit(node.this, path + ".left")
+                visit(node.expression, path + ".right")
+            elif isinstance(node, exp.Select):
+                item = {"path": path, "projection": [_sql_text(field, dialect) for field in node.expressions[:12]]}
+                if len(node.expressions) > 12:
+                    item["partial"] = True
+                for key in ("where", "group", "having", "qualify", "order", "limit"):
+                    if clause := node.args.get(key):
+                        item[key] = _sql_text(clause, dialect)
+                branches.append(item)
+            else:
+                partial = True
+
+        visit(query)
+        evidence["set_operation"] = {
+            "operators": operators, "branches": branches,
+            "partial": partial or any(item.get("partial") or "\u2026" in str(item) for item in branches),
+            "meaning": "Separate SQL branches; returned rows are not attributed to a branch and branch filters do not establish a global dataset scope.",
+        }
+        for key in ("order", "limit", "offset"):
+            if clause := query.args.get(key):
+                evidence["set_operation"][key] = _sql_text(clause, dialect)
+        if "\u2026" in str(evidence["set_operation"]):
+            evidence["set_operation"]["partial"] = True
     # Observe nested predicates; do not invent business definitions or horizons.
     contexts = []
     for block in sources:
@@ -191,6 +234,10 @@ def describe_sql_result_scope(
         if not isinstance(select, exp.Select):
             continue
         item = {}
+        if definitions := _field_definitions(
+            select, [field.alias_or_name for field in select.expressions], dialect
+        ):
+            item["field_definitions"] = definitions
         if where := select.args.get("where"):
             item["where"] = _sql_text(where.this, dialect)
         joins = [

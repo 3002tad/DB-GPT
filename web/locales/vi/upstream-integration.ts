@@ -465,7 +465,7 @@ const upstreamVi = {
   "rail_groups_count": "{{count}} nhóm",
   "timeline_read_skill": "Đọc kỹ năng",
   "timeline_read_skill_resource": "Đọc tài liệu kỹ năng",
-  "timeline_phase_running": "Đang chạy {{count}} bước",
+  "timeline_phase_running": "Đã ghi nhận {{count}} bước · {{activeCount}} hoạt động đang xử lý",
   "timeline_phase_done": "Đã hoàn tất {{count}} bước",
   "timeline_phase_failed": "{{count}} bước đã kết thúc có lỗi",
   "timeline_command_running": "Đang chạy lệnh",

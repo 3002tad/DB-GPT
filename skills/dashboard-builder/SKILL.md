@@ -172,10 +172,10 @@ When the message contains an authoritative `[[dashboard-annotation:ID]]` marker:
 
 1. Do not reload this skill or call `load_tools`; the server has already selected
    this workflow and registered its bounded tools.
-2. For a `[修改组件]` annotation, use `propose_dashboard_change` with the exact
+2. For an Edit widget annotation (legacy marker `[修改组件]`), use `propose_dashboard_change` with the exact
    Dashboard and annotation ids in the message. Address widgets and filters by
    stable ids, never by array indexes, and propose only the smallest change.
-3. For `[指标解释]` or `[异常分析]`, load only the persisted Dashboard context and
+3. For Explain metric or Analyze anomaly annotations (legacy markers `[指标解释]` or `[异常分析]`), load only the persisted Dashboard context and
    explain it. Deterministic anomaly evidence is authoritative: never run SQL,
    recalculate a result, call a proposal/mutation tool, or change `anomaly`,
    `normal`, or `indeterminate` conclusions.

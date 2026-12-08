@@ -1,6 +1,6 @@
 ---
 name: business-report
-description: Rendering contract for multi-section analysis reports (business review, post-mortem, 经营复盘, 复盘报告) over already-executed SQL/Python analysis. Used by the dedicated report agent as the default template when no analysis skill provides its own. Rendering only — it performs no data analysis and reads no files.
+description: Rendering contract for multi-section analysis reports (business review, post-mortem) over already-executed SQL/Python analysis. Used by the dedicated report agent as the default template when no analysis skill provides its own. Rendering only — it performs no data analysis and reads no files.
 ---
 
 # Traceable Business Report (template-driven)
@@ -24,7 +24,7 @@ selector to fix.
 ```json
 {
   "template_path": "business-report/templates/business_report.html",
-  "title": "Olist 巴西站经营复盘报告",
+  "title": "Olist Brazil business review",
   "data": {
     "REPORT_SPEC": { "...": "see below" }
   }
@@ -39,7 +39,7 @@ renders.
 ```json
 {
   "template_path": "business-report/templates/business_report.html",
-  "title": "Olist 巴西站经营复盘报告",
+  "title": "Olist Brazil business review",
   "data": {"REPORT_SPEC": {"title": "…"}}
 }
 ```
@@ -89,14 +89,14 @@ the rendered `<span>` to the producing artifact:
 
 ```jsonc
 {
-  "title": "…", "subtitle": "…", "scope": "分析窗口 ｜ 口径 ｜ 货币",
-  "kpis": [{"label": "商品 GMV", "unit": "R$", "hint": "SUM(price)", "ref": <ref>}],
+  "title": "…", "subtitle": "…", "scope": "Analysis window | definition | currency",
+  "kpis": [{"label": "Merchandise GMV", "unit": "R$", "hint": "SUM(price)", "ref": <ref>}],
   "sections": [
-    {"heading": "一、总体经营表现", "kpis": [...], "intro": [[part, …]], "table": {...},
+    {"heading": "Overall business performance", "kpis": [...], "intro": [[part, …]], "table": {...},
      "chart": {...}, "bullets": [[part, …]], "list": [[part, …]],
      "recommendations": [{"badge": "P0", "cls": "p0", "title": "…",
-                          "lines": [{"label": "依据", "parts": [part, …]}]}],
-     "note": {"label": "口径说明", "parts": [part, …], "ref": <ref>}}
+                          "lines": [{"label": "Evidence", "parts": [part, …]}]}],
+     "note": {"label": "Scope and definitions", "parts": [part, …], "ref": <ref>}}
   ]
 }
 ```
@@ -107,7 +107,7 @@ the rendered `<span>` to the producing artifact:
   model output limit.
 
   ```jsonc
-  {"artifact_id": "sql-f6f88101…", "label": "品类明细", "limit": 10,
+  {"artifact_id": "sql-f6f88101…", "label": "Category details", "limit": 10,
    "columns": ["category", {"field": "gmv", "label": "GMV", "format": "money2"}, "orders_cnt"]}
   ```
 
@@ -122,7 +122,7 @@ the rendered `<span>` to the producing artifact:
    "host_id": "chart-1", "producer": {"artifact_id": "<python-id>", "field": "CHART_DATA_JSON"},
   "caption": "…"}`. `<figure>`/`<img>` are chart hosts and must be covered by a chart artifact.
 - `recommendations` produce `<li>` items; give at least as many as the user requested, and
-  keep the section heading containing “建议”.
+  keep an identifiable Recommendations section heading.
 - `note.ref`: bind the knowledge-space slice actually used for the methodology statement.
   A whole-page binding does not count.
 

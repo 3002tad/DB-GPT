@@ -1028,6 +1028,7 @@ const vi: Record<string, string> = {
   task_plan_done_title: 'Đã hoàn tất tất cả tác vụ ({{total}}/{{total}})',
   task_plan_progress_summary: 'Đã hoàn tất {{done}} trên {{total}} tác vụ',
   task_plan_all_done: 'Đã hoàn tất tất cả {{total}} tác vụ',
+  task_plan_parallel: '{{count}} tác vụ đang thực hiện song song',
   task_plan_current: 'Hiện tại: {{task}}',
   parallel_tasks_title: 'Tác vụ song song',
   parallel_tasks_description: '{{count}} Agent con đang làm việc song song',

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <!-- dbgpt-required: PROFITABILITY_ANALYSIS, SOLVENCY_ANALYSIS, EFFICIENCY_ANALYSIS, CASHFLOW_ANALYSIS, ADVANTAGES_LIST, RISKS_LIST, OVERALL_ASSESSMENT -->
 <!-- dbgpt-verified-fields: extract_financials.py | calculate_ratios.py | REVENUE, REVENUE_GROWTH, NET_PROFIT, NET_PROFIT_GROWTH, NON_RECURRING_NET_PROFIT, NON_RECURRING_GROWTH, GROSS_MARGIN, GROSS_MARGIN_CHANGE, ROE, ROE_CHANGE -->
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{{COMPANY_NAME}} {{YEAR}} 年度财报分析报告</title>
+<title>{{COMPANY_NAME}} {{YEAR}} Annual Financial Analysis Report</title>
 <style>
   body {
     font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -125,56 +125,56 @@
 <body>
 
 <!-- ============================================================
-  使用说明（Agent 必读）：
-  1. 将所有双花括号包裹的大写占位符替换为真实数据
-  2. 严禁删除任何章节（1-4），严禁修改表格列数
-  3. 核心财务摘要表格必须保留 4 列：指标 / 本期数值 / 同比增长 / 行业平均(参考)
-  4. 如果某项数据缺失，填写 "N/A" 而非删除该行或该列
-  5. 可以在各 section-card 中增加子段落、图表等补充内容，但不得删减已有结构
-  6. 同比增长为正时加 class="highlight-positive"，为负时加 class="highlight-negative"
+  Usage instructions (read before rendering):
+  1. Replace uppercase double-brace placeholders with real data.
+  2. Retain sections 1-4 and the existing table column count.
+  3. Keep four summary columns: metric / current period / year-on-year growth / industry average (reference).
+  4. Use "N/A" for unavailable values instead of removing rows or columns.
+  5. Additional paragraphs/charts may be added inside section-card without removing existing structure.
+  6. Use class="highlight-positive" for positive year-on-year changes and class="highlight-negative" for negative changes.
 ============================================================ -->
 
-<h1>{{COMPANY_NAME}} {{YEAR}} 年度财报分析报告</h1>
-<p class="subtitle">报告生成时间：{{DATE}} | 数据来源：公司年度报告</p>
+<h1>{{COMPANY_NAME}} {{YEAR}} Annual Financial Analysis Report</h1>
+<p class="subtitle">Generated: {{DATE}} | Source: company annual report</p>
 
-<!-- ==================== 第1章 核心财务摘要 ==================== -->
-<h2>1. 核心财务摘要</h2>
+<!-- ==================== Section 1: Financial summary ==================== -->
+<h2>1. Financial summary</h2>
 <table>
   <thead>
     <tr>
-      <th>指标</th>
-      <th>本期数值</th>
-      <th>同比增长 / 变动</th>
-      <th>行业平均 (参考)</th>
+      <th>Metric</th>
+      <th>Current period</th>
+      <th>Year-on-year growth / change</th>
+      <th>Industry average (reference)</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>营业收入</td>
+      <td>Operating revenue</td>
       <td>{{REVENUE}}</td>
       <td class="{{REVENUE_GROWTH_CLASS}}">{{REVENUE_GROWTH}}</td>
       <td>{{REVENUE_INDUSTRY_AVG}}</td>
     </tr>
     <tr>
-      <td>归母净利润</td>
+      <td>Profit attributable to the parent</td>
       <td>{{NET_PROFIT}}</td>
       <td class="{{NET_PROFIT_GROWTH_CLASS}}">{{NET_PROFIT_GROWTH}}</td>
       <td>{{NET_PROFIT_INDUSTRY_AVG}}</td>
     </tr>
     <tr>
-      <td>扣非净利润</td>
+      <td>Profit excluding non-recurring items</td>
       <td>{{NON_RECURRING_NET_PROFIT}}</td>
       <td class="{{NON_RECURRING_GROWTH_CLASS}}">{{NON_RECURRING_GROWTH}}</td>
       <td>{{NON_RECURRING_INDUSTRY_AVG}}</td>
     </tr>
     <tr>
-      <td>毛利率</td>
+      <td>Gross margin</td>
       <td>{{GROSS_MARGIN}}</td>
       <td class="{{GROSS_MARGIN_CHANGE_CLASS}}">{{GROSS_MARGIN_CHANGE}}</td>
       <td>{{GROSS_MARGIN_INDUSTRY_AVG}}</td>
     </tr>
     <tr>
-      <td>ROE（期末归母净资产口径）</td>
+      <td>ROE (closing equity attributable to the parent)</td>
       <td>{{ROE}}</td>
       <td class="{{ROE_CHANGE_CLASS}}">{{ROE_CHANGE}}</td>
       <td>{{ROE_INDUSTRY_AVG}}</td>
@@ -185,72 +185,72 @@
 
 {% if template_data.get('CHART_FINANCIAL_OVERVIEW') %}
 <div class="chart-container">
-  <img src="{{CHART_FINANCIAL_OVERVIEW}}" alt="核心财务指标对比">
-  <p class="chart-caption">图1 核心财务指标对比（单位：亿元）</p>
+  <img src="{{CHART_FINANCIAL_OVERVIEW}}" alt="Core financial metrics">
+  <p class="chart-caption">Figure 1. Core financial metrics (CNY hundred millions)</p>
 </div>
 {% else %}
-<p>核心财务指标对比图未生成。</p>
+<p>Financial overview chart was not generated.</p>
 {% endif %}
-<!-- ==================== 第2章 财务状况深度分析 ==================== -->
-<h2>2. 财务状况深度分析</h2>
+<!-- ==================== Section 2: Financial position ==================== -->
+<h2>2. Financial position</h2>
 
-<h3>2.1 盈利能力分析</h3>
+<h3>2.1 Profitability analysis</h3>
 <div class="section-card">
-  <!-- 在此处详细描述盈利能力的变动原因，结合毛利率、净利率和费用率进行分析 -->
+  <!-- Explain supported profitability changes using gross/net margins and expense ratios. -->
   {{PROFITABILITY_ANALYSIS}}
 </div>
 
-<h3>2.2 偿债与风险分析</h3>
+<h3>2.2 Solvency and risk</h3>
 <div class="section-card">
-  <!-- 分析资产负债率、流动比率、速动比率等，评估财务安全性 -->
+  <!-- Review leverage, current/quick ratios and financial risk. -->
   {{SOLVENCY_ANALYSIS}}
   {% if template_data.get('CHART_PROFITABILITY') %}
   <div class="chart-container">
-    <img src="{{CHART_PROFITABILITY}}" alt="盈利能力指标">
-    <p class="chart-caption">图2 盈利能力指标分析（%）</p>
+    <img src="{{CHART_PROFITABILITY}}" alt="Profitability metrics">
+    <p class="chart-caption">Figure 2. Profitability metrics (%)</p>
   </div>
   {% else %}
-  <p>盈利能力指标图未生成。</p>
+  <p>Profitability chart was not generated.</p>
   {% endif %}
 </div>
 
-<h3>2.3 营运效率分析</h3>
+<h3>2.3 Operating efficiency</h3>
 <div class="section-card">
-  <!-- 分析应收账款周转率、存货周转率、总资产周转率等，评估公司管理效率 -->
+  <!-- Review receivables, inventory and asset turnover with their limitations. -->
   {{EFFICIENCY_ANALYSIS}}
 </div>
 
-<!-- ==================== 第3章 现金流与利润质量 ==================== -->
-<h2>3. 现金流与利润质量</h2>
+<!-- ==================== Section 3: Cash flow and earnings quality ==================== -->
+<h2>3. Cash flow and earnings quality</h2>
 <div class="section-card">
   {% if template_data.get('CHART_ASSET_STRUCTURE') %}
   <div class="chart-container">
-    <img src="{{CHART_ASSET_STRUCTURE}}" alt="资产结构分布">
-    <p class="chart-caption">图3 资产结构分布</p>
+    <img src="{{CHART_ASSET_STRUCTURE}}" alt="Asset mix">
+    <p class="chart-caption">Figure 3. Asset mix</p>
   </div>
   {% else %}
-  <p>资产结构图未生成。</p>
+  <p>Asset structure chart was not generated.</p>
   {% endif %}
-  <!-- 对比净利润与经营现金流，评估盈利的真实性；分析投资和筹资现金流结构 -->
+  <!-- Compare net profit with operating cash flow and review investing/financing cash flows. -->
   {{CASHFLOW_ANALYSIS}}
 </div>
 
-<!-- ==================== 第4章 结论与建议 ==================== -->
-<h2>4. 结论与建议</h2>
+<!-- ==================== Section 4: Conclusions and recommendations ==================== -->
+<h2>4. Conclusions and recommendations</h2>
 <div class="conclusion-box">
-  <p><strong>优势：</strong></p>
+  <p><strong>Strengths:</strong></p>
   <ul>
-    <!-- 列出核心优势，每项使用独立纯文本段落或证据引用，不提交 HTML 标签 -->
+    <!-- List supported strengths as separate plain-text paragraphs/evidence references, without submitted HTML tags. -->
     {{ADVANTAGES_LIST}}
   </ul>
 
-  <p><strong>风险：</strong></p>
+  <p><strong>Risks:</strong></p>
   <ul>
-    <!-- 列出主要风险，每项使用独立纯文本段落或证据引用，不提交 HTML 标签 -->
+    <!-- List principal risks as separate plain-text paragraphs/evidence references, without submitted HTML tags. -->
     {{RISKS_LIST}}
   </ul>
 
-  <p><strong>综合评价：</strong></p>
+  <p><strong>Overall assessment:</strong></p>
   {{OVERALL_ASSESSMENT}}
 </div>
 

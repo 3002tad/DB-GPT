@@ -1,11 +1,11 @@
 ---
 name: serenityspa-viz-design
-title: 美业预约管理
-description: 用舒缓的留白、细致的列表与金色重点，整理预约安排、房间负载和会员经营。 适用于美容、SPA 的经营排班与预约分析，不输出医疗效果、诊断或治疗建议。
+title: Spa appointments
+description: Organize appointments, room utilization and membership operations with generous whitespace, detailed lists and gold accents. Suitable for beauty/SPA scheduling and appointment analysis; does not provide medical efficacy, diagnosis or treatment advice.
 version: 1.0.0
 author: DB-GPT Dashboard Lab
 skill_type: custom
-tags: [设计, DB-GPT, 看板, 美业预约管理]
+tags: [design, DB-GPT, Dashboard, spa appointments]
 ---
 
 # Spa appointments

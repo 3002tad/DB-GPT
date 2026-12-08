@@ -1,25 +1,24 @@
 ---
 name: dashboard-filter-configuration
-description: 配置当前看板的全局筛选器，使真实字段、可选值、组件查询参数及分享页筛选一致，并验证空选、单选和多选语义。
+description: Configure Dashboard global filters with real fields, options, widget query parameters and consistent share-page filtering; verify empty, single and multiple selections.
 ---
 
-# 全局筛选配置
+# Configure global filters
 
-依据当前 annotation、saved_schema 和授权 source_context 生成修改；历史建议只解释用户意图，不能替代当前目标或数据证据。配置已有筛选器时保留其 ID。
+Use the current annotation, saved_schema and authorized source_context. History explains intent but cannot replace current objectives or evidence. Retain existing filter IDs. Explain changes in the user's language.
 
-- 从零新增筛选器时，选择未使用的 ID，用 `{"op":"add","path":"/filters/-","value":完整筛选对象}` 创建。`/filters/by-id/筛选ID` 只定位已经存在或本批前序操作已创建的对象，不能用它直接创建新 ID。先创建定义，再配置受影响组件的查询与发布映射；不要把“新增筛选器”误写成“修改不存在的筛选器”。
+- Create a new filter with an unused ID through {"op":"add","path":"/filters/-","value":FILTER_OBJECT}. /filters/by-id/FILTER_ID locates an existing filter or one created earlier in the batch; it cannot directly create a new ID. Create the definition before updating affected widget queries and publication mappings.
+- Synchronize label, field, type, default and options with affected query.filter_parameters, SQL, default_parameters and existing publication.filter_fields. Renaming the dropdown alone is insufficient.
+- Use real fields. Prefer distinct_values for options; truncated=true is not a complete enumeration. Retain trusted options and do not treat the first sampled category as the only value.
+- Filters have no targets field. A widget's query.filter_parameters determines whether it uses a filter ID. Choose semantically applicable widgets and explicitly exclude unconfigured empty-query widgets if needed. Do not apply a dimension where metric scope cannot be preserved.
+- Unless the user restricts scope, a global filter covers all configured same-source widgets whose base tables have that dimension, including KPI, trend, gauge and new charts. A minimal patch reduces unrelated property changes; it must not arbitrarily narrow global coverage. A planning reference listing some widgets is not a user-imposed scope restriction.
+- query.filter_parameters maps filter IDs to SQL parameter-name strings; ranges use {start_parameter,end_parameter}. Default parameters are an object, not arrays or field-to-filter mappings.
+- multi_select defaults to [] and its bound parameter also defaults to []. Use category IN (:category) or NOT IN; the backend treats an empty list as no filter and safely expands multiple values. Do not use :category='all', equality, IS NULL or array parameters in non-IN expressions. Single-select all sentinels differ from list semantics.
+- Single selection may use (:segment='all' OR segment=:segment). Date/numeric ranges use two parameters with the intended boundary semantics; do not treat multiple selection as single selection.
+- Preserve grouping, aggregation, denominators and units. A filtered pie chart displaying only selected slices is normal; do not force all categories to remain.
+- A filter field absent from the existing query output does not preclude filtering. If the base table has it, update preaggregation grain and parameters. Different presentations of the same metric/query, such as KPI and gauge, retain the same coverage unless the user explicitly requests different scope.
+- Frozen publication queries have no filter placeholders and return inputs at the complete filtering grain. For new dimensions, update output_fields, GROUP BY and filter_fields. group_by and measures.output_field must exactly generate output_columns. Reaggregate averages/rates from numerators and denominators instead of summing computed ratios.
+- Distinguish frozen inputs from display outputs. A KPI with output value keeps publication.group_by=[] and output_columns=["value"] after adding a channel filter. channel belongs in publication.query.output_fields and filter_fields only. Example inputs channel,amount; filter_fields={"channel_filter":"channel"}; measures=[{"source_field":"amount","output_field":"value","aggregation":"sum"}]. Filter first, then produce one total value.
+- Do not remove publication, other filters or widgets to bypass validation. Use stable /filters/by-id/FILTER_ID, /widgets/by-id/WIDGET_ID/query and /widgets/by-id/WIDGET_ID/publication paths.
 
-- 同步修改筛选的 label、field、type、default、options，以及受影响组件的 query.filter_parameters、SQL、default_parameters 和已有 publication.filter_fields。仅改下拉框名称不算完成。
-- field 必须来自实际数据。可选值优先使用 distinct_values；truncated=true 时它不是完整枚举，不能声称提供全部选项。保留已有可信选项。不要把样本中的第一种类别当成唯一值。
-- 筛选对象没有 targets 字段。作用范围由组件 query.filter_parameters 是否包含该筛选 ID 决定。选择业务上适用的组件；待配置的空查询组件可以明确排除。不要让筛选作用于无该维度且无法保持原口径的组件。
-- 用户未限定范围的“全局筛选”应联动所有同源且基础表拥有该维度的已配置组件，包括 KPI、趋势、仪表和新图表。“最小修改方案”是减少无关属性变化，不能据此把全局筛选缩成只影响少数几个组件。规划参考列出的部分组件不是用户授权的范围限制。
-- query.filter_parameters 的键是筛选 ID，值为 SQL 参数名字符串；范围绑定用 {start_parameter,end_parameter}。默认参数是对象。不能写成 field→filter_id 或数组。
-- multi_select 的 default 是 []，绑定参数默认值也是 []。SQL 只写 `category IN (:category)` 或 NOT IN；后端已将空数组解释为不过滤，并安全展开多个值。**不要**写 `:category='all'`、等号比较、IS NULL 或把数组参数用于 IN 之外的表达式。单选的 all 哨兵与多选数组语义不同。
-- 单选可沿用 `(:segment='all' OR segment=:segment)`。日期/数值范围使用两个参数并保留边界语义，不把多选套成单选。
-- 保持每个图表的分组、聚合、分母和单位；分类饼图筛选后只显示选中扇区是正常结果，不强行保持所有类别。
-- 原查询没有选出新筛选字段，不代表不能联动。基础表含该维度时，应补充预聚合粒度与参数。同一查询/指标的 KPI、仪表盘等不同展示必须保持相同作用范围，不能让指标卡变了而对应仪表盘不变；只有用户明确要求差异范围时才排除其中一个。
-- 发布数据查询不含筛选占位符，返回完整筛选粒度的原料；新增筛选维度时补全其 output_fields、GROUP BY 粒度与 filter_fields。最终 group_by 与 measures.output_field 必须恰好生成 output_columns。平均/比例不能直接对已算好的比例求和，应保留分子与分母再聚合。
-- 区分冻结原料字段与最终显示字段。若原 KPI 的 query.output_fields 只有 value，新增 channel 筛选后仍保持 publication.group_by=[]、output_columns=["value"]。channel 只需存在于 publication.query.output_fields 与 filter_fields 中；筛选后再求一个总 value，不把 channel 加入 KPI 的最终分组或输出。示例：publication.query 返回 channel,amount；filter_fields={"channel_filter":"channel"}；group_by=[]；measures=[{"source_field":"amount","output_field":"value","aggregation":"sum"}]；output_columns=["value"]。
-- 不移除 publication、不删其他筛选或组件来绕过验证。用稳定 ID 路径 `/filters/by-id/筛选ID` 和 `/widgets/by-id/组件ID/query`、`/widgets/by-id/组件ID/publication`。
-
-收到具体校验反馈时，在相同目标上修正参数和字段。服务端将检查空选、单值、多值查询；只有验证成功的方案才供用户应用。
+Repair parameter/field errors against the same objective when validation feedback arrives. The server checks empty, single and multiple selections; only validated proposals are available for user application.

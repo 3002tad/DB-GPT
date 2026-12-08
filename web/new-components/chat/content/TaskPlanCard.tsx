@@ -60,10 +60,11 @@ const TaskPlanCard: React.FC<TaskPlanCardProps> = ({
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
-  const { total, done, currentTask } = useMemo(() => {
+  const { total, done, currentTask, runningCount } = useMemo(() => {
     const active = tasks.filter(t => t.kind === 'financial-stage' || t.status !== 'cancelled');
     return {
       total: active.length,
+      runningCount: active.filter(t => t.status === 'in_progress').length,
       done: active.filter(t => t.status === 'completed').length,
       currentTask:
         active.find(t => t.status === 'in_progress' || t.status === 'error') ||
@@ -104,9 +105,11 @@ const TaskPlanCard: React.FC<TaskPlanCardProps> = ({
             </div>
             {collapsed && currentTask && !allDone && (
               <div className='truncate text-[11px] leading-4 text-slate-400 dark:text-slate-500'>
-                {t('task_plan_current', {
-                  task: currentTask.kind === 'financial-stage' ? financialStageTitle(currentTask) : currentTask.content,
-                })}
+                {runningCount > 1
+                  ? t('task_plan_parallel', { count: runningCount })
+                  : t('task_plan_current', {
+                      task: currentTask.kind === 'financial-stage' ? financialStageTitle(currentTask) : currentTask.content,
+                    })}
               </div>
             )}
           </div>

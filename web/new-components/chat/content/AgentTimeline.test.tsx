@@ -5,7 +5,7 @@ import AgentTimeline, { stepsToTimelineBlocks } from './AgentTimeline';
 import { taskflowTraceBlocks } from './TaskflowAgentTrace';
 import { isTerminalTool, terminalCommand } from './TerminalToolRow';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, values?: Record<string, unknown>) => key === 'timeline_phase_running' ? `${key} recorded=${values?.count} active=${values?.activeCount}` : key }) }));
 vi.mock('@/new-components/common/MarkdownContext', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div data-testid='markdown-renderer'>{children}</div>,
 }));
@@ -554,4 +554,12 @@ describe('terminal tool presentation', () => {
       vi.unstubAllGlobals();
     }
   });
+});
+
+it('distinguishes recorded steps from currently active blocks', () => {
+  render(<AgentTimeline blocks={[
+    { id: 'finished', kind: 'tool', status: 'success', tool: 'sql_query', title: 'sql_query', count: 4 },
+    { id: 'active', kind: 'tool', status: 'running', tool: 'kb_cat', title: 'kb_cat', count: 1 },
+  ]} />);
+  expect(screen.getByRole('button', { name: /recorded=5 active=1/ })).toBeTruthy();
 });

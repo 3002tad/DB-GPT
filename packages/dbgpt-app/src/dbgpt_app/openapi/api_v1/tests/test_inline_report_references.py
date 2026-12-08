@@ -165,12 +165,12 @@ def test_financial_template_marks_missing_charts_without_empty_image_hosts():
     assert all(
         label in html
         for label in [
-            "核心财务指标对比图未生成",
-            "盈利能力指标图未生成",
-            "资产结构图未生成",
+            "Financial overview chart was not generated",
+            "Profitability chart was not generated",
+            "Asset structure chart was not generated",
         ]
     )
-    assert "现金流与利润质量" in html and "营运效率分析" in html
+    assert "Cash flow and earnings quality" in html and "Operating efficiency" in html
 
 
 def test_stdout_only_python_is_not_advertised_as_a_result_producer():

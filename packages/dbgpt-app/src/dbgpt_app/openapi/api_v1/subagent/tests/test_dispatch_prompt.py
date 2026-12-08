@@ -20,8 +20,9 @@ def test_dispatch_prompt_recognizes_two_independent_readonly_tasks():
     assert "multiple independent read-only queries or analyses" in normalized_prompt
     assert "share intermediate results" in normalized_prompt
     assert "Never skip `todowrite`" in normalized_prompt
-    assert "mark those items as `completed`" in normalized_prompt
-    assert "exactly one todo item marked as `in_progress`" in normalized_prompt
+    assert "verify each objective" in normalized_prompt
+    assert "Independent dispatched items may be `in_progress` simultaneously" in normalized_prompt
+    assert "update_mode=merge" in normalized_prompt
     assert "B requires A's result" in normalized_prompt
     assert "[Good candidates for parallel dispatch]" in normalized_prompt
     assert "[Do not use parallel dispatch]" in normalized_prompt
@@ -39,10 +40,10 @@ def test_dispatch_tool_description_matches_same_source_policy():
     )
     description = tool._tool.description
 
-    assert "至少 2 个" in description
-    assert "同一数据库或同一张表上的独立只读分析也可以并行" in description
-    assert "只有共享中间结果、计算状态或存在前后依赖时才应串行" in description
-    assert "对同一份数据的多角度切片，请直接" not in description
+    assert "at least two deliverables can start independently" in description
+    assert "Independent read-only analyses of the same datasource may run in parallel" in description
+    assert "dependent results must be sequential" in description
+    assert not re.search(r"[\u4e00-\u9fff]", description)
 
 
 def test_full_agent_prompt_exposes_dispatch_and_two_task_todo_exception():
@@ -53,14 +54,12 @@ def test_full_agent_prompt_exposes_dispatch_and_two_task_todo_exception():
     )[1].split('""".strip()', maxsplit=1)[0]
     normalized_prompt = " ".join(full_prompt.split())
 
-    assert "2 or more mutually independent subtasks" in normalized_prompt
-    assert "even when the overall task has fewer than 3 steps" in normalized_prompt
-    tools_section = full_prompt.split("## Available Tools Description", maxsplit=1)[
-        1
-    ].split("{file_context}", maxsplit=1)[0]
-    assert tools_section.count("15. **dispatch_parallel_tasks**") == 1
-    assert "16. **question**" in full_prompt
-    assert "17. **terminate**" in full_prompt
+    assert "multiple independent tasks" in normalized_prompt
+    assert "independent items may be in_progress simultaneously" in normalized_prompt
+    assert "update_mode=merge" in normalized_prompt
+    assert "dispatch_parallel_tasks" in normalized_prompt
+    assert "Do not wait for unrelated tools" in normalized_prompt
+    assert "infer completion from tool success" in normalized_prompt
 
 
 def test_todowrite_tool_description_allows_two_parallel_candidates():

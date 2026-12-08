@@ -1,11 +1,11 @@
 ---
 name: brutal-viz-design
-title: 海报式营销
-description: 用醒目的标题、明确的块面和硬边结构，突出营销活动的关键结果与贡献。 适用于品牌活动、创意运营、营销复盘。密集的健康、财务审计或值班监控不优先采用此风格。
+title: Poster marketing
+description: Highlight marketing results and contributions with bold headlines, clear blocks and hard edges. Suitable for brand campaigns, creative operations and marketing reviews; not the preferred style for dense health, financial-audit or monitoring screens.
 version: 1.0.0
 author: DB-GPT Dashboard Lab
 skill_type: custom
-tags: [设计, DB-GPT, 看板, 海报式营销]
+tags: [design, DB-GPT, Dashboard, poster marketing]
 ---
 
 # Poster marketing

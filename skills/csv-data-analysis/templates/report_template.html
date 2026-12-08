@@ -836,8 +836,8 @@
         window.onload = function () {
             /* ── i18n: translate hardcoded titles/labels based on LANG ── */
             var langMeta = document.getElementById("report-lang");
-            var lang = (langMeta && langMeta.dataset.lang) ? langMeta.dataset.lang.toLowerCase() : "zh";
-            if (lang !== "zh" && lang !== "en") lang = "zh";
+            var lang = (langMeta && langMeta.dataset.lang) ? langMeta.dataset.lang.toLowerCase() : "en";
+            if (lang !== "zh" && lang !== "en") lang = "en";
             document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
 
             var I18N = {
