@@ -6129,7 +6129,8 @@ const Playground: NextPage = () => {
                           if (artifact.type === 'html') {
                             setPreviewArtifact(artifact as Artifact);
                             handleUserPanelViewChange('html-preview');
-                          } else if (artifact.type === 'code' && artifact.stepId) {
+                          } else if ((artifact.type === 'code' || artifact.type === 'query') && artifact.stepId) {
+                            setActiveSubAgent(null);
                             handleUserPanelViewChange('execution');
                             if (activeViewMsg?.id && execution) {
                               setExecutionMap(prev => ({

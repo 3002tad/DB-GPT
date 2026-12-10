@@ -28,6 +28,7 @@ fi
 yarn install
 rm -rf ../web/out/
 yarn compile
+node scripts/verify-static-export.cjs
 
 if [ "${NEXT_PUBLIC_FUNNELMETRY_IDENTITY:-}" = "1" ]; then
   if [ -z "${NEXT_PUBLIC_FUNNELMETRY_UI_ORIGIN:-}" ]; then

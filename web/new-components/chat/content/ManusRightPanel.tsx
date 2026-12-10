@@ -5,6 +5,7 @@ import AdvancedChart, { createChartConfig } from '@/new-components/charts';
 import MarkDownContext from '@/new-components/common/MarkdownContext';
 import NativeChartArtifact from './NativeChartArtifact';
 import ExecutionHistorySelect from './ExecutionHistorySelect';
+import QueryArtifactBlock from './QueryArtifactBlock';
 import ReferenceCount from './ReferenceCount';
 import {
   FinancialReportReference,
@@ -82,7 +83,7 @@ const FinancialReportArtifact = dynamic(() => import('@/new-components/financial
 });
 
 export interface ExecutionOutput {
-  output_type: 'code' | 'text' | 'markdown' | 'table' | 'chart' | 'json' | 'error' | 'thought' | 'html' | 'image';
+  output_type: 'code' | 'text' | 'markdown' | 'table' | 'query' | 'chart' | 'json' | 'error' | 'thought' | 'html' | 'image';
   content: any;
   timestamp?: number;
 }
@@ -982,6 +983,7 @@ const OutputRenderer: React.FC<{ output: ExecutionOutput; index: number; action?
           </div>
         )}
 
+        {output.output_type === 'query' && <QueryArtifactBlock payload={content} />}
         {output.output_type === 'table' && (
           <Table
             size='small'
