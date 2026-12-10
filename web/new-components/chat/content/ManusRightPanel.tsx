@@ -6,6 +6,7 @@ import MarkDownContext from '@/new-components/common/MarkdownContext';
 import NativeChartArtifact from './NativeChartArtifact';
 import ExecutionHistorySelect from './ExecutionHistorySelect';
 import QueryArtifactBlock from './QueryArtifactBlock';
+import { envelopeEmbeddedOutputs } from '@/utils/tool-envelope';
 import ReferenceCount from './ReferenceCount';
 import {
   FinancialReportReference,
@@ -250,6 +251,7 @@ export type PanelView =
   | 'files'
   | 'html-preview'
   | 'image-preview'
+  | 'query-preview'
   | 'skill-preview'
   | 'summary'
   | 'trace'
@@ -940,6 +942,18 @@ const OutputRenderer: React.FC<{ output: ExecutionOutput; index: number; action?
     if (output.output_type === 'thought') {
       return null; // Don't render thoughts
     }
+
+    // Historical parallel calls persist their structured results inside a text
+    // envelope. Use the same decoder as the artifact inventory, retaining raw
+    // diagnostics without forcing users to read escaped JSON for SQL results.
+    const queries = (output.output_type === 'text' || output.output_type === 'markdown') && typeof content === 'string'
+      ? envelopeEmbeddedOutputs(content).filter(item => item.type === 'query') : [];
+    if (queries.length) return <div className='space-y-4'>
+      {queries.map((query, index) => <QueryArtifactBlock key={index} payload={query.content} />)}
+      <details><summary className='cursor-pointer text-xs text-gray-500'>{t('tool_result_raw', 'Dữ liệu gốc của công cụ')}</summary>
+        <pre className='mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs'>{content}</pre>
+      </details>
+    </div>;
 
     // kb tools return plain text — render with a structured viewer when possible
     if (output.output_type === 'text' && action && KB_TOOLS.has(action)) {
@@ -2940,17 +2954,17 @@ const ManusRightPanel: React.FC<ManusRightPanelProps> = ({
           )}
           {previewArtifact && !(reportId && reportRunId && previewArtifact.type === 'html') && (
             <button
-              onClick={() => setPanelView(previewArtifact.type === 'image' ? 'image-preview' : 'html-preview')}
+              onClick={() => setPanelView(previewArtifact.type === 'query' ? 'query-preview' : previewArtifact.type === 'image' ? 'image-preview' : 'html-preview')}
               className={classNames(
                 'px-4 py-2.5 text-xs font-medium transition-colors relative',
-                panelView === 'html-preview' || panelView === 'image-preview'
+                panelView === 'html-preview' || panelView === 'image-preview' || panelView === 'query-preview'
                   ? 'text-gray-900 dark:text-gray-100'
                   : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300',
               )}
             >
               <EyeOutlined className='mr-1.5' />
               {previewArtifact.name || t('web_preview')}
-              {(panelView === 'html-preview' || panelView === 'image-preview') && (
+              {(panelView === 'html-preview' || panelView === 'image-preview' || panelView === 'query-preview') && (
                 <div className='absolute bottom-0 left-0 right-0 h-[2px] bg-gray-900 dark:bg-gray-100 rounded-full' />
               )}
             </button>
@@ -3004,6 +3018,8 @@ const ManusRightPanel: React.FC<ManusRightPanelProps> = ({
             generatedFiles={artifacts || []}
             onFileOpen={file => onArtifactClick?.(file as ArtifactItem)}
           />
+        ) : panelView === 'query-preview' && previewArtifact?.type === 'query' ? (
+          <QueryArtifactBlock key={previewArtifact.id} payload={previewArtifact.content} />
         ) : panelView === 'trace' && conversationId ? (
           <ConversationTracePanel key={conversationId} conversationId={conversationId} isRunning={isRunning} />
         ) : panelView === 'references' && citations.length > 0 ? (

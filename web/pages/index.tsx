@@ -6129,7 +6129,11 @@ const Playground: NextPage = () => {
                           if (artifact.type === 'html') {
                             setPreviewArtifact(artifact as Artifact);
                             handleUserPanelViewChange('html-preview');
-                          } else if ((artifact.type === 'code' || artifact.type === 'query') && artifact.stepId) {
+                          } else if (artifact.type === 'query') {
+                            setPreviewArtifact(artifact as Artifact);
+                            handleUserPanelViewChange('query-preview');
+                            setRightPanelCollapsed(false);
+                          } else if (artifact.type === 'code' && artifact.stepId) {
                             setActiveSubAgent(null);
                             handleUserPanelViewChange('execution');
                             if (activeViewMsg?.id && execution) {
