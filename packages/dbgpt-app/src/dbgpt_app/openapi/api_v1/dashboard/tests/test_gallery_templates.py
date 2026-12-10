@@ -194,7 +194,7 @@ async def test_gallery_survives_plan_revision_and_confirmed_generation(
 
 def test_template_slots_cannot_be_silently_replaced():
     plan = selected_plan("design:serenityspa-viz-design")
-    plan.widgets.pop()
+    plan.widgets[0].id = "unknown-slot"
     with pytest.raises(ValueError, match="slot ids"):
         DashboardPlannerService(None)._build_schema(
             plan=plan,
@@ -205,6 +205,18 @@ def test_template_slots_cannot_be_silently_replaced():
             model_name=None,
             compatibility={"gallery_template": "design:serenityspa-viz-design"},
         )
+
+
+def test_template_accepts_user_requested_subset_and_prunes_unused_layout():
+    plan = selected_plan("catalog:store-marketing")
+    plan.widgets = plan.widgets[:3]
+    schema = DashboardPlannerService(None)._build_schema(
+        plan=plan, query_map={}, data_source_id="test", conversation_id=None,
+        prompt="Only three widgets", model_name=None,
+        compatibility={"gallery_template": "catalog:store-marketing"},
+    )
+    assert {item.widget_id for item in schema.layouts.desktop} == {w.id for w in schema.widgets}
+    assert len(schema.widgets) == 3
 
 
 @pytest.mark.parametrize(

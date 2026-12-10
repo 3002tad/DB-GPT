@@ -18,7 +18,7 @@ import uuid
 from collections.abc import Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from enum import Enum
 from pathlib import Path
@@ -536,6 +536,10 @@ def normalize_artifact_value(value: Any) -> Any:
         return {"$date": value.isoformat()}
     if isinstance(value, time):
         return {"$time": value.isoformat()}
+    if isinstance(value, timedelta):
+        # Exact integer microseconds (including negative intervals), with an
+        # explicit unit. Never replace an interval with an unlabelled number.
+        return {"$duration_microseconds": ((value.days * 86400 + value.seconds) * 1000000 + value.microseconds)}
     if isinstance(value, uuid.UUID):
         return {"$uuid": str(value)}
     if isinstance(value, (bytes, bytearray, memoryview)):
@@ -1194,6 +1198,8 @@ def restore_artifact_value(value: Any) -> Any:
             return date.fromisoformat(value["$date"])
         if "$time" in value:
             return time.fromisoformat(value["$time"])
+        if "$duration_microseconds" in value:
+            return timedelta(microseconds=value["$duration_microseconds"])
         if "$bytes_base64" in value:
             return base64.b64decode(value["$bytes_base64"])
         if "$uuid" in value:

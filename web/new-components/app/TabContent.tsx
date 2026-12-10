@@ -62,7 +62,7 @@ const TabContent: React.FC<{ apps: IApp[]; loading: boolean; refresh: () => void
           }),
         );
         setAgentToChat?.(data.app_code);
-        router.push(`/chat/?scene=chat_agent&id=${res.conv_uid}${model ? `&model=${model}` : ''}`);
+        router.push(`/chat/?scene=chat_agent&id=${res.conv_uid}`);
       }
     }
   };

@@ -37,4 +37,20 @@ describe('application configuration matches the API mode contract', () => {
       expect(applicationConfigurationError({ team_mode: mode, details: [{ agent_name: 'Data analyst' }] })).toBeNull();
     }
   });
+
+  it('rejects an empty team and an empty priority without restricting default strategies', () => {
+    expect(applicationConfigurationError({ team_mode: 'auto_plan', details: [] })).toBe('app_agents_required');
+    expect(
+      applicationConfigurationError({
+        team_mode: 'auto_plan',
+        details: [{ agent_name: 'Analyst', llm_strategy: 'priority', llm_strategy_value: ' , ' }],
+      }),
+    ).toBe('app_priority_required');
+    expect(
+      applicationConfigurationError({
+        team_mode: 'auto_plan',
+        details: [{ agent_name: 'Analyst', llm_strategy: 'priority', llm_strategy_value: 'model-a,model-b' }],
+      }),
+    ).toBeNull();
+  });
 });

@@ -1,4 +1,5 @@
 import { ChatContext } from '@/app/chat-context';
+import i18n from '@/app/i18n';
 import { apiInterceptors, newDialogue } from '@/client/api';
 import { IApp } from '@/types/app';
 import { Card, Tag, Tooltip, Typography } from 'antd';
@@ -7,8 +8,9 @@ import { useRouter } from 'next/router';
 import React, { useContext } from 'react';
 
 const languageMap = {
-  en: '英文',
+  en: 'English',
   zh: '中文',
+  vi: 'Tiếng Việt',
 };
 
 const AppCard: React.FC<{ data: IApp }> = ({ data }) => {
@@ -32,7 +34,9 @@ const AppCard: React.FC<{ data: IApp }> = ({ data }) => {
             router.push(`/chat?scene=${chat_scene}&id=${res.conv_uid}${model ? `&model=${model}` : ''}`);
           } else {
             setAgentToChat?.(data.app_code);
-            router.push(`/chat/?scene=chat_agent&id=${res.conv_uid}${model ? `&model=${model}` : ''}`);
+            // Agent teams own their model strategy; the global chat default
+            // must not impersonate the team's effective model in the URL.
+            router.push(`/chat/?scene=chat_agent&id=${res.conv_uid}`);
           }
         }
       }}
@@ -53,7 +57,7 @@ const AppCard: React.FC<{ data: IApp }> = ({ data }) => {
             </Tooltip>
             <div>
               <Tag color='default' className='text-xs'>
-                {languageMap[data?.language]}
+                {data.language === 'zh' && !i18n.language.startsWith('zh') ? 'Chinese' : languageMap[data.language]}
               </Tag>
               <Tag color='default' className='text-xs'>
                 {data?.team_mode}

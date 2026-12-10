@@ -339,6 +339,8 @@ const ResourceContentV2: React.FC<ResourceContentV2Props> = ({
     <div className={cls('flex flex-1', classNames)}>
       <Spin spinning={loading}>
         <Form
+          name={`resource-${uid}`}
+          component='div'
           style={{ width: '100%' }}
           form={form}
           labelCol={{ span: 7 }}

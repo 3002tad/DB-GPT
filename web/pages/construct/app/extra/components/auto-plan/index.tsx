@@ -32,7 +32,7 @@ const AgentSelect: React.FC<AgentSelectProps> = ({
       className='grid grid-cols-4 gap-4'
       onChange={(checkedValues: string[]) => {
         if ('single_agent' === teamMode) {
-          const lastSelected = checkedValues.find(v => !value.includes(v));
+          const lastSelected = checkedValues.find(v => !value?.includes(v));
           onChange?.(lastSelected ? [lastSelected] : []);
         } else {
           onChange?.(checkedValues);
@@ -51,7 +51,7 @@ const AgentSelect: React.FC<AgentSelectProps> = ({
               setSelectedTab(item.name || '');
             }}
           >
-            <Checkbox value={item.name} />
+            <Checkbox value={item.name} aria-label={item.label || item.name} />
             <div className='flex items-center flex-1 justify-between'>
               <div>
                 <span className='ml-2 mr-1'>{agentIcon[item.name || '']}</span>
@@ -182,6 +182,7 @@ const AutoPlan: React.FC<{
           name='agent_name'
           required
           rules={[{ required: true, message: t('please_choose') + ' agent' }]}
+          extra={t('app_agent_selection_help')}
         >
           <AgentSelect
             agents={data?.[0]?.[1] || []}

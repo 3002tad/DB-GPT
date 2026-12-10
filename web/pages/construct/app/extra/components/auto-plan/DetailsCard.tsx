@@ -123,6 +123,7 @@ const DetailsCard: React.FC<{
   return (
     <div className={cls(classNames)}>
       <Form
+        name={`agent-${name}`}
         style={{ width: '100%' }}
         labelCol={{ span: 4 }}
         form={form}
@@ -159,7 +160,7 @@ const DetailsCard: React.FC<{
             />
           </Form.Item>
         )}
-        <Form.Item label={t('available_resources')} name='resources'>
+        <Form.Item label={t('available_resources')}>
           <ResourcesCardV2
             resourceTypeOptions={resourceTypeOptions}
             initValue={initVal?.resources?.map((res: any) => {

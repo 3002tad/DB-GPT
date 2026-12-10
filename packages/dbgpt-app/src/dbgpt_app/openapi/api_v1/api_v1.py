@@ -602,6 +602,20 @@ async def chat_prepare(
     # dialogue.model_name = CFG.LLM_MODEL
     dialogue.user_name = user_token.user_id if user_token else dialogue.user_name
     _require_pipeline_chat_access(dialogue)
+
+    # Validate before opening SSE. Otherwise an empty legacy team can return
+    # only [DONE], leaving the browser's thinking indicator without a result.
+    if dialogue.chat_mode == ChatScene.ChatAgent.value():
+        from dbgpt_serve.agent.agents.controller import multi_agents
+        from dbgpt_serve.agent.db.gpts_app import GptsAppDao
+
+        app = multi_agents.get_app(dialogue.app_code)
+        if not app:
+            raise HTTPException(status_code=404, detail="Application not found")
+        try:
+            GptsAppDao.validate_agent_configuration(app.team_mode, app.details)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     logger.info(f"chat_prepare:{dialogue}")
     ## check conv_uid
     chat: BaseChat = await get_chat_instance(dialogue)

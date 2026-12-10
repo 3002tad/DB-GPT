@@ -78,6 +78,12 @@ def gallery_plan_context(selection, *, locale=None):
     reference = load_gallery_reference(selection)
     root = design_skill_root()
     instructions = _skill_instructions(root / "SKILL.md")
+    instructions += (
+        "\n\nThe user's requested scope and widget count take precedence over "
+        "the reference inventory. Select only relevant reference slot IDs when "
+        "fewer widgets are requested; do not fill unused slots. Preserve the "
+        "selected slots' appearance and IDs."
+    )
     if selection.startswith("design:"):
         guidance = root.parent / selection.removeprefix("design:") / "SKILL.md"
         if guidance.is_file():
@@ -121,10 +127,12 @@ def apply_gallery_appearance(schema, selection, *, saved_schema=None):
         return
     reference = load_gallery_reference(selection)
     originals = {w["id"]: w for w in reference["widgets"]}
-    if {w.id for w in schema.widgets} != set(originals):
-        raise ValueError("Keep the selected template slot ids: " + ", ".join(originals))
+    selected = {w.id for w in schema.widgets}
+    if not selected or len(selected) != len(schema.widgets) or not selected.issubset(originals):
+        raise ValueError("Use unique selected template slot ids: " + ", ".join(originals))
     schema.dashboard.theme = DashboardVisualTheme.model_validate(reference["theme"])
     schema.layouts = DashboardLayouts.model_validate(reference["layouts"])
+    schema.layouts.desktop = [item for item in schema.layouts.desktop if item.widget_id in selected]
     schema.metadata.compatibility.update(reference["compatibility"])
     for widget in schema.widgets:
         original = originals[widget.id]

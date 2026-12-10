@@ -425,6 +425,7 @@ class MultiAgents(BaseComponent, ABC):
     def is_flow_chat(self, gpts_name: str):
         gpt_app: GptsApp = self.gpts_app.app_detail(gpts_name)
         if gpt_app:
+            self.gpts_app.validate_agent_configuration(gpt_app.team_mode, gpt_app.details)
             if (
                 TeamMode.AWEL_LAYOUT.value == gpt_app.team_mode
                 and gpt_app.team_context.flow_category == FlowCategory.CHAT_FLOW

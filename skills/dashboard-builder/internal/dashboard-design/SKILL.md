@@ -19,7 +19,9 @@ data, SQL, filter values, targets or claims about the selected source.
   a command center emphasizes a large-screen overview; logistics emphasizes
   delivery/cost comparisons; marketing emphasizes campaign/channel outcomes.
   Do not make users choose a style for a simple request with no visual preference.
-- Keep the selected reference's slot ids and visual hierarchy. Adapt its suggested
+- Keep the selected reference's slot ids and visual hierarchy. The user's requested
+  count and scope take precedence: choose a relevant subset instead of filling all
+  reference slots. Adapt its suggested
   titles, metrics and chart kinds to actual fields; explain substitutions in the
   plan. Never invent appointments, revenue, targets or geography to fit a design.
 - Use Top 10 for ordinary category rankings and label that scope. Keep complete

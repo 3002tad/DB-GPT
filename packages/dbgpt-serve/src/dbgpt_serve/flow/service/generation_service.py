@@ -193,6 +193,7 @@ class MessageRequest(StrictModel):
     expected_context_revision: int
     text: str = Field(min_length=1, max_length=8000)
     model: Optional[str] = None
+    locale: Optional[str] = Field(default=None, max_length=35)
     scope: Scope = Field(default_factory=Scope)
     answers: Dict[str, str] = Field(default_factory=dict)
     replace_candidate: bool = False
@@ -225,14 +226,15 @@ class GenerationResult(StrictModel):
 class NeedsResourceChoice(Exception):
     """A business question, not an invalid output to guess away in repairs."""
 
-    def __init__(self, field: str, catalog: dict):
-        label = "数据源" if field == "datasources" else "知识库"
-        self.summary = f"需要先确认{label}，当前画布保持不变。"
+    def __init__(self, field: str, catalog: dict, locale: str = "en"):
+        vi = (locale or "").startswith("vi")
+        label = ("nguồn dữ liệu" if field == "datasources" else "kho tri thức") if vi else ("data source" if field == "datasources" else "knowledge base")
+        self.summary = f"Hãy xác nhận {label}; sơ đồ hiện tại được giữ nguyên." if vi else f"Confirm the {label}; the canvas is unchanged."
         self.questions = [
             Question(
                 question_id=f"resource_{field}",
-                text=f"要使用哪个{label}？也可以说明只使用用户提供的数据。",
-                options=[*catalog[field][:4], "只使用用户提供的数据"],
+                text=f"Bạn muốn dùng {label} nào? Có thể chỉ dùng dữ liệu do bạn cung cấp." if vi else f"Which {label} should be used? You may use only user-provided data.",
+                options=[*catalog[field][:4], "Chỉ dùng dữ liệu tôi cung cấp" if vi else "Use only user-provided data"],
             )
         ]
 
@@ -488,7 +490,7 @@ def validate_candidate(
                     {
                         "node_id": node["id"],
                         "field": field,
-                        "message": f"{node.get('label') or node['id']}：请选择{field}",
+                        "message": f"{node.get('label') or node['id']}: select {field}",
                     }
                 )
         if (
@@ -551,7 +553,7 @@ def changes(before: dict, after: dict) -> List[dict]:
             }
         )
     if before["edges"] != after["edges"]:
-        diff.append({"type": "edges", "label": "执行顺序", "fields": []})
+        diff.append({"type": "edges", "label": "Execution order", "fields": []})
     return diff
 
 
@@ -775,7 +777,7 @@ class GenerationService:
             ModelRequest.build_request(
                 model,
                 messages=[
-                    ModelMessage(role="system", content=SYSTEM_PROMPT),
+                    ModelMessage(role="system", content=SYSTEM_PROMPT + "\nUse the requested response_locale for all summaries, questions, options, labels and node goals. Preserve identifiers and resource names."),
                     ModelMessage(
                         role="human",
                         content=json.dumps(context, ensure_ascii=False),
@@ -819,12 +821,14 @@ class GenerationService:
     ) -> None:
         try:
             async with generation_budget(180):
+                vi = (request.locale or "").startswith("vi")
                 catalog = await self.catalog()
                 model = request.model or next(iter(catalog["models"]), None)
                 if model not in catalog["models"]:
                     raise ValueError("请选择已启用的生成模型")
                 check_model_context(base["snapshot"])
                 context = {
+                    "response_locale": request.locale or "en",
                     "snapshot": base["snapshot"],
                     "history": base["messages"][-20:],
                     "explicit_requirements": [
@@ -909,15 +913,15 @@ class GenerationService:
                                 result = GenerationResult(
                                     protocol="generation_result/1",
                                     type="clarification",
-                                    summary="需要先确认分析目标，当前画布保持不变。",
+                                    summary="Hãy xác nhận mục tiêu phân tích; sơ đồ được giữ nguyên." if vi else "Confirm the analysis objectives; the canvas is unchanged.",
                                     questions=[
                                         Question(
                                             question_id="confirm_requirements",
-                                            text="请确认或调整这些需求假设："
+                                            text=("Xác nhận hoặc điều chỉnh các giả định: " if vi else "Confirm or revise these assumptions: ")
                                             + "；".join(result.assumptions)[:900],
                                             options=[
-                                                "按以上方案继续",
-                                                "我要调整分析目标",
+                                                "Tiếp tục theo phương án này" if vi else "Continue with this plan",
+                                                "Điều chỉnh mục tiêu phân tích" if vi else "Revise the analysis objectives",
                                             ],
                                         )
                                     ],
@@ -954,7 +958,7 @@ class GenerationService:
                                         ):
                                             if value in catalog[field]:
                                                 raise NeedsResourceChoice(
-                                                    field, catalog
+                                                    field, catalog, request.locale
                                                 )
                                             raise ValueError(f"资源不存在：{value}")
                             validation = validate_candidate(
@@ -981,15 +985,14 @@ class GenerationService:
                                 )
                                 result = GenerationResult(
                                     type="clarification",
-                                    summary="请先确认具体目标，当前画布保持不变。",
+                                    summary="Hãy xác nhận mục tiêu cụ thể; sơ đồ được giữ nguyên." if vi else "Confirm the specific objectives; the canvas is unchanged.",
                                     questions=[
                                         Question(
                                             question_id="confirm_requirements",
-                                            text="希望完成什么具体目标、输出什么结果？"
-                                            "当前建议：" + proposed[:700],
+                                            text=("Bạn cần đạt mục tiêu và đầu ra nào? Đề xuất: " if vi else "What objectives and outputs are required? Proposal: ") + proposed[:700],
                                             options=[
-                                                "按以上目标创建",
-                                                "我要补充目标与输出",
+                                                "Tạo theo mục tiêu trên" if vi else "Create with these objectives",
+                                                "Bổ sung mục tiêu và đầu ra" if vi else "Clarify objectives and outputs",
                                             ],
                                         )
                                     ],

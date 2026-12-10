@@ -92,7 +92,9 @@ homepage skills.
    - filters with real default values and options discovered from the data;
    - widgets with stable ids, type, title, business question, metric, and
      dimensions.
-   If a visual reference is selected, use its slot ids exactly once; the tools
+   If a visual reference is selected, use each selected slot id exactly once.
+   Honor a requested widget count or narrower scope with a subset of its slots;
+   do not generate unused reference slots. The tools
    preserve its layout and palette. Omit repeated layout hints, visual rationale
    and unused default fields. Keep metric definitions concise while retaining
    the requested population, time period, grain and data limitations. Otherwise

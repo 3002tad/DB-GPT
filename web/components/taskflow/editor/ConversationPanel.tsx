@@ -1,10 +1,10 @@
 import { renderModelIcon } from '@/components/chat/header/model-selector';
+import { useUiText } from '@/hooks/use-ui-text';
 import type { GenerationSession } from '@/types/taskflow-generation';
+import { taskflowPhase, taskflowSystemMessage } from '@/utils/taskflow-presentation';
 import { Button, Input, Select, Spin, Tag } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useUiText } from '@/hooks/use-ui-text';
-import { taskflowPhase } from '@/utils/taskflow-presentation';
 
 interface Props {
   session: GenerationSession | null;
@@ -118,12 +118,12 @@ export default function ConversationPanel({
             <div className='text-[10px] text-gray-400 mb-1'>
               {item.role === 'user' ? text('你', 'You') : text('工作流助手', 'Workflow assistant')}
             </div>
-            {item.text}
+            {item.role === 'user' ? item.text : taskflowSystemMessage(item.text, i18n.language)}
           </div>
         ))}
         {(session?.questions ?? []).map(question => (
           <div key={question.question_id} className='rounded-xl border border-violet-100 dark:border-violet-500/20 p-3'>
-            <div className='text-[12.5px] font-medium mb-2'>{question.text}</div>
+            <div className='text-[12.5px] font-medium mb-2'>{taskflowSystemMessage(question.text, i18n.language)}</div>
             <div className='flex flex-wrap gap-1.5 mb-2'>
               {question.options.map(option => (
                 <Button
@@ -132,7 +132,7 @@ export default function ConversationPanel({
                   type={answers[question.question_id] === option ? 'primary' : 'default'}
                   onClick={() => setAnswers(prev => ({ ...prev, [question.question_id]: option }))}
                 >
-                  {option}
+                  {taskflowSystemMessage(option, i18n.language)}
                 </Button>
               ))}
             </div>
@@ -227,7 +227,7 @@ export default function ConversationPanel({
                   className='text-left block mt-2 w-full rounded-lg bg-amber-50 dark:bg-amber-500/10 px-2.5 py-2 text-xs text-amber-700'
                   onClick={() => onSelect(gap.node_id)}
                 >
-                  {gap.message} ↗
+                  {taskflowSystemMessage(gap.message, i18n.language)} ↗
                 </button>
               ))}
             {pending && (
@@ -261,7 +261,7 @@ export default function ConversationPanel({
             role='alert'
             className='text-xs text-red-600 bg-red-50 dark:bg-red-500/10 rounded-lg p-3 whitespace-pre-wrap'
           >
-            {error}
+            {taskflowSystemMessage(error, i18n.language)}
           </div>
         )}
         <div ref={bottom} />

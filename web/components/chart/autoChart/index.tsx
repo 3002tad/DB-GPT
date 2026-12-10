@@ -11,6 +11,7 @@ import { customizeAdvisor, getVisAdvices } from './advisor/pipeline';
 import { defaultAdvicesFilter } from './advisor/utils';
 import { customCharts } from './charts';
 import { processNilData, sortData } from './charts/util';
+import { defaultMeasures, numericMeasures } from './measure-selection';
 import { AutoChartProps, ChartType, CustomAdvisorConfig, CustomChart, Specification } from './types';
 const { Option } = Select;
 
@@ -68,7 +69,24 @@ const ObservedChart = ({
 export const AutoChart = (props: AutoChartProps) => {
   const { data: originalData, chartType, scopeOfCharts, ruleConfig, showControls = true, onRenderObservation } = props;
   // 处理空值数据 (为'-'的数据)
-  const data = useMemo(() => processNilData(originalData) as Datum[], [originalData]);
+  const inputData = useMemo(() => processNilData(originalData) as Datum[], [originalData]);
+  const measures = useMemo(() => numericMeasures(inputData), [inputData]);
+  const measureSignature = JSON.stringify(measures);
+  const [selectedMeasures, setSelectedMeasures] = useState<string[] | null>(null);
+  useEffect(() => setSelectedMeasures(null), [measureSignature]);
+  const activeMeasures = useMemo(
+    () => selectedMeasures ?? (showControls ? defaultMeasures(measures) : measures),
+    [selectedMeasures, measures, showControls],
+  );
+  const data = useMemo(
+    () =>
+      inputData.map(row =>
+        Object.fromEntries(
+          Object.entries(row).filter(([key]) => !measures.includes(key) || activeMeasures.includes(key)),
+        ),
+      ) as Datum[],
+    [inputData, measures, activeMeasures],
+  );
   const { mode } = useContext(ChatContext);
 
   const [advisor, setAdvisor] = useState<Advisor>();
@@ -80,7 +98,7 @@ export const AutoChart = (props: AutoChartProps) => {
     const input_charts: CustomChart[] = customCharts;
     const advisorConfig: CustomAdvisorConfig = {
       charts: input_charts,
-      scopeOfCharts: {
+      scopeOfCharts: scopeOfCharts ?? {
         // 排除面积图
         exclude: ['area_chart', 'stacked_area_chart', 'percent_stacked_area_chart'],
       },
@@ -201,6 +219,18 @@ export const AutoChart = (props: AutoChartProps) => {
         <Row justify='space-between' className='mb-2'>
           <Col>
             <Space>
+              {measures.length > 1 && (
+                <Select
+                  mode='multiple'
+                  size='small'
+                  className='min-w-40 max-w-80'
+                  aria-label={i18n.t('chart_measures')}
+                  placeholder={i18n.t('chart_measures')}
+                  value={activeMeasures}
+                  options={measures.map(value => ({ value, label: value }))}
+                  onChange={value => setSelectedMeasures(value.length ? value : null)}
+                />
+              )}
               <span>{i18n.t('Advices')}</span>
               <Select
                 className='w-52'

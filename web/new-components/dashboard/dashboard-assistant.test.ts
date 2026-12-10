@@ -63,7 +63,7 @@ describe('dashboard assistant batch prompt', () => {
         ],
       }),
     ).toMatchObject([{ target: { widget_id: 'sales' }, intent: 'modify', content: '修改标题' }]);
-    expect(() => resolveDashboardAnnotationDrafts(drafts, { items: [] })).toThrow('未覆盖全部批注');
+    expect(() => resolveDashboardAnnotationDrafts(drafts, { items: [] })).toThrow('Chưa nhận diện đủ');
   });
   it('supports a useful conversational reply without manufacturing modifications', () => {
     const draft = { ...makeDashboardAnnotationDraft(annotation('1', 'sales').target), content: '有什么建议' };
@@ -77,7 +77,7 @@ describe('dashboard assistant batch prompt', () => {
       resolveDashboardAnnotationDrafts([draft], {
         items: [{ draft_id: draft.id, tasks: [], answered: true }],
       }),
-    ).toThrow('不完整');
+    ).toThrow('chưa đầy đủ');
   });
   it('sends actual filters, unsaved titles and bounded result samples', () => {
     const schema = {
@@ -111,11 +111,13 @@ describe('dashboard assistant batch prompt', () => {
         title: '修改中的收入',
         result: {
           row_count: 100,
-          rows_sample: [{ value: 0 }, { value: 1 }, { value: 2 }, { value: 3 }, { value: 4 }, { value: 5 }],
+          rows_sample: snapshot.widgets.sales.rows,
+          preview_complete: true,
+          included_row_count: 100,
         },
       },
     ]);
-    expect(context.result_note).toContain('不是全量数据');
+    expect(context.result_note).toContain('Partial previews');
   });
   it('recognizes both scoped and legacy persisted annotation continuations', () => {
     expect(hasDashboardAnnotationWorkflowMarker('[[dashboard-annotation:dashboard-1:annotation-1]] continue')).toBe(
@@ -123,6 +125,39 @@ describe('dashboard assistant batch prompt', () => {
     );
     expect(hasDashboardAnnotationWorkflowMarker('[[dashboard-annotation:annotation-1]] continue')).toBe(true);
     expect(hasDashboardAnnotationWorkflowMarker('ordinary dashboard request')).toBe(false);
+  });
+
+  it('marks limited and shortened results as partial while including all eight small groups', () => {
+    const schema = {
+      dashboard: {},
+      filters: [],
+      layouts: { desktop: [] },
+      widgets: [
+        { id: 'groups', query: {} },
+        { id: 'large', query: {} },
+        { id: 'limited', query: {} },
+      ],
+    } as unknown as DashboardSchemaV1;
+    const groups = Array.from({ length: 8 }, (_, n) => ({ source: `source-${n}`, sessions: n }));
+    const snapshot = {
+      widgets: {
+        groups: { columns: ['source', 'sessions'], rows: groups, row_count: 8, truncated: false },
+        large: {
+          columns: ['payload'],
+          rows: Array.from({ length: 100 }, () => ({ payload: 'x'.repeat(1000) })),
+          row_count: 100,
+        },
+        limited: { columns: ['value'], rows: [{ value: 1 }], row_count: 1, truncated: true },
+      },
+    } as unknown as DashboardSnapshot;
+    const context = buildDashboardAssistantContext(schema, {}, snapshot);
+    const widgets = context.widgets as any[];
+    expect(widgets[0].result.rows_sample).toEqual(groups);
+    expect(widgets[0].result.preview_complete).toBe(true);
+    expect(widgets[1].result.preview_complete).toBe(false);
+    expect(widgets[1].result.values_truncated).toBe(true);
+    expect(widgets[2].result.preview_complete).toBe(false);
+    expect(JSON.stringify(widgets.map(w => w.result.rows_sample)).length).toBeLessThan(32100);
   });
 
   it('keeps multiple persisted annotations and their intents in one safe prompt', () => {
@@ -165,12 +200,12 @@ describe('dashboard assistant batch prompt', () => {
     expect(prompt).toContain('[[dashboard-annotation:dashboard-1:annotation-modify]]');
     expect(prompt).toContain('[[dashboard-annotation:dashboard-1:annotation-explain]]');
     expect(prompt).toContain('[[dashboard-annotation:dashboard-1:annotation-anomaly]]');
-    expect(prompt).toContain('annotation_id：annotation-modify');
-    expect(prompt).not.toContain('annotation_id：annotation-explain');
-    expect(prompt).toContain('程序异常证据（只读）');
+    expect(prompt).toContain('annotation_id: annotation-modify');
+    expect(prompt).not.toContain('annotation_id: annotation-explain');
+    expect(prompt).toContain('Bằng chứng bất thường (chỉ đọc)');
     expect(prompt).toContain('"rule_id":"orders-drop"');
-    expect(prompt).toContain('不得凭文字猜测、重算、覆盖或改变程序结论');
-    expect(prompt).toContain('不得调用任何看板修改工具');
-    expect(prompt).toContain('不要直接保存');
+    expect(prompt).toContain('không suy đoán, tính lại, ghi đè kết luận');
+    expect(prompt).toContain('hay gọi công cụ sửa bảng tổng quan');
+    expect(prompt).toContain('không lưu trực tiếp');
   });
 });

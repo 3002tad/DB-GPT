@@ -40,6 +40,20 @@
 .assistantMessage {
   padding: 0 4px;
 }
+.tableScroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tableScroll table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.tableScroll th,
+.tableScroll td {
+  border: 1px solid var(--app-border);
+  padding: 6px 8px;
+  text-align: left;
+}
 .author {
   font-size: 11px;
   color: var(--app-muted);

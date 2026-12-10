@@ -35,7 +35,9 @@ export function useTaskflowConversation(
       if (operation === 'get') return localStorage.getItem(key);
       if (operation === 'set') localStorage.setItem(key, value);
       else localStorage.removeItem(key);
-    } catch { /* Session remains usable without browser persistence. */ }
+    } catch {
+      /* Session remains usable without browser persistence. */
+    }
     return null;
   };
   const activePoll = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -51,8 +53,7 @@ export function useTaskflowConversation(
         if (apply) onSnapshotRef.current(state.snapshot);
       }
       storage('set', storageKey, state.session_id);
-      if (state.snapshot.meta.uid)
-        storage('set', `taskflow-session:${state.snapshot.meta.uid}`, state.session_id);
+      if (state.snapshot.meta.uid) storage('set', `taskflow-session:${state.snapshot.meta.uid}`, state.session_id);
       return state;
     },
     [storageKey, assertActive],
@@ -69,7 +70,9 @@ export function useTaskflowConversation(
       if (activePoll.current) clearTimeout(activePoll.current);
       submitting.current = false;
       resumed.current = false;
-      setSession(null); setBusy(false); setError(null);
+      setSession(null);
+      setBusy(false);
+      setError(null);
     }
     if (current.current) return current.current;
     if (!initialize.current) {
@@ -78,7 +81,10 @@ export function useTaskflowConversation(
         const sid = storage('get', storageKey);
         if (sid) {
           try {
-            return accept(await generationApi(`/${sid}`, undefined, 'GET'), JSON.stringify(latest.current) === baseline);
+            return accept(
+              await generationApi(`/${sid}`, undefined, 'GET'),
+              JSON.stringify(latest.current) === baseline,
+            );
           } catch (err: any) {
             // Only a missing/deleted session is safe to replace.
             if (err.status !== 404 && err.code !== 'NOT_FOUND') throw err;
@@ -131,7 +137,10 @@ export function useTaskflowConversation(
   }, []);
 
   useEffect(() => {
-    if (enabled) void ensure().catch(err => { if (mounted.current && scope.current === storageKey) setError(err.message); });
+    if (enabled)
+      void ensure().catch(err => {
+        if (mounted.current && scope.current === storageKey) setError(err.message);
+      });
   }, [enabled, ensure, storageKey]);
 
   const serialized = JSON.stringify(snapshot);
@@ -139,12 +148,12 @@ export function useTaskflowConversation(
   useEffect(() => {
     if (!enabled || !hasSession) return;
     const timer = setTimeout(() => {
-      void sync().catch(err => { if (mounted.current && scope.current === storageKey) setError(err.message); });
+      void sync().catch(err => {
+        if (mounted.current && scope.current === storageKey) setError(err.message);
+      });
     }, 450);
     return () => clearTimeout(timer);
   }, [serialized, enabled, hasSession, sync, storageKey]);
-
-
 
   const poll = useCallback(
     (sid: string, rid: string, baseSnapshot: string) => {
@@ -158,7 +167,8 @@ export function useTaskflowConversation(
         try {
           const state = await generationApi(`/${sid}`, undefined, 'GET');
           if (!valid()) return;
-          failures = 0; setError(null);
+          failures = 0;
+          setError(null);
           const request = state.requests[rid];
           const apply =
             request?.status === 'succeeded' &&
@@ -169,14 +179,24 @@ export function useTaskflowConversation(
             activePoll.current = setTimeout(check, 900);
           } else {
             setBusy(false);
-            if (request?.status === 'failed') setError(request.error || i18n.t('taskflow_generation_failed', { defaultValue: 'Generation failed' }));
-            if (!request) setError(i18n.t('taskflow_request_missing', { defaultValue: 'The saved generation request is unavailable. Refresh this flow.' }));
+            if (request?.status === 'failed')
+              setError(request.error || i18n.t('taskflow_generation_failed', { defaultValue: 'Generation failed' }));
+            if (!request)
+              setError(
+                i18n.t('taskflow_request_missing', {
+                  defaultValue: 'The saved generation request is unavailable. Refresh this flow.',
+                }),
+              );
           }
         } catch (err: any) {
           if (!valid()) return;
           setError(err.message);
-          if ([401, 403, 404].includes(err.status) || ['NOT_FOUND', 'UNAUTHORIZED', 'PERMISSION_DENIED'].includes(err.code)) {
-            setBusy(false); return;
+          if (
+            [401, 403, 404].includes(err.status) ||
+            ['NOT_FOUND', 'UNAUTHORIZED', 'PERMISSION_DENIED'].includes(err.code)
+          ) {
+            setBusy(false);
+            return;
           }
           failures++;
           // Query the original request after a transient disconnect; never submit
@@ -223,6 +243,7 @@ export function useTaskflowConversation(
           expected_context_revision: state.context_revision,
           text,
           model,
+          locale: i18n.language,
           answers,
           replace_candidate: replace,
           scope: local ? { type: 'nodes', node_ids: [selectedId] } : { type: 'flow' },
@@ -231,7 +252,10 @@ export function useTaskflowConversation(
         poll(state.session_id, request.request_id, baseSnapshot);
         return true;
       } catch (err: any) {
-        if (mounted.current && scope.current === storageKey) { setError(err.message); setBusy(false); }
+        if (mounted.current && scope.current === storageKey) {
+          setError(err.message);
+          setBusy(false);
+        }
         return false;
       } finally {
         if (scope.current === storageKey) submitting.current = false;
@@ -247,9 +271,13 @@ export function useTaskflowConversation(
       try {
         const state = name === 'cancel' ? await ensure() : await sync();
         const active = Object.values(state.requests).find(req => req.status === 'running');
-        if (name === 'cancel' && !active) { setBusy(false); return; }
+        if (name === 'cancel' && !active) {
+          setBusy(false);
+          return;
+        }
         if ((name === 'apply' || name === 'discard') && !state.candidate) {
-          setBusy(false); return;
+          setBusy(false);
+          return;
         }
         const path =
           name === 'cancel'
@@ -260,7 +288,10 @@ export function useTaskflowConversation(
         const baseSnapshot = JSON.stringify(latest.current);
         const result = await generationApi(`/${state.session_id}${path}`, {});
         assertActive();
-        if (name === 'cancel') { pollEpoch.current++; if (activePoll.current) clearTimeout(activePoll.current); }
+        if (name === 'cancel') {
+          pollEpoch.current++;
+          if (activePoll.current) clearTimeout(activePoll.current);
+        }
         accept(result, (name === 'apply' || name === 'undo') && JSON.stringify(latest.current) === baseSnapshot);
       } catch (err: any) {
         if (mounted.current && scope.current === storageKey) setError(err.message);

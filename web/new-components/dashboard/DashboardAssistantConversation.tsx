@@ -4,6 +4,7 @@ import { CloseOutlined, CommentOutlined, EditOutlined, SendOutlined, StopOutline
 import { Button, Input, Spin } from 'antd';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { DashboardAnnotationDraft } from './dashboard-assistant';
 import type { AssistantMessage, SavedDashboardAnnotation } from './dashboard-assistant-session';
 import styles from './DashboardAssistantPanel.module.css';
@@ -77,7 +78,18 @@ export default function DashboardAssistantConversation({
             data-message-role={item.role}
           >
             <div className={styles.author}>{item.role === 'user' ? dt('你') : dt('AI 助手')}</div>
-            <ReactMarkdown>{item.content}</ReactMarkdown>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                table: ({ children }) => (
+                  <div className={styles.tableScroll}>
+                    <table>{children}</table>
+                  </div>
+                ),
+              }}
+            >
+              {item.content}
+            </ReactMarkdown>
             {!!item.annotations?.length && (
               <details className={styles.messageAttachments}>
                 <summary>

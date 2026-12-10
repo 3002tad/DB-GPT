@@ -913,6 +913,7 @@ class GptsAppDao(BaseDao):
             return gpts_app
 
     def edit(self, gpts_app: GptsApp):
+        self.validate_agent_configuration(gpts_app.team_mode, gpts_app.details)
         with self.session() as session:
             app_qry = session.query(GptsAppEntity)
             if gpts_app.app_code is None:
@@ -935,7 +936,7 @@ class GptsAppDao(BaseDao):
                 GptsAppDetailEntity.app_code == gpts_app.app_code
             )
             old_details.delete()
-            session.commit()
+            session.flush()
 
             app_details = []
             for item in gpts_app.details:
@@ -964,7 +965,7 @@ class GptsAppDao(BaseDao):
                 RecommendQuestionEntity.app_code == gpts_app.app_code
             )
             old_questions.delete()
-            session.commit()
+            session.flush()
 
             recommend_questions = []
             for recommend_question in gpts_app.recommend_questions:
@@ -1013,6 +1014,19 @@ class GptsAppDao(BaseDao):
             entity = app_qry.one()
             return entity.admins
 
+    @staticmethod
+    def validate_agent_configuration(team_mode, details):
+        """Initial drafts may be empty; configured/published teams must run."""
+        if team_mode not in ("auto_plan", "single_agent"):
+            return
+        if not details or any(not (item.agent_name or "").strip() for item in details):
+            raise ValueError("Select at least one agent before saving or running the app.")
+        for item in details:
+            if item.llm_strategy == "priority" and not any(
+                model.strip() for model in (item.llm_strategy_value or "").split(",")
+            ):
+                raise ValueError("Select a priority model for each configured agent.")
+
     def publish(
         self,
         app_code: str,
@@ -1029,6 +1043,19 @@ class GptsAppDao(BaseDao):
             app_qry = app_qry.filter(GptsAppEntity.app_code == app_code)
             app_entity = app_qry.one()
             if app_entity is not None:
+                details = session.query(GptsAppDetailEntity).filter(
+                    GptsAppDetailEntity.app_code == app_code
+                ).all()
+                # Persisted strategy values are JSON arrays; checking the team
+                # here also prevents publishing older, empty drafts.
+                if app_entity.team_mode in ("auto_plan", "single_agent"):
+                    if not details:
+                        raise ValueError("Select at least one agent before publishing the app.")
+                    for item in details:
+                        if item.llm_strategy == "priority" and not any(
+                            str(model).strip() for model in json.loads(item.llm_strategy_value or "[]")
+                        ):
+                            raise ValueError("Select a priority model for each configured agent.")
                 app_entity.published = "true"
                 session.merge(app_entity)
                 app_collect_qry = session.query(GptsAppCollectionEntity).filter(

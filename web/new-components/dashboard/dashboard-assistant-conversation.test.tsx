@@ -64,7 +64,7 @@ describe('dashboard conversation', () => {
         onEditAttachment={vi.fn()}
         onRemoveAttachment={vi.fn()}
         onLocateAnnotation={vi.fn()}
-        messages={[{ id: 'q', role: 'assistant', content: '请说明这两条批注分别想修改什么。' }]}
+        messages={[{ id: 'q', role: 'assistant', content: '| Nguồn | Phiên |\n| --- | ---: |\n| facebook | 2310 |' }]}
         running={false}
         status=''
         onSend={onSend}
@@ -78,6 +78,8 @@ describe('dashboard conversation', () => {
         onPreview={vi.fn()}
       />,
     );
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(screen.getByRole('cell', { name: 'facebook' })).toBeTruthy();
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '第一张改标题，第二张改颜色' } });
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', shiftKey: true });
     expect(onSend).not.toHaveBeenCalled();
