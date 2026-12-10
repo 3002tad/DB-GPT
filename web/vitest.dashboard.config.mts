@@ -17,6 +17,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./new-components/dashboard/test-setup.ts'],
     include: [
+      './new-components/chat/content/ConversationTracePanel.test.tsx',
+      './new-components/chat/content/ExecutionHistorySelect.test.tsx',
       './utils/builtin-ui-text.test.ts',
       './utils/application-configuration.test.ts',
       './utils/chart-measures.test.ts',

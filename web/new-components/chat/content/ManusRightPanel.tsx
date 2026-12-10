@@ -4,6 +4,7 @@ import type { SessionFileSnapshot } from '@/modules/session-files';
 import AdvancedChart, { createChartConfig } from '@/new-components/charts';
 import MarkDownContext from '@/new-components/common/MarkdownContext';
 import NativeChartArtifact from './NativeChartArtifact';
+import ExecutionHistorySelect from './ExecutionHistorySelect';
 import ReferenceCount from './ReferenceCount';
 import {
   FinancialReportReference,
@@ -179,6 +180,8 @@ export interface ActiveStepInfo {
 }
 
 export interface ManusRightPanelProps {
+  executionHistory?: { id: string; title: string; status?: string }[];
+  onExecutionStepSelect?: (stepId: string) => void;
   financialCitationTarget?: FinancialCitationTarget | null;
   onFinancialCitationClick?: (citation: FinancialCitation) => void;
   onFinancialTopicRetry?: (reference: FinancialReportReference, topicId: string) => void;
@@ -2044,16 +2047,27 @@ const SkillCardRenderer: React.FC<{
   const [showDetail, setShowDetail] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
+  const fileRequest = useRef(0);
+  const [fileLoading, setFileLoading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
   // Fetch skill detail on mount
   useEffect(() => {
+    const controller = new AbortController();
+    setError(null);
+    setDetailData(null);
+    setSelectedFile(null);
+    setFileContent('');
+    setIsAdded(false);
     const fetchDetail = async () => {
       try {
         setLoading(true);
         const base = process.env.API_BASE_URL || '';
         const res = await fetch(
           `${base}/api/v1/skills/detail?skill_name=${encodeURIComponent(skillName)}&file_path=${encodeURIComponent(skillName)}`,
+          {signal: controller.signal},
         );
         const json = await res.json();
+        if (controller.signal.aborted) return;
         if (json.success && json.data) {
           setDetailData(json.data);
           setFileContent(json.data.raw_content || json.data.instructions || '');
@@ -2061,34 +2075,45 @@ const SkillCardRenderer: React.FC<{
           setError(json.err_msg || 'Failed to load skill detail');
         }
       } catch (_e) {
-        setError('Network error');
+        if (!controller.signal.aborted) setError('Network error');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     fetchDetail();
+    return () => { controller.abort(); ++fileRequest.current; };
   }, [skillName]);
 
   // Fetch individual file content when selected
   const handleFileSelect = useCallback(
     async (fileKey: string) => {
+      const request = ++fileRequest.current;
       setSelectedFile(fileKey);
+      setFileContent('');
+      setFileError(null);
+      setFileLoading(false);
       if (fileKey === 'SKILL.md' || fileKey === '.') {
         setFileContent(detailData?.raw_content || '');
         return;
       }
       try {
+        setFileLoading(true);
         const base = process.env.API_BASE_URL || '';
         const filePath = `${skillName}/${fileKey}`;
         const res = await fetch(
           `${base}/api/v1/skills/detail?skill_name=${encodeURIComponent(skillName)}&file_path=${encodeURIComponent(filePath)}`,
         );
         const json = await res.json();
+        if (request !== fileRequest.current) return;
         if (json.success && json.data) {
           setFileContent(json.data.raw_content || json.data.instructions || '(Empty file)');
+        } else {
+          setFileError(json.err_msg || 'Failed to load file');
         }
       } catch {
-        setFileContent('(Failed to load file)');
+        if (request === fileRequest.current) setFileError('Failed to load file');
+      } finally {
+        if (request === fileRequest.current) setFileLoading(false);
       }
     },
     [skillName, detailData],
@@ -2269,6 +2294,8 @@ const SkillCardRenderer: React.FC<{
           )}
         </div>
         {/* Content area */}
+        {fileLoading && <div role='status' className='p-4'><LoadingOutlined spin /></div>}
+        {fileError && <div role='alert' className='p-4 text-red-500'>{fileError}</div>}
         <div className='flex-1 min-w-0 overflow-auto p-4'>
           {fileContent ? (
             <div className='prose prose-sm dark:prose-invert max-w-none'>
@@ -2453,6 +2480,8 @@ const ReferencesPanel: React.FC<{
 
 // Main Component
 const ManusRightPanel: React.FC<ManusRightPanelProps> = ({
+  executionHistory = [],
+  onExecutionStepSelect,
   onFinancialTopicRetry,
   activeStep,
   outputs,
@@ -2754,6 +2783,9 @@ const ManusRightPanel: React.FC<ManusRightPanelProps> = ({
         </div>
       )}
 
+      {panelView === 'execution' && !subAgentContext && executionHistory.length > 0 && onExecutionStepSelect && (
+        <ExecutionHistorySelect steps={executionHistory} activeId={activeStep?.id} onSelect={onExecutionStepSelect} />
+      )}
       {/* View Toggle Tabs */}
       {(totalFileCount > 0 ||
         previewArtifact ||
@@ -2971,7 +3003,7 @@ const ManusRightPanel: React.FC<ManusRightPanelProps> = ({
             onFileOpen={file => onArtifactClick?.(file as ArtifactItem)}
           />
         ) : panelView === 'trace' && conversationId ? (
-          <ConversationTracePanel conversationId={conversationId} />
+          <ConversationTracePanel key={conversationId} conversationId={conversationId} isRunning={isRunning} />
         ) : panelView === 'references' && citations.length > 0 ? (
           <ReferencesPanel
             citations={citations}
@@ -2980,7 +3012,7 @@ const ManusRightPanel: React.FC<ManusRightPanelProps> = ({
           />
         ) : panelView === 'skill-preview' && skillName ? (
           <div className='w-full h-full flex flex-col p-5 overflow-auto'>
-            <SkillCardRenderer skillName={skillName} outputs={visibleOutputs} />
+          <SkillCardRenderer key={skillName} skillName={skillName} outputs={visibleOutputs} />
           </div>
         ) : panelView === 'html-preview' && previewArtifact && isFinancialReportReference(previewArtifact.content) ? (
           <FinancialReportArtifact
@@ -3153,6 +3185,13 @@ const ManusRightPanel: React.FC<ManusRightPanelProps> = ({
             agent={subAgentContext}
             onArtifactClick={onArtifactClick}
           />
+        ) : activeStep && (activeStep.action === 'todowrite' || activeStep.title.startsWith('TODO::')) ? (
+          <div className='m-4 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#111217]'>
+            <h3 className='mb-3 font-medium'>{t('execution_steps')}</h3>
+            <p className='mb-3 text-sm'>{activeStep.title}</p>
+            <StatusBadge status={activeStep.status} />
+            {activeStep.actionInput && <pre className='mt-4 max-h-96 overflow-auto whitespace-pre-wrap break-words text-xs'>{typeof activeStep.actionInput === 'string' ? activeStep.actionInput : JSON.stringify(activeStep.actionInput, null, 2)}</pre>}
+          </div>
         ) : activeStep?.action === 'dispatch_parallel_tasks' ? (
           <ParallelTasksPanel
             status={activeStep.status}

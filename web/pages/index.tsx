@@ -1404,7 +1404,6 @@ const Playground: NextPage = () => {
     isActive: isConfirmPollingActive,
   });
 
-  const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   // Right rail is a contextual viewer (artifact previews / debug trace):
   // collapsed by default so the conversation stream gets full width.
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(true);
@@ -1728,7 +1727,6 @@ const Playground: NextPage = () => {
     setSummaryComplete(false);
     setTaskPlan([]);
     setModelProgress(null);
-    setSelectedStepId(null);
     setSelectedCitationIndex(null);
     setFinancialCitationTarget(null);
     setPendingFinalization(null);
@@ -3655,7 +3653,6 @@ const Playground: NextPage = () => {
         } else if (payload.type === 'step.meta' || payload.type === 'step.remove') {
           if (payload.type === 'step.remove' || payload.action?.toLowerCase() === 'terminate') {
             terminatedStepIdsRef.current.add(payload.id);
-            setSelectedStepId(selected => (selected === payload.id ? null : selected));
             setExecutionMap(prev => {
               const current = prev[responseId];
               if (!current) return prev;
@@ -3684,7 +3681,6 @@ const Playground: NextPage = () => {
           if (terminatedStepIdsRef.current.has(payload.id)) return;
           // Clear manual step selection so the right panel auto-tracks this step
           if (payload.action && panelNavigationVersion.current === navigationVersionAtSend) {
-            setSelectedStepId(null);
           }
           setExecutionMap(prev => {
             const current = prev[responseId];
@@ -5275,11 +5271,10 @@ const Playground: NextPage = () => {
                                 />
                               ) : undefined
                             }
-                            activeStepId={isSelected ? selectedStepId || execution?.activeStepId : undefined}
+                            activeStepId={isSelected ? execution?.activeStepId : undefined}
                             onStepClick={(stepId, _sectionId) => {
                               if (round.viewMsg?.id) {
                                 setActiveViewMsgId(round.viewMsg.id);
-                                setSelectedStepId(stepId);
                                 // Timeline view expands step details inline in
                                 // the stream; the rail stays an artifact viewer.
                                 if (useTimelineView) {
@@ -5364,7 +5359,6 @@ const Playground: NextPage = () => {
                                 setPreviewArtifact(artifact as Artifact);
                                 handleUserPanelViewChange('html-preview');
                               } else if (artifact.type === 'code' && artifact.stepId) {
-                                setSelectedStepId(artifact.stepId);
                                 setRailDebug(true);
                                 handleUserPanelViewChange('execution');
                                 if (round.viewMsg?.id && execution) {
@@ -6046,8 +6040,7 @@ const Playground: NextPage = () => {
                     const activeViewMsg = messages.find(m => m.id === selectedViewMsgId && m.role === 'view');
                     const rawExecution = activeViewMsg?.id ? executionMap[activeViewMsg.id] : undefined;
                     // Respect user's manual step selection for the right panel
-                    const execution =
-                      rawExecution && selectedStepId ? { ...rawExecution, activeStepId: selectedStepId } : rawExecution;
+                    const execution = rawExecution;
                     const _converted = convertToManusFormat(execution, undefined, t);
                     let activeStep = _converted.activeStep;
                     let outputs = _converted.outputs;
@@ -6108,12 +6101,20 @@ const Playground: NextPage = () => {
                           if (prompt) void handleStart(prompt);
                         }}
                         activeStep={activeStep}
+                        executionHistory={_converted.sections.flatMap(section => section.steps)}
+                        onExecutionStepSelect={stepId => {
+                          setActiveSubAgent(null);
+                          if (activeViewMsg?.id) setExecutionMap(prev => ({
+                            ...prev,
+                            [activeViewMsg.id!]: {...prev[activeViewMsg.id!], activeStepId: stepId},
+                          }));
+                          handleUserPanelViewChange('execution');
+                        }}
                         outputs={outputs}
                         conversationId={conversationId}
                         databaseType={selectedDb?.db_type}
                         databaseName={selectedDb?.db_name}
                         isRunning={isRunning}
-                        onRerun={router.query.from_task ? undefined : () => {}}
                         onShare={!loading && !!conversationId ? handleShare : undefined}
                         onSchedule={
                           !loading && !!conversationId && !router.query.from_task
@@ -6129,7 +6130,6 @@ const Playground: NextPage = () => {
                             setPreviewArtifact(artifact as Artifact);
                             handleUserPanelViewChange('html-preview');
                           } else if (artifact.type === 'code' && artifact.stepId) {
-                            setSelectedStepId(artifact.stepId);
                             handleUserPanelViewChange('execution');
                             if (activeViewMsg?.id && execution) {
                               setExecutionMap(prev => ({
@@ -6177,7 +6177,6 @@ const Playground: NextPage = () => {
                         onReportArtifactFocus={stepId => {
                           if (!activeViewMsg?.id || !execution) return;
                           setActiveSubAgent(null);
-                          setSelectedStepId(stepId);
                           setExecutionMap(prev => ({
                             ...prev,
                             [activeViewMsg.id!]: {

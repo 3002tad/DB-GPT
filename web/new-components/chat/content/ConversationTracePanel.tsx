@@ -17,13 +17,14 @@ import { serverDate } from '@/utils/server-time';
  */
 import type { ConversationUsage, SpanNode, TraceSummary, TraceTree } from '@/client/api';
 import { apiInterceptors, getConversationUsage, getObservabilityTrace, searchObservabilityTraces } from '@/client/api';
-import { Empty, Spin, Tag } from 'antd';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useUiText } from '@/hooks/use-ui-text';
+import { Empty, Spin, Tag } from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface ConversationTracePanelProps {
   conversationId: string;
+  isRunning?: boolean;
 }
 
 /** Parse a value that may be a JSON string, a Python dict repr, or already structured. */
@@ -199,9 +200,7 @@ const KIND_META: Record<MessageKind, { color: string; bg: string }> = {
 function TraceText({ value, className, asPre = false }: { value: string; className: string; asPre?: boolean }) {
   const { i18n } = useTranslation();
   const tr = useUiText();
-  const content = asPre
-    ? <pre className={className}>{value}</pre>
-    : <div className={className}>{value}</div>;
+  const content = asPre ? <pre className={className}>{value}</pre> : <div className={className}>{value}</div>;
   if (i18n.language?.startsWith('zh') || !/[\u4e00-\u9fff]/.test(value)) return content;
   return (
     <details className='rounded border border-gray-200/70 px-2 py-1 dark:border-gray-700'>
@@ -236,12 +235,14 @@ function MessageBubble({ msg }: { msg: TraceMessage }) {
 
       {msg.intention && (
         <div className='text-[11px] text-gray-500 mb-0.5'>
-          {t('observability_intention')}: <TraceText value={msg.intention} className='inline whitespace-pre-wrap break-words' />
+          {t('observability_intention')}:{' '}
+          <TraceText value={msg.intention} className='inline whitespace-pre-wrap break-words' />
         </div>
       )}
       {msg.reason && (
         <div className='text-[11px] text-gray-500 mb-0.5'>
-          {t('observability_reason')}: <TraceText value={msg.reason} className='inline whitespace-pre-wrap break-words' />
+          {t('observability_reason')}:{' '}
+          <TraceText value={msg.reason} className='inline whitespace-pre-wrap break-words' />
         </div>
       )}
 
@@ -253,13 +254,21 @@ function MessageBubble({ msg }: { msg: TraceMessage }) {
           {msg.actionInput && (
             <div>
               <div className='text-[10px] text-gray-400 mb-0.5'>{t('observability_input')}</div>
-              <TraceText value={msg.actionInput} asPre className='text-[11px] font-mono text-gray-600 dark:text-gray-300 bg-white/60 dark:bg-black/20 rounded p-2 overflow-x-auto whitespace-pre-wrap break-all' />
+              <TraceText
+                value={msg.actionInput}
+                asPre
+                className='text-[11px] font-mono text-gray-600 dark:text-gray-300 bg-white/60 dark:bg-black/20 rounded p-2 overflow-x-auto whitespace-pre-wrap break-all'
+              />
             </div>
           )}
           {msg.output && (
             <div>
               <div className='text-[10px] text-gray-400 mb-0.5'>{t('observability_output')}</div>
-              <TraceText value={msg.output} asPre className='text-[11px] font-mono text-gray-600 dark:text-gray-300 bg-white/60 dark:bg-black/20 rounded p-2 overflow-x-auto whitespace-pre-wrap break-all' />
+              <TraceText
+                value={msg.output}
+                asPre
+                className='text-[11px] font-mono text-gray-600 dark:text-gray-300 bg-white/60 dark:bg-black/20 rounded p-2 overflow-x-auto whitespace-pre-wrap break-all'
+              />
             </div>
           )}
         </div>
@@ -275,7 +284,7 @@ function MessageBubble({ msg }: { msg: TraceMessage }) {
   );
 }
 
-const ConversationTracePanel: React.FC<ConversationTracePanelProps> = ({ conversationId }) => {
+const ConversationTracePanel: React.FC<ConversationTracePanelProps> = ({ conversationId, isRunning = false }) => {
   const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -285,30 +294,42 @@ const ConversationTracePanel: React.FC<ConversationTracePanelProps> = ({ convers
   const [treeLoading, setTreeLoading] = useState(false);
   const [usage, setUsage] = useState<ConversationUsage | null>(null);
   const [usageError, setUsageError] = useState(false);
+  const listGeneration = useRef(0);
 
   // Load the list of traces linked to this conversation.
   // NOTE: use functional setActiveTraceId to avoid depending on `activeTraceId`
   // here — depending on it would re-create loadTraces on every selection change,
   // which re-runs this effect (it resets activeTraceId), causing an infinite
   // request loop.
-  const loadTraces = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [, data] = await apiInterceptors(searchObservabilityTraces({ conversation_id: conversationId, limit: 50 }));
-      const list = data || [];
-      setTraces(list);
-      setActiveTraceId(prev =>
-        list.some(item => item.trace_id === prev) ? prev :
-          (list.find(item => item.root_operation_name?.includes('llm_client')) ||
-            list.find(item => item.root_operation_name !== 'knowledge.prefetch') || list[0])?.trace_id ?? null,
-      );
-    } catch (e: any) {
-      setError(e?.message || String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [conversationId]);
+  const loadTraces = useCallback(
+    async (background = false) => {
+      const generation = ++listGeneration.current;
+      if (!background) setLoading(true);
+      setError(null);
+      try {
+        const [, data] = await apiInterceptors(
+          searchObservabilityTraces({ conversation_id: conversationId, limit: 50 }),
+        );
+        if (generation !== listGeneration.current) return;
+        const list = data || [];
+        setTraces(list);
+        setActiveTraceId(prev =>
+          list.some(item => item.trace_id === prev)
+            ? prev
+            : ((
+                list.find(item => item.root_operation_name?.includes('llm_client')) ||
+                list.find(item => item.root_operation_name !== 'knowledge.prefetch') ||
+                list[0]
+              )?.trace_id ?? null),
+        );
+      } catch (e: any) {
+        if (generation === listGeneration.current) setError(e?.message || String(e));
+      } finally {
+        if (generation === listGeneration.current) setLoading(false);
+      }
+    },
+    [conversationId],
+  );
 
   useEffect(() => {
     if (!conversationId) return;
@@ -319,21 +340,37 @@ const ConversationTracePanel: React.FC<ConversationTracePanelProps> = ({ convers
     setUsageError(false);
     void loadTraces();
     let cancelled = false;
-    const refreshUsage = () => apiInterceptors(getConversationUsage(conversationId)).then(([, data]) => {
-      if (!cancelled) {
-        setUsage(data || null);
-        setUsageError(!data);
-      }
-    }).catch(() => {
-      if (!cancelled) {
-        setUsage(null);
-        setUsageError(true);
-      }
-    });
+    const refreshUsage = () =>
+      apiInterceptors(getConversationUsage(conversationId))
+        .then(([, data]) => {
+          if (!cancelled) {
+            setUsage(data || null);
+            setUsageError(!data);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setUsage(null);
+            setUsageError(true);
+          }
+        });
     void refreshUsage();
     const timer = window.setInterval(() => void refreshUsage(), 10000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    return () => {
+      cancelled = true;
+      ++listGeneration.current;
+      window.clearInterval(timer);
+    };
   }, [conversationId, loadTraces]);
+
+  useEffect(() => {
+    if (!isRunning) {
+      void loadTraces(true);
+      return;
+    }
+    const timer = window.setInterval(() => void loadTraces(true), 10000);
+    return () => window.clearInterval(timer);
+  }, [isRunning, loadTraces]);
 
   // Load the span tree for the selected trace.
   useEffect(() => {
@@ -342,21 +379,31 @@ const ConversationTracePanel: React.FC<ConversationTracePanelProps> = ({ convers
       return;
     }
     let cancelled = false;
+    setTree(null);
     setTreeLoading(true);
-    apiInterceptors(getObservabilityTrace(activeTraceId, conversationId))
-      .then(([, data]) => {
-        if (!cancelled) setTree(data || null);
-      })
-      .catch(() => {
-        if (!cancelled) setTree(null);
-      })
-      .finally(() => {
-        if (!cancelled) setTreeLoading(false);
-      });
+    let inFlight = false;
+    const refreshTree = () => {
+      if (inFlight) return;
+      inFlight = true;
+      return apiInterceptors(getObservabilityTrace(activeTraceId, conversationId))
+        .then(([, data]) => {
+          if (!cancelled) setTree(data || null);
+        })
+        .catch(() => {
+          if (!cancelled) setTree(null);
+        })
+        .finally(() => {
+          inFlight = false;
+          if (!cancelled) setTreeLoading(false);
+        });
+    };
+    void refreshTree();
+    const timer = isRunning ? window.setInterval(() => void refreshTree(), 10000) : undefined;
     return () => {
       cancelled = true;
+      if (timer !== undefined) window.clearInterval(timer);
     };
-  }, [activeTraceId, conversationId]);
+  }, [activeTraceId, conversationId, isRunning]);
 
   const messages = useMemo(() => {
     if (!tree?.root) return [];
@@ -387,27 +434,42 @@ const ConversationTracePanel: React.FC<ConversationTracePanelProps> = ({ convers
 
   return (
     <div className='flex h-full flex-col overflow-y-auto p-4 space-y-3'>
-      {usageError && <div className='rounded border border-amber-300 p-2 text-xs' role='status'>
-        {i18n.language?.startsWith('vi')
-          ? 'Không tải được usage. Chưa thể xác nhận tổng token; hệ thống sẽ thử tải lại.'
-          : 'Usage could not be loaded. Token totals are unverified; the panel will retry.'}
-      </div>}
-      {usage && <div className='rounded border border-gray-200 p-2 text-xs dark:border-gray-700'>
-        <strong>{i18n.language?.startsWith('vi') ? 'Token theo provider · hội thoại' : 'Provider token usage · conversation'}</strong>
-        {usage.models.length === 0 && <div>{i18n.language?.startsWith('vi') ? 'Chưa có dữ liệu usage' : 'No usage data yet'}</div>}
-        {usage.models.map((item, index) => <div key={`${item.model || 'unknown'}-${index}`}>
-          {item.model || 'Unknown model'} · {item.calls} {i18n.language?.startsWith('vi') ? 'lượt' : 'calls'} · {item.complete
-            ? `Input ${item.prompt_tokens} · Output ${item.completion_tokens} · Total ${item.total_tokens}`
-            : (i18n.language?.startsWith('vi') ? 'Chưa đủ usage từ provider' : 'Provider usage incomplete')}
-          {!item.complete && item.known_total_tokens !== undefined && (
-            <div>
-              {i18n.language?.startsWith('vi')
-                ? `Đã ghi nhận ${item.known_total_tokens} token · ${item.reported_calls}/${item.calls} lượt đủ usage · thiếu ${item.missing_usage_calls} lượt. Đây chưa phải tổng đầy đủ.`
-                : `Recorded ${item.known_total_tokens} tokens · ${item.reported_calls}/${item.calls} calls with complete usage · ${item.missing_usage_calls} missing. This is not a complete total.`}
-            </div>
+      {usageError && (
+        <div className='rounded border border-amber-300 p-2 text-xs' role='status'>
+          {i18n.language?.startsWith('vi')
+            ? 'Không tải được usage. Chưa thể xác nhận tổng token; hệ thống sẽ thử tải lại.'
+            : 'Usage could not be loaded. Token totals are unverified; the panel will retry.'}
+        </div>
+      )}
+      {usage && (
+        <div className='rounded border border-gray-200 p-2 text-xs dark:border-gray-700'>
+          <strong>
+            {i18n.language?.startsWith('vi')
+              ? 'Token theo provider · hội thoại'
+              : 'Provider token usage · conversation'}
+          </strong>
+          {usage.models.length === 0 && (
+            <div>{i18n.language?.startsWith('vi') ? 'Chưa có dữ liệu usage' : 'No usage data yet'}</div>
           )}
-        </div>)}
-      </div>}
+          {usage.models.map((item, index) => (
+            <div key={`${item.model || 'unknown'}-${index}`}>
+              {item.model || 'Unknown model'} · {item.calls} {i18n.language?.startsWith('vi') ? 'lượt' : 'calls'} ·{' '}
+              {item.complete
+                ? `Input ${item.prompt_tokens} · Output ${item.completion_tokens} · Total ${item.total_tokens}`
+                : i18n.language?.startsWith('vi')
+                  ? 'Chưa đủ usage từ provider'
+                  : 'Provider usage incomplete'}
+              {!item.complete && item.known_total_tokens !== undefined && (
+                <div>
+                  {i18n.language?.startsWith('vi')
+                    ? `Đã ghi nhận ${item.known_total_tokens} token · ${item.reported_calls}/${item.calls} lượt đủ usage · thiếu ${item.missing_usage_calls} lượt. Đây chưa phải tổng đầy đủ.`
+                    : `Recorded ${item.known_total_tokens} tokens · ${item.reported_calls}/${item.calls} calls with complete usage · ${item.missing_usage_calls} missing. This is not a complete total.`}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       {/* Trace selector */}
       {traces.length > 1 && (
         <div className='flex items-center gap-2 text-xs'>
@@ -428,9 +490,15 @@ const ConversationTracePanel: React.FC<ConversationTracePanelProps> = ({ convers
 
       {messages.length === 0 ? (
         <div className='flex h-full items-center justify-center p-5'>
-          <Empty description={tree?.root
-            ? (i18n.language?.startsWith('vi') ? 'Span này có metadata nhưng không có hội thoại model. Chọn dấu vết Agent để xem các lượt gọi.' : 'This span contains metadata, not model messages. Select an Agent trace to view calls.')
-            : t('observability_no_trace') || 'No trace yet'} />
+          <Empty
+            description={
+              tree?.root
+                ? i18n.language?.startsWith('vi')
+                  ? 'Span này có metadata nhưng không có hội thoại model. Chọn dấu vết Agent để xem các lượt gọi.'
+                  : 'This span contains metadata, not model messages. Select an Agent trace to view calls.'
+                : t('observability_no_trace') || 'No trace yet'
+            }
+          />
         </div>
       ) : (
         <div className='space-y-2'>
