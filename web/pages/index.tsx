@@ -1448,7 +1448,7 @@ const Playground: NextPage = () => {
     // A repeated artifact or new revision updates data without undoing manual navigation.
     if (refreshingReport) return;
     if (previewArtifact) {
-      setRightPanelView(previewArtifact.type === 'image' ? 'image-preview' : 'html-preview');
+      setRightPanelView(previewArtifact.type === 'query' ? 'query-preview' : previewArtifact.type === 'image' ? 'image-preview' : 'html-preview');
     }
   }, [previewArtifact]);
 
