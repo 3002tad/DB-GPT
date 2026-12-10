@@ -1,4 +1,5 @@
 import MarkDownContext from '@/new-components/common/MarkdownContext';
+import { builtinUiText } from '@/utils/builtin-ui-text';
 import { LinkOutlined } from '@ant-design/icons';
 import type { TabsProps } from 'antd';
 import { Divider, Drawer, Tabs, Typography } from 'antd';
@@ -47,7 +48,10 @@ const ReferencesContentView: React.FC<{ references: any }> = ({ references }) =>
                     <span className='text-[10px] font-medium text-white bg-blue-500 rounded px-1'>{chunk.index}</span>
                   )}
                   {chunk.recall_score != null && (
-                    <span className='text-[10px] text-gray-400'>召回 {Number(chunk.recall_score).toFixed(2)}</span>
+                    <span className='text-[10px] text-gray-400'>
+                      {builtinUiText('召回')}
+                      {Number(chunk.recall_score).toFixed(2)}
+                    </span>
                   )}
                 </div>
                 <MarkDownContext key={chunk.id}>{chunk.content}</MarkDownContext>
@@ -64,11 +68,11 @@ const ReferencesContentView: React.FC<{ references: any }> = ({ references }) =>
       <Divider className='mb-1 mt-0' dashed />
       <div className='flex text-sm gap-2 text-blue-400' onClick={() => setOpen(true)}>
         <LinkOutlined />
-        <span className='text-sm'>查看回复引用</span>
+        <span className='text-sm'>{builtinUiText('查看回复引用')}</span>
       </div>
       <Drawer
         open={open}
-        title='回复引用'
+        title={builtinUiText('回复引用')}
         placement={isMobile ? 'bottom' : 'right'}
         onClose={() => setOpen(false)}
         destroyOnClose={true}

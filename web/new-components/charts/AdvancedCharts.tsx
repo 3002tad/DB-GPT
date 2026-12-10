@@ -1,3 +1,4 @@
+import { builtinUiText } from '@/utils/builtin-ui-text';
 /**
  * AdvancedCharts.tsx
  * A unified chart component that supports multiple chart types with a premium, clean design.
@@ -916,7 +917,7 @@ const DualAxesChart: React.FC<{ config: ChartConfig; chartRef: React.MutableRefO
     <div style={{ position: 'relative', height: chartHeight }}>
       {config.showLegend !== false && (
         <div
-          aria-label='双轴图图例'
+          aria-label={builtinUiText('双轴图图例')}
           style={{
             position: 'absolute',
             zIndex: 2,

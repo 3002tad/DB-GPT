@@ -1,4 +1,3 @@
-import { serverDate } from '@/utils/server-time';
 import { ChatContext } from '@/app/chat-context';
 import {
   apiInterceptors,
@@ -9,9 +8,12 @@ import {
   unPublishApp,
   updateAppAdmins,
 } from '@/client/api';
+import { useDeleteApplication } from '@/hooks/use-delete-application';
 import BlurredCard, { ChatButton, InnerDropdown } from '@/new-components/common/blurredCard';
 import ConstructLayout from '@/new-components/layout/Construct';
 import { IApp } from '@/types/app';
+import { builtinUiText } from '@/utils/builtin-ui-text';
+import { serverDate } from '@/utils/server-time';
 import { BulbOutlined, DingdingOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { useDebounceFn, useRequest } from 'ahooks';
 import { App, Button, Input, Modal, Pagination, Popover, Segmented, SegmentedProps, Select, Spin, Tag } from 'antd';
@@ -21,7 +23,6 @@ import { useRouter } from 'next/router';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CreateAppModal from './components/create-app-modal';
-import { useDeleteApplication } from '@/hooks/use-delete-application';
 
 type TabKey = 'all' | 'published' | 'unpublished';
 type ModalType = 'edit' | 'add';
@@ -219,7 +220,7 @@ export default function AppContent() {
     {
       manual: true,
       onSuccess: () => {
-        message.success('更新成功');
+        message.success(builtinUiText('更新成功'));
       },
     },
   );
@@ -254,9 +255,9 @@ export default function AppContent() {
       const dingDingUrl = `dingtalk://dingtalkclient/page/link?url=${encodeURIComponent(mobileUrl)}&pc_slide=true`;
       const result = copy(dingDingUrl);
       if (result) {
-        message.success('复制成功');
+        message.success(builtinUiText('复制成功'));
       } else {
-        message.error('复制失败');
+        message.error(builtinUiText('复制失败'));
       }
       setClickTimeout(null);
     }, 300); // 双击时间间隔
@@ -388,7 +389,9 @@ export default function AppContent() {
                     <div className='flex gap-2'>
                       <span>{item.owner_name}</span>
                       <span>•</span>
-                      {item?.updated_at && <span>{moment(serverDate(item?.updated_at)).fromNow() + ' ' + t('update')}</span>}
+                      {item?.updated_at && (
+                        <span>{moment(serverDate(item?.updated_at)).fromNow() + ' ' + t('update')}</span>
+                      )}
                     </div>
                   }
                   RightBottom={

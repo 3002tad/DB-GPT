@@ -1,3 +1,4 @@
+import { builtinUiText } from '@/utils/builtin-ui-text';
 import { notification } from 'antd';
 import { AxiosError } from 'axios';
 import i18next from 'i18next';
@@ -26,7 +27,9 @@ export const apiInterceptors = <T = any, D = any>(
         } else {
           notification.error({
             message: i18next.t('ui_request_error', { defaultValue: 'Request error' }),
-            description: data?.err_msg ?? i18next.t('ui_api_unavailable', { defaultValue: 'Service unavailable. Please try again later.' }),
+            description: data?.err_msg
+              ? builtinUiText(data.err_msg)
+              : i18next.t('ui_api_unavailable', { defaultValue: 'Service unavailable. Please try again later.' }),
           });
         }
       }
@@ -44,7 +47,7 @@ export const apiInterceptors = <T = any, D = any>(
       }
       notification.error({
         message: i18next.t('ui_request_error', { defaultValue: 'Request error' }),
-        description: errMessage,
+        description: builtinUiText(errMessage),
       });
       return [err, null, null, null];
     });

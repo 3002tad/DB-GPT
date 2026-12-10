@@ -1,0 +1,132 @@
+import i18n from 'i18next';
+
+/** Exact built-in copy only. User data and server error details remain intact. */
+export const builtinUiCopy: Record<string, [string, string]> = {
+  参数名称: ['Tên tham số', 'Parameter name'],
+  '名称必须是字母、数字或下划线，并使用下划线分隔多个单词': [
+    'Tên chỉ gồm chữ cái, chữ số hoặc dấu gạch dưới; dùng gạch dưới giữa các từ.',
+    'Use letters, numbers or underscores; separate words with underscores.',
+  ],
+  画布已改变: ['Sơ đồ đã thay đổi', 'The canvas has changed'],
+  '画布已改变，请同步后试运行': [
+    'Sơ đồ đã thay đổi. Hãy đồng bộ trước khi chạy thử.',
+    'The canvas changed. Sync before running.',
+  ],
+  操作不存在: ['Thao tác không tồn tại', 'Operation not found'],
+  试运行模型不可用: ['Mô hình chạy thử không khả dụng', 'The test model is unavailable'],
+  'TaskFlow 不存在': ['Không tìm thấy luồng tác vụ', 'TaskFlow not found'],
+  工作流不可编辑: ['Không thể chỉnh sửa luồng này', 'This workflow cannot be edited'],
+  缺少初始画布: ['Thiếu sơ đồ ban đầu', 'Initial canvas is missing'],
+  请先应用或放弃候选: [
+    'Hãy áp dụng hoặc bỏ phương án đang chờ trước.',
+    'Apply or discard the pending candidate first.',
+  ],
+  '候选尚未应用，请先处理候选': ['Hãy xử lý phương án đang chờ trước.', 'Resolve the pending candidate first.'],
+  请补齐资源配置: ['Hãy bổ sung cấu hình tài nguyên.', 'Complete the resource configuration.'],
+  '请先对当前版本成功试运行，再发布': [
+    'Hãy chạy thử thành công phiên bản hiện tại trước khi công bố.',
+    'Run the current revision successfully before publishing.',
+  ],
+  '已保存流程被其他编辑会话修改，请重新加载后核对': [
+    'Luồng đã được sửa trong phiên khác. Hãy tải lại và đối chiếu.',
+    'Another editing session changed this workflow. Reload and review.',
+  ],
+  '草稿已写入但未能回读，请重试': [
+    'Đã ghi bản nháp nhưng chưa đọc lại được. Hãy thử lại.',
+    'Draft saved but could not be read back. Please retry.',
+  ],
+  候选不存在: ['Không tìm thấy phương án', 'Candidate not found'],
+  候选已过期: ['Phương án đã hết hiệu lực', 'Candidate expired'],
+  候选基础版本已改变: ['Phiên bản gốc của phương án đã thay đổi', 'Candidate base revision changed'],
+  生成任务不存在: ['Không tìm thấy tác vụ tạo luồng', 'Generation task not found'],
+  '应用后已手动编辑，无法直接撤销': [
+    'Đã sửa thủ công sau khi áp dụng; không thể hoàn tác trực tiếp.',
+    'Manual edits followed application; direct undo is unavailable.',
+  ],
+  请先放弃候选再撤销: [
+    'Hãy bỏ phương án đang chờ trước khi hoàn tác.',
+    'Discard the pending candidate before undoing.',
+  ],
+  'AI 适配服务暂不可用，请重试。': [
+    'Dịch vụ điều chỉnh mẫu AI tạm không khả dụng. Hãy thử lại.',
+    'AI adaptation is temporarily unavailable. Please retry.',
+  ],
+  'AI 方案使用了未选择的数据源。': [
+    'Phương án AI dùng nguồn dữ liệu chưa được chọn.',
+    'The AI plan uses an unselected data source.',
+  ],
+  '所有组件必须仅查询用户选择的数据源。': [
+    'Các thành phần phải truy vấn nguồn dữ liệu đã chọn.',
+    'Widgets must query the selected data source.',
+  ],
+  '分享查询必须使用相同数据源。': [
+    'Truy vấn chia sẻ phải dùng cùng nguồn dữ liệu.',
+    'Shared queries must use the same data source.',
+  ],
+  'AI 方案必须保留所选模板的布局与主题。': [
+    'Phương án AI phải giữ bố cục và giao diện của mẫu đã chọn.',
+    'The AI plan must retain the selected layout and theme.',
+  ],
+  更新成功: ['Cập nhật thành công', 'Updated successfully'],
+  复制成功: ['Đã sao chép', 'Copied'],
+  复制失败: ['Không thể sao chép', 'Copy failed'],
+  添加成功: ['Thêm thành công', 'Added successfully'],
+  删除成功: ['Xóa thành công', 'Deleted successfully'],
+  验证通过: ['Xác thực thành công', 'Validation passed'],
+  查看详情: ['Xem chi tiết', 'View details'],
+  已删除: ['Đã xóa', 'Deleted'],
+  所有任务: ['Tất cả tác vụ', 'All tasks'],
+  '搜索对话...': ['Tìm hội thoại...', 'Search conversations...'],
+  共: ['Tổng', 'Total'],
+  条: ['bản ghi', 'records'],
+  暂无历史记录: ['Chưa có lịch sử', 'No history yet'],
+  没有匹配的对话: ['Không tìm thấy hội thoại phù hợp', 'No matching conversations'],
+  '确认删除这条对话记录吗？': ['Xóa hội thoại này?', 'Delete this conversation?'],
+  删除: ['Xóa', 'Delete'],
+  取消: ['Hủy', 'Cancel'],
+  分析与规划: ['Phân tích và lập kế hoạch', 'Analysis and planning'],
+  技能加载: ['Nạp kỹ năng', 'Loading skills'],
+  数据处理与执行: ['Xử lý dữ liệu và thực thi', 'Data processing and execution'],
+  执行过程: ['Quá trình thực thi', 'Execution process'],
+  分享链接无效或已过期: ['Liên kết chia sẻ không hợp lệ hoặc đã hết hạn', 'Share link is invalid or expired'],
+  数据格式错误: ['Định dạng dữ liệu không hợp lệ', 'Invalid data format'],
+  加载失败: ['Không thể tải', 'Unable to load'],
+  '加载中...': ['Đang tải...', 'Loading...'],
+  没有可回放的对话内容: ['Không có nội dung hội thoại để phát lại', 'No conversation content to replay'],
+  'DB-GPT 对话回放': ['Phát lại hội thoại DB-GPT', 'DB-GPT conversation replay'],
+  'DB-GPT 回放': ['Phát lại DB-GPT', 'DB-GPT replay'],
+  回放: ['Phát lại', 'Replay'],
+  重新回放: ['Phát lại từ đầu', 'Restart replay'],
+  暂停: ['Tạm dừng', 'Pause'],
+  开始回放: ['Bắt đầu phát lại', 'Start replay'],
+  继续: ['Tiếp tục', 'Continue'],
+  跳到最后一步: ['Đến bước cuối', 'Skip to last step'],
+  '复制分享链接，任何人可通过此链接回放对话': [
+    'Sao chép liên kết; người có liên kết có thể xem lại hội thoại',
+    'Copy link; anyone with the link can replay this conversation',
+  ],
+  分享: ['Chia sẻ', 'Share'],
+  步: ['bước', 'steps'],
+  第: ['Lượt', 'Round'],
+  轮: ['lượt', 'rounds'],
+  '轮待回放...': ['lượt chờ phát lại...', 'rounds remaining...'],
+  运行中: ['Đang chạy', 'Running'],
+  已完成: ['Đã hoàn tất', 'Completed'],
+  失败: ['Thất bại', 'Failed'],
+  待处理: ['Đang chờ', 'Pending'],
+  召回: ['Điểm truy hồi', 'Recall score'],
+  查看回复引用: ['Xem nguồn trích dẫn', 'View references'],
+  回复引用: ['Nguồn trích dẫn', 'References'],
+  暂无合适的可视化视图: ['Không có biểu đồ phù hợp với dữ liệu', 'No suitable visualization for this data'],
+  双轴图图例: ['Chú giải biểu đồ hai trục', 'Dual-axis chart legend'],
+  标题: ['Tiêu đề', 'Title'],
+  类型: ['Loại', 'Type'],
+  值: ['Giá trị', 'Value'],
+  描述: ['Mô tả', 'Description'],
+};
+
+export function builtinUiText(source: string): string {
+  const language = i18n.resolvedLanguage || i18n.language || 'vi';
+  if (language.startsWith('zh')) return source;
+  return builtinUiCopy[source]?.[language.startsWith('vi') ? 0 : 1] ?? source;
+}

@@ -1,9 +1,10 @@
-import { serverDate } from '@/utils/server-time';
-import { conversationTitle } from '@/utils/conversation-title';
 import { ChatContext } from '@/app/chat-context';
 import { apiInterceptors, delDialogue, getDialogueListPaged } from '@/client/api';
 import UnviewedResultDot from '@/components/layout/unviewed-result-dot';
 import { IChatDialogueSchema } from '@/types/chat';
+import { builtinUiText } from '@/utils/builtin-ui-text';
+import { conversationTitle } from '@/utils/conversation-title';
+import { serverDate } from '@/utils/server-time';
 import { DeleteOutlined, MessageOutlined, SearchOutlined } from '@ant-design/icons';
 import { useRequest } from 'ahooks';
 import { Empty, Input, Pagination, Popconfirm, Spin, Tooltip, message } from 'antd';
@@ -34,7 +35,10 @@ function ConversationsPage() {
     if (!searchKeyword.trim()) return list;
     const keyword = searchKeyword.toLowerCase();
     return list.filter(conv => {
-      const title = conversationTitle(conv.user_input, '', { confirm: t('dashboard_chat_confirm'), revise: t('dashboard_chat_revise') }).toLowerCase();
+      const title = conversationTitle(conv.user_input, '', {
+        confirm: t('dashboard_chat_confirm'),
+        revise: t('dashboard_chat_revise'),
+      }).toLowerCase();
       return title.includes(keyword);
     });
   }, [list, searchKeyword, t]);
@@ -68,7 +72,7 @@ function ConversationsPage() {
       const [err] = await apiInterceptors(delDialogue(convUid));
       if (!err) {
         clearConvAttention(convUid);
-        message.success('已删除');
+        message.success(builtinUiText('已删除'));
         const current = totalRef.current;
         if (current) {
           const remaining = current.total_count - 1;
@@ -87,26 +91,29 @@ function ConversationsPage() {
 
   const getTitle = (conv: IChatDialogueSchema) => {
     return conversationTitle(conv.user_input, `${t('new_task')} · ${conv.conv_uid.slice(0, 8)}`, {
-      confirm: t('dashboard_chat_confirm'), revise: t('dashboard_chat_revise'),
+      confirm: t('dashboard_chat_confirm'),
+      revise: t('dashboard_chat_revise'),
     });
   };
 
   return (
     <div className='flex flex-col h-full w-full dark:bg-gradient-dark bg-gradient-light'>
       <div className='flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800'>
-        <h1 className='text-xl font-semibold text-gray-800 dark:text-gray-100'>{t('all_tasks') || '所有任务'}</h1>
+        <h1 className='text-xl font-semibold text-gray-800 dark:text-gray-100'>
+          {t('all_tasks') || builtinUiText('所有任务')}
+        </h1>
         <div className='flex items-center gap-3'>
           <Input
             variant='filled'
             prefix={<SearchOutlined />}
-            placeholder='搜索对话...'
+            placeholder={builtinUiText('搜索对话...')}
             onChange={e => handleSearch(e.target.value)}
             onClear={() => setSearchKeyword('')}
             allowClear
             className='w-[230px] h-[36px] border-1 border-white backdrop-filter backdrop-blur-lg bg-white bg-opacity-30 dark:border-[#6f7f95] dark:bg-[#6f7f95] dark:bg-opacity-60'
           />
           <span className='text-sm text-gray-400 whitespace-nowrap'>
-            {totalRef.current ? `共 ${totalRef.current.total_count} 条` : ''}
+            {totalRef.current ? `${builtinUiText('共')} ${totalRef.current.total_count} ${builtinUiText('条')}` : ''}
           </span>
         </div>
       </div>
@@ -115,11 +122,11 @@ function ConversationsPage() {
         <Spin spinning={loading}>
           {!loading && list.length === 0 ? (
             <div className='flex items-center justify-center h-64'>
-              <Empty description={t('no_tasks') || '暂无历史记录'} />
+              <Empty description={t('no_tasks') || builtinUiText('暂无历史记录')} />
             </div>
           ) : !loading && filteredList.length === 0 ? (
             <div className='flex items-center justify-center h-64'>
-              <Empty description='没有匹配的对话' />
+              <Empty description={builtinUiText('没有匹配的对话')} />
             </div>
           ) : (
             <div className='space-y-1'>
@@ -134,7 +141,10 @@ function ConversationsPage() {
                   </div>
 
                   <div className='flex-1 min-w-0'>
-                    <div className='text-sm font-medium text-gray-700 dark:text-gray-200 truncate leading-5' title={getTitle(conv)}>
+                    <div
+                      className='text-sm font-medium text-gray-700 dark:text-gray-200 truncate leading-5'
+                      title={getTitle(conv)}
+                    >
                       {getTitle(conv)}
                     </div>
                     {conv.gmt_created && (
@@ -145,29 +155,31 @@ function ConversationsPage() {
                   <UnviewedResultDot
                     visible={!!unviewedResults[conv.conv_uid] && !runningConvIds.includes(conv.conv_uid)}
                   />
-                  {!conv.read_only && <Popconfirm
-                    title='确认删除这条对话记录吗？'
-                    onConfirm={e => handleDelete(e as React.MouseEvent, conv.conv_uid)}
-                    onCancel={e => {
-                      e?.stopPropagation();
-                      e?.preventDefault();
-                    }}
-                    okText='删除'
-                    cancelText='取消'
-                    okButtonProps={{ danger: true }}
-                  >
-                    <Tooltip title='删除'>
-                      <div
-                        onClick={e => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                        }}
-                        className='flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity'
-                      >
-                        <DeleteOutlined className='text-gray-300 hover:text-red-500 transition-colors' />
-                      </div>
-                    </Tooltip>
-                  </Popconfirm>}
+                  {!conv.read_only && (
+                    <Popconfirm
+                      title={builtinUiText('确认删除这条对话记录吗？')}
+                      onConfirm={e => handleDelete(e as React.MouseEvent, conv.conv_uid)}
+                      onCancel={e => {
+                        e?.stopPropagation();
+                        e?.preventDefault();
+                      }}
+                      okText={builtinUiText('删除')}
+                      cancelText={builtinUiText('取消')}
+                      okButtonProps={{ danger: true }}
+                    >
+                      <Tooltip title={builtinUiText('删除')}>
+                        <div
+                          onClick={e => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                          }}
+                          className='flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity'
+                        >
+                          <DeleteOutlined className='text-gray-300 hover:text-red-500 transition-colors' />
+                        </div>
+                      </Tooltip>
+                    </Popconfirm>
+                  )}
                 </div>
               ))}
             </div>
@@ -182,7 +194,7 @@ function ConversationsPage() {
             total={totalRef.current?.total_count || 0}
             pageSize={PAGE_SIZE}
             showSizeChanger={false}
-            showTotal={total => `共 ${total} 条`}
+            showTotal={total => `${builtinUiText('共')} ${total} ${builtinUiText('条')}`}
             onChange={page => fetchList(page)}
           />
         </div>

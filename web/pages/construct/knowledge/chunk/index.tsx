@@ -1,6 +1,7 @@
 import { apiInterceptors, chunkAddQuestion, getChunkList } from '@/client/api';
 import MenuModal from '@/components/MenuModal';
 import MarkDownContext from '@/new-components/common/MarkdownContext';
+import { builtinUiText } from '@/utils/builtin-ui-text';
 import { MinusCircleOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { useRequest } from 'ahooks';
 import { App, Breadcrumb, Button, Card, Empty, Form, Input, Pagination, Space, Spin, Tag } from 'antd';
@@ -89,7 +90,7 @@ function ChunkList() {
     {
       manual: true,
       onSuccess: async () => {
-        message.success('添加成功');
+        message.success(builtinUiText('添加成功'));
         setIsModalOpen(false);
         await fetchChunks();
       },

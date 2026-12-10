@@ -1,5 +1,6 @@
 import { apiInterceptors, getKeys, getVariablesByKey } from '@/client/api';
 import { IFlowUpdateParam, IGetKeysResponseData, IVariableItem } from '@/types/flow';
+import { builtinUiText } from '@/utils/builtin-ui-text';
 import { buildVariableString } from '@/utils/flow';
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Cascader, Form, Input, InputNumber, Modal, Select, Space } from 'antd';
@@ -211,13 +212,13 @@ export const AddFlowVariableModal: React.FC<Props> = ({ flowInfo, setFlowInfo })
                     <Form.Item
                       {...restField}
                       name={[name, 'name']}
-                      label={`参数 ${index + 1} 名称`}
+                      label={`${builtinUiText('参数名称')} ${index + 1}`}
                       style={{ width: 140 }}
                       rules={[
                         { required: true, message: 'Missing parameter name' },
                         {
                           pattern: /^[a-zA-Z0-9]+(_[a-zA-Z0-9]+)*$/,
-                          message: '名称必须是字母、数字或下划线，并使用下划线分隔多个单词',
+                          message: builtinUiText('名称必须是字母、数字或下划线，并使用下划线分隔多个单词'),
                         },
                       ]}
                     >
@@ -227,7 +228,7 @@ export const AddFlowVariableModal: React.FC<Props> = ({ flowInfo, setFlowInfo })
                     <Form.Item
                       {...restField}
                       name={[name, 'label']}
-                      label='标题'
+                      label={builtinUiText('标题')}
                       style={{ width: 130 }}
                       rules={[{ required: true, message: 'Missing parameter label' }]}
                     >
@@ -237,7 +238,7 @@ export const AddFlowVariableModal: React.FC<Props> = ({ flowInfo, setFlowInfo })
                     <Form.Item
                       {...restField}
                       name={[name, 'value_type']}
-                      label='类型'
+                      label={builtinUiText('类型')}
                       style={{ width: 100 }}
                       rules={[{ required: true, message: 'Missing parameter type' }]}
                     >
@@ -253,14 +254,19 @@ export const AddFlowVariableModal: React.FC<Props> = ({ flowInfo, setFlowInfo })
                     <Form.Item
                       {...restField}
                       name={[name, 'value']}
-                      label='值'
+                      label={builtinUiText('值')}
                       style={{ width: 320 }}
                       rules={[{ required: true, message: 'Missing parameter value' }]}
                     >
                       {renderVariableValue(controlTypes[index], index)}
                     </Form.Item>
 
-                    <Form.Item {...restField} name={[name, 'description']} label='描述' style={{ width: 170 }}>
+                    <Form.Item
+                      {...restField}
+                      name={[name, 'description']}
+                      label={builtinUiText('描述')}
+                      style={{ width: 170 }}
+                    >
                       <Input placeholder='Parameter Description' />
                     </Form.Item>
 

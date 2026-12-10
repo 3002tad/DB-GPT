@@ -1,3 +1,4 @@
+import { builtinUiText } from '@/utils/builtin-ui-text';
 /* eslint-disable */
 import MarkDownContext from '@/new-components/common/MarkdownContext';
 import { ExclamationCircleOutlined } from '@ant-design/icons';
@@ -39,7 +40,7 @@ const PromptSelect: React.FC<PromptSelectType> = ({ value, onChange, promptList 
       {curPrompt && (
         <span className='text-sm text-blue-500 cursor-pointer' onClick={() => setShowPrompt(true)}>
           <ExclamationCircleOutlined className='mr-1' />
-          查看详情
+          {builtinUiText('查看详情')}
         </span>
       )}
       <Modal title='Prompt' open={showPrompt} footer={false} width={'60%'} onCancel={() => setShowPrompt(false)}>

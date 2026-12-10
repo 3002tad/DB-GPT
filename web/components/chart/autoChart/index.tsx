@@ -1,5 +1,6 @@
 import { ChatContext } from '@/app/chat-context';
 import i18n, { I18nKeys } from '@/app/i18n';
+import { builtinUiText } from '@/utils/builtin-ui-text';
 import { DownloadOutlined } from '@ant-design/icons';
 import { Advice, Advisor, Datum } from '@antv/ava';
 import { Chart, ChartRef } from '@berryv/g2-react';
@@ -267,7 +268,7 @@ export const AutoChart = (props: AutoChartProps) => {
     );
   }
 
-  return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={'暂无合适的可视化视图'} />;
+  return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={builtinUiText('暂无合适的可视化视图')} />;
 };
 
 export * from './helpers';

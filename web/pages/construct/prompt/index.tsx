@@ -2,6 +2,7 @@ import { apiInterceptors, deletePrompt, getPromptList } from '@/client/api';
 import useUser from '@/hooks/use-user';
 import ConstructLayout from '@/new-components/layout/Construct';
 import { IPrompt, PromptListResponse } from '@/types/prompt';
+import { builtinUiText } from '@/utils/builtin-ui-text';
 import { PlusOutlined } from '@ant-design/icons';
 import { useRequest } from 'ahooks';
 import type { SegmentedProps } from 'antd';
@@ -32,7 +33,7 @@ const DeleteBtn: React.FC<{ record: IPrompt; refresh: () => void }> = ({ record,
     {
       manual: true,
       onSuccess: async () => {
-        message.success('删除成功');
+        message.success(builtinUiText('删除成功'));
         await refresh();
       },
     },
@@ -43,7 +44,7 @@ const DeleteBtn: React.FC<{ record: IPrompt; refresh: () => void }> = ({ record,
   }
 
   return (
-              <Popconfirm title={t('want_delete')} onConfirm={async () => await deletePromptRun(record)}>
+    <Popconfirm title={t('want_delete')} onConfirm={async () => await deletePromptRun(record)}>
       <Button loading={deleteLoading}>{t('Delete')}</Button>
     </Popconfirm>
   );

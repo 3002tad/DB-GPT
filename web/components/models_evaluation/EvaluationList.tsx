@@ -1,4 +1,5 @@
 import { EvaluationItem } from '@/types/models_evaluation';
+import { builtinUiText } from '@/utils/builtin-ui-text';
 import { Button, Table, Tag, Tooltip } from 'antd';
 import { t } from 'i18next';
 import { useRouter } from 'next/router';
@@ -92,16 +93,16 @@ export const EvaluationList: React.FC<EvaluationListProps> = () => {
 
         if (state === 'running') {
           color = 'blue';
-          text = '运行中';
+          text = builtinUiText('运行中');
         } else if (state === 'complete') {
           color = 'green';
-          text = '已完成';
+          text = builtinUiText('已完成');
         } else if (state === 'failed') {
           color = 'red';
-          text = '失败';
+          text = builtinUiText('失败');
         } else if (state === 'pending') {
           color = 'orange';
-          text = '待处理';
+          text = builtinUiText('待处理');
         }
 
         if (record?.state === 'failed') {

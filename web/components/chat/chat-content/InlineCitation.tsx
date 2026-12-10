@@ -1,4 +1,5 @@
 import MarkDownContext from '@/new-components/common/MarkdownContext';
+import { builtinUiText } from '@/utils/builtin-ui-text';
 import { Popover } from 'antd';
 import React, { useMemo } from 'react';
 
@@ -60,7 +61,10 @@ const InlineCitation: React.FC<{
             📄 {decodeURIComponent(doc.name)}
           </span>
           {c.recall_score != null && (
-            <span className='text-gray-400 flex-shrink-0'>召回 {Number(c.recall_score).toFixed(2)}</span>
+            <span className='text-gray-400 flex-shrink-0'>
+              {builtinUiText('召回')}
+              {Number(c.recall_score).toFixed(2)}
+            </span>
           )}
         </div>
       }
