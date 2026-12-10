@@ -270,6 +270,7 @@ export const viUiText: Record<string, string> = {
   'Manage members': 'Quản lý thành viên',
   'Manage schedules': 'Quản lý lịch',
   'Archive dashboard': 'Lưu trữ bảng tổng quan',
+  'Archiving hides the dashboard but preserves its source conversation, history and published shares. Existing schedules are not stopped automatically. Restore it from Archived.': 'Lưu trữ sẽ ẩn bảng tổng quan nhưng giữ hội thoại nguồn, lịch sử và liên kết chia sẻ đã xuất bản. Các lịch hiện có không tự dừng. Có thể khôi phục từ mục Đã lưu trữ.',
   'Restore dashboard': 'Khôi phục bảng tổng quan',
   'Restore previous version': 'Khôi phục phiên bản trước',
   'Update member access': 'Cập nhật quyền truy cập thành viên',

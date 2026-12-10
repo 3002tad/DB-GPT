@@ -94,7 +94,7 @@ const formatTime = (value: string) =>
 export default function DashboardListPage() {
   useDashboardTranslation();
   const router = useRouter();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const requestedTab = router.query.tab;
   const tab: LibraryTab =
     tabs.some(item => item.key === requestedTab) || requestedTab === 'tests' || requestedTab === 'archived'
@@ -286,7 +286,14 @@ export default function DashboardListPage() {
         setMoveTarget(folders.some(folder => folder.id === folderId) ? folderId! : '');
         setMovingItem(item);
       } else if (key === 'access' || key === 'lifecycle' || key === 'schedule') open(item, key);
-      else if (key === 'task') void router.push({ pathname: '/', query: { conversation_id: item.conversation_id } });
+      else if (key === 'task') void router.push({ pathname: '/', query: { id: item.conversation_id } });
+      else if (key === 'archive') modal.confirm({
+        title: dt('归档看板'),
+        content: dt('归档会隐藏看板，但保留来源对话、历史版本和已发布分享；现有定时任务不会自动停止。可在已归档列表恢复。'),
+        okText: dt('归档看板'),
+        cancelText: dt('取消'),
+        onOk: () => action(key, item),
+      });
       else void action(key, item);
     },
   });

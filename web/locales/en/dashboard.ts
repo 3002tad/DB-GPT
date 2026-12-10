@@ -220,6 +220,7 @@ const DashboardEn: Record<string, string> = {
   创建看板: 'Create dashboard',
   保存看板: 'Save dashboard',
   归档看板: 'Archive dashboard',
+  '归档会隐藏看板，但保留来源对话、历史版本和已发布分享；现有定时任务不会自动停止。可在已归档列表恢复。': 'Archiving hides the dashboard but preserves its source conversation, history and published shares. Existing schedules are not stopped automatically. Restore it from Archived.',
   恢复看板: 'Restore dashboard',
   发布看板: 'Publish dashboard',
   恢复历史版本: 'Restore previous version',
