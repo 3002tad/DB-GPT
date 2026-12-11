@@ -5,6 +5,7 @@ import SideBar from '@/components/layout/side-bar';
 import { NewTaskProvider } from '@/modules/new-task';
 import FloatHelper from '@/new-components/layout/FloatHelper';
 import DashboardRouteFrame from '@/new-components/dashboard/DashboardRouteFrame';
+import RetainedChatPage from '@/new-components/chat/RetainedChatPage';
 import { STORAGE_LANG_KEY, STORAGE_THEME_KEY, STORAGE_USERINFO_KEY, STORAGE_USERINFO_VALID_TIME_KEY } from '@/utils/constants/index';
 import { App, ConfigProvider, MappingAlgorithm, theme } from 'antd';
 import enUS from 'antd/locale/en_US';
@@ -193,7 +194,7 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <div className='flex flex-col flex-1 min-w-0 min-h-0 relative overflow-hidden'>
-          {router.pathname.startsWith('/dashboards') ? <DashboardRouteFrame>{children}</DashboardRouteFrame> : children}
+          {children}
         </div>
         {!hideSidebar && !embedded && <FloatHelper />}
       </div>
@@ -226,7 +227,12 @@ function MyApp({ Component, pageProps }: AppProps) {
       <NewTaskProvider>
         <CssWrapper>
           <LayoutWrapper>
-            <Component {...pageProps} />
+            <>
+              <RetainedChatPage active={router.pathname === '/'} enabled={!publicView} router={router} Component={Component} pageProps={pageProps} />
+              {router.pathname !== '/' && (router.pathname.startsWith('/dashboards')
+                ? <DashboardRouteFrame><Component {...pageProps} /></DashboardRouteFrame>
+                : <Component {...pageProps} />)}
+            </>
           </LayoutWrapper>
         </CssWrapper>
       </NewTaskProvider>
