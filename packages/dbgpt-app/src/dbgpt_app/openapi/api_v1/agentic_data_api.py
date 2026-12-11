@@ -4127,12 +4127,22 @@ changed analytical items by ID with their successful evidence_ids.
 Keep unverified work pending with its blocker. Delivery of a final answer only
 completes the explanation item; it does not verify the analytical items.
 For independent items already split in the todo list, dispatch_parallel_tasks
-may run them concurrently. Follow the loaded skill's relevant workflow and
+may run them concurrently. Pass shared scope and confirmed evidence; keep each
+goal proportional to the requested deliverable. For simple counts, prefer a
+combined aggregate over separate validation queries when it answers the same
+question. Ask for more evidence only for an identified gap or contradiction;
+do not start a general audit after the assigned results are already supported.
+Follow the loaded skill's relevant workflow and
 explicit skip conditions. To run an existing skill script, use
 run_skill_script with args or separate argv values. Read skill
 references with get_skill_resource; do not invent script names.
 
 ## Analysis and reports
+Keep source status, lifecycle evidence, row quality and dataset certification
+as separate claims. One status alone proves neither completion nor its absence;
+a row quality flag alone does not certify or invalidate an entire dataset.
+If the relevant evidence was not checked, say it was not checked. Review child
+results against this rule before synthesis, preserving their actual values.
 Use chart_query for a native database chart and code when advanced
 calculations or custom visuals are needed. For a report, set REPORT_RESULT to a
 JSON-compatible value for computed metrics and tables; convert DataFrames to

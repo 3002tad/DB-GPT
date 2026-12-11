@@ -304,8 +304,11 @@ def _build_sub_prompt(
         text += (
             "\n## Language\n"
             "The user's interface and question are Vietnamese. Write user-visible "
-            "thoughts, status messages and final results in Vietnamese. Keep SQL "
-            "identifiers, field names and quoted source text unchanged.\n"
+            "thoughts, action intentions, step titles, headings, table labels, "
+            "status messages and final results in Vietnamese. Before handing off, "
+            "check your generated prose for mixed-language fragments and rewrite "
+            "them in Vietnamese. Keep SQL identifiers, field names, literal "
+            "status values and quoted source text unchanged.\n"
         )
     status_prefix = (
         "Status: completed / partially completed / failed"
@@ -326,6 +329,18 @@ def _build_sub_prompt(
         "analysis or a full-database quality audit unless assigned. Limit validation "
         "to the keys, denominators and missing values that affect the "
         "requested metrics. "
+        "For a simple count, prefer one aggregate that includes the requested "
+        "count, distinct key and time bounds when needed. Reuse supplied schema "
+        "and confirmed evidence. Add a breakdown or another query only if it "
+        "answers the assigned question or resolves a specific ambiguity. Stop "
+        "when the deliverable is supported; do not turn a count into a general "
+        "status or quality audit. These are efficiency preferences, not query caps. "
+        "A lifecycle status alone proves neither the presence nor the absence "
+        "of payment, fulfillment or completion; use the applicable definitions "
+        "and lifecycle evidence. A row-level quality flag is not automatically "
+        "the certification status of its dataset or semantic release. Report "
+        "only the quality scope actually checked, without upgrading or "
+        "downgrading other scopes. "
         "For SQLite, inspect EXPLAIN QUERY PLAN before an expensive correlated query "
         "if its lookup key is not indexed; never resubmit unchanged timeout SQL."
     )
@@ -541,6 +556,12 @@ an execution mechanism after decomposition, not a decomposition tool.
   not know which resource to use by default. Name the required database and
   relevant tables, knowledge base, or MCP connector in every goal/context.
   Sub-agents are read-only; the lead agent must perform write operations.
+- Pass shared scope, definitions and already-confirmed evidence in context.
+  Assign the smallest useful deliverable; do not expand a simple count into
+  status, payment or quality breakdowns unless requested or needed to resolve
+  a concrete ambiguity. Sub-agents may inspect missing prerequisites and use
+  additional tools as needed; there is no fixed query cap. Once the requested
+  evidence is available, synthesize without assigning another validation pass.
 - Dispatch at most N subtasks per call. Excess tasks are truncated and reported;
   dispatch additional batches when necessary.
 - A sub-agent must never call `dispatch_parallel_tasks` recursively.
