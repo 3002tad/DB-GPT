@@ -579,6 +579,7 @@ const upstreamVi = {
   "qdock_submit": "Gửi",
   "qdock_invalid": "Câu hỏi {{n}} sai định dạng; vị trí trả lời được để trống. Trả lời các trang khác hoặc bỏ qua để AI hỏi lại.",
   "qdock_retry_fail": "Gửi câu trả lời thất bại; hãy thử lại hoặc hủy.",
+  "qdock_resource_ready": "Đã chọn tài nguyên. Bạn có thể bấm Gửi để tiếp tục, không cần nhập thêm câu trả lời.",
   "chat_resources_changed_continuation": "Tài nguyên đã thay đổi. Khi gửi câu trả lời, hệ thống sẽ dừng lượt cũ và tiếp tục trong hội thoại này với các lựa chọn mới.",
   "timeline_q_awaiting": "Chờ trả lời…",
   "timeline_q_skipped": "Đã bỏ qua / chưa trả lời",

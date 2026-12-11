@@ -19,6 +19,7 @@ import { PendingQuestion, questionSlots } from '@/utils/question-session';
 export type QuestionRequest = PendingQuestion;
 
 interface QuestionDockProps {
+  resourceAnswers?: Record<number, string>;
   request: QuestionRequest;
   onReply: (requestId: string, answers: string[][]) => void | Promise<void>;
   onReject: (requestId: string) => void | Promise<void>;
@@ -27,7 +28,7 @@ interface QuestionDockProps {
 const isRecommended = (label: string, description?: string) =>
   /推荐|recommended/i.test(`${label} ${description || ''}`);
 
-const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onReject }) => {
+const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onReject, resourceAnswers = {} }) => {
   const { t } = useTranslation();
   const tr = useUiText();
   const questions = useMemo(() => questionSlots(request.questions), [request.questions]);
@@ -46,6 +47,7 @@ const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onRej
   const pageAnswered = (i: number) => {
     const qq = questions[i];
     if (!qq) return true; // hole: preserved as empty answer, nothing to input
+    if (resourceAnswers[i]) return true;
     const sel = selected[i] || [];
     if (qq.multiple) return sel.length > 0 || hasCustom(i);
     return sel.length === 1 || hasCustom(i);
@@ -113,6 +115,7 @@ const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onRej
       if (!qq) return [];
       if ((selected[i] || []).length > 0) return selected[i];
       if (qq.custom !== false && (customInputs[i] || '').trim()) return [customInputs[i].trim()];
+      if (resourceAnswers[i]) return [resourceAnswers[i]];
       return [];
     });
     void submit(() => onReply(request.request_id, answers));
@@ -181,6 +184,9 @@ const QuestionDockForm: React.FC<QuestionDockProps> = ({ request, onReply, onRej
       )}
 
       {/* Options: numbered rows */}
+      {resourceAnswers[page] && <p role='status' className='px-[18px] py-2 text-sm text-emerald-700 dark:text-emerald-400'>
+        {t('qdock_resource_ready')}
+      </p>}
       <div className='max-h-[300px] space-y-1 overflow-y-auto overscroll-contain px-3 pb-1'>
         {q?.options.map((opt, oi) => {
           const isSelected = (selected[page] || []).includes(opt.label);

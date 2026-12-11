@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 import QuestionDock, { QuestionRequest } from './QuestionDock';
+import { resourceConfirmations } from '@/utils/question-resource-confirmation';
 
 const request = (questions: unknown[], request_id = 'A'): QuestionRequest => ({
   request_id,
@@ -14,6 +15,26 @@ const nextBtn = () => screen.getByRole('button', { name: /qdock_next|qdock_submi
 const advance = () => fireEvent.click(nextBtn());
 
 describe('question slots and request identity', () => {
+  it('enables the original missing-source question immediately after DB selection, and disables after removal', () => {
+    const questions = [{ question: 'Lượt này chưa có nguồn dữ liệu. Hãy chọn DB hoặc đính kèm file.' }];
+    const onReply = vi.fn();
+    const props = { request: request(questions), onReply, onReject: vi.fn() };
+    const view = render(<QuestionDock {...props} resourceAnswers={resourceConfirmations(questions, {})} />);
+    expect((nextBtn() as HTMLButtonElement).disabled).toBe(true);
+    view.rerender(<QuestionDock {...props} resourceAnswers={resourceConfirmations(questions, { database: 'funnelmetry_handoff' })} />);
+    expect((nextBtn() as HTMLButtonElement).disabled).toBe(false);
+    advance();
+    expect(onReply).toHaveBeenCalledWith('A', [['Datasource: funnelmetry_handoff']]);
+    view.rerender(<QuestionDock {...props} resourceAnswers={{}} />);
+    expect((nextBtn() as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('does not use resource selection to answer unrelated business questions', () => {
+    expect(resourceConfirmations([{ question: 'Chọn tháng cần so sánh?' }], { database: 'demo' })).toEqual({});
+    expect(resourceConfirmations([{ question: 'Select KB', required_resource: 'knowledge' }], { database: 'demo' })).toEqual({});
+    expect(resourceConfirmations([{ question: 'Select KB', required_resource: 'knowledge' }], { knowledge: 'current' })).toEqual({ 0: 'Knowledge base: current' });
+    expect(resourceConfirmations([{ question: 'Select DB', required_resource: 'database' }], { filesReady: true })).toEqual({ 0: 'Use the attached files.' });
+  });
   it.each([['当前 Walmart_Sales 数据源没有顾客年龄字段，如何继续？'], [{ question: '请说明查询工具的参数结构。' }]])(
     'allows the original historical wire shape %j',
     questions => {

@@ -1,4 +1,5 @@
 import { uiText } from '@/hooks/use-ui-text';
+import { resourceConfirmations } from '@/utils/question-resource-confirmation';
 import { hasRunningHistory, useRunningHistory } from '@/hooks/use-running-history';
 import { resourceSelectionKey, useQuestionResourceContinuation } from '@/hooks/use-question-resource-continuation';
 import { checkQuestionResponse } from '@/utils/question-session';
@@ -1681,6 +1682,7 @@ const Playground: NextPage = () => {
       options: Array<{ label: string; description: string }>;
       multiple?: boolean;
       custom?: boolean;
+      required_resource?: string;
     }>;
   } | null>(null);
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
@@ -5532,6 +5534,11 @@ const Playground: NextPage = () => {
                             {t('chat_resources_changed_continuation')}
                           </p>}
                           <QuestionDock
+                            resourceAnswers={resourceConfirmations(pendingQuestion.questions, {
+                              database: selectedDb?.db_name,
+                              knowledge: selectedKnowledge?.name,
+                              filesReady: !!sessionFiles.legacyFile || sessionFiles.files.some(file => !!file.snapshot?.file_id),
+                            })}
                             request={{
                               request_id: pendingQuestion.request_id,
                               conv_id: pendingQuestion.conv_id,

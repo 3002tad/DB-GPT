@@ -3,7 +3,7 @@
 import asyncio
 import json
 import logging
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,7 @@ class QuestionChoice(BaseModel):
 
 
 class QuestionPrompt(BaseModel):
+    required_resource: Optional[Literal['database', 'knowledge']] = None
     question: str = Field(min_length=1)
     header: str = ""
     options: List[QuestionChoice] = Field(default_factory=list)
@@ -104,7 +105,7 @@ def make_question(react_state: Dict[str, Any], stream_callback: Callable):
             parsed_questions = [
                 QuestionPrompt.model_validate(
                     {"question": item} if isinstance(item, str) else item
-                ).model_dump()
+                ).model_dump(exclude_none=True)
                 for item in parsed_questions
             ]
             if any(not item["question"].strip() for item in parsed_questions):
@@ -269,7 +270,7 @@ def make_question(react_state: Dict[str, Any], stream_callback: Callable):
             ('No datasource is attached to this run. Select a database or attach a file, then confirm to continue with the new resources.'
              if database else 'No knowledge base is attached. Select one and confirm, or request analysis without a KB.')
         )
-        await question(questions=[{'question': prompt, 'options': [], 'custom': True}])
+        await question(questions=[{'question': prompt, 'options': [], 'custom': True, 'required_resource': resource}])
 
     react_state['_request_missing_resource'] = request_resource
     return question
