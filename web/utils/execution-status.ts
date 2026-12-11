@@ -72,7 +72,7 @@ export function executionStatus(
   tasks: Task[] = [],
   recordedStatus?: string,
 ): ExecutionStatus {
-  if (thinking || (!recordedStatus && steps.some(step => step.status === 'running'))) return 'running';
+  if (thinking || recordedStatus === 'running' || (!recordedStatus && steps.some(step => step.status === 'running'))) return 'running';
   if (recordedStatus === 'failed' || recordedStatus === 'report_failed') return 'failed';
   if (recordedStatus && !['done', 'completed', 'answer_delivered'].includes(recordedStatus)) return 'incomplete';
   const failed = steps.some(step => step.status === 'failed') || tasks.some(task => task.status === 'error');

@@ -15,6 +15,20 @@ def _Reply(content=None, action_report=None, success=True):
     return AgentMessage(content=content, action_report=action_report, success=success)
 
 
+@pytest.mark.parametrize('text,status', [
+    ('Trạng thái: thất bại (thiếu datasource)', 'failed'),
+    ('**Trạng thái:** Thất bại', 'failed'),
+    ('Trạng thái: bị chặn', 'failed'),
+    ('Trạng thái: hoàn thành một phần', 'partial'),
+    ('Status: failed', 'failed'),
+    ('状态：失败', 'failed'),
+    ('Trạng thái: hoàn thành. Có nhóm được gắn nhãn thất bại.', 'done'),
+])
+def test_localized_declared_outcome_is_not_transport_success(text, status):
+    out = extract_subagent_result(_Reply(content=text), {'_sub_terminated': True}, 'T', 'done')
+    assert out['status'] == status
+
+
 def test_extract_prefers_action_report_content():
     reply = _Reply(content="raw", action_report=_Report("final conclusion"))
     out = extract_subagent_result(reply, {"_sub_terminated": True}, "T", "done")

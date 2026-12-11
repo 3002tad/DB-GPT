@@ -60,7 +60,7 @@ function optionalString(value: unknown): string | undefined {
  * view message. Older messages do not have this field and intentionally
  * return an empty map so the existing result-summary fallback keeps working.
  */
-export function restoreSubAgentStates(raw: unknown, locale = 'en'): Record<string, SubAgentState> {
+export function restoreSubAgentStates(raw: unknown, locale = 'en', executionStatus?: string): Record<string, SubAgentState> {
   const items = Array.isArray(raw)
     ? raw
     : raw && typeof raw === 'object' && Array.isArray((raw as { items?: unknown }).items)
@@ -113,7 +113,10 @@ export function restoreSubAgentStates(raw: unknown, locale = 'en'): Record<strin
     const batchId = Number(item.batch_id ?? item.batchId);
     const artifactCount = Number(item.artifact_count ?? item.artifactCount);
     const elapsedMs = Number(item.elapsed_ms ?? item.elapsedMs);
-    const status = coerceStatus(item.status, 'done');
+    const recorded = coerceStatus(item.status, 'done');
+    const declaredFailure = /(?:状态|status|trạng thái)\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(?:失败|failed|thất bại|bị chặn|không thể thực hiện)/i.test(String(item.result || ''));
+    const status = (recorded === 'running' && executionStatus && executionStatus !== 'running') ||
+      (recorded === 'done' && declaredFailure) ? 'failed' : recorded;
     const artifacts = (Array.isArray(item.artifacts) ? item.artifacts : [])
       .filter(
         (artifact: unknown) =>

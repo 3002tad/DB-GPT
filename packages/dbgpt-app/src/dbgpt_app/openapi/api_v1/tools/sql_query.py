@@ -151,6 +151,8 @@ def make_sql_query(
 
         artifact_sink = react_state.get("_report_artifact_sink")
         if database_connector is None:
+            from .missing_resource import request_missing_resource
+            await request_missing_resource(react_state, 'database')
             return with_recovery(
                 {
                     "success": False,
@@ -161,7 +163,9 @@ def make_sql_query(
                             "content": "Select a data source before querying.",
                         }
                     ],
-                    "recovery_hint": "Choose an available database, then retry.",
+                    "retryable": False,
+                    "requires_user_action": "select_datasource",
+                    "recovery_hint": "This run has no database binding. Changing SQL or delegating SQL cannot fix it. Select a database and continue in a fresh resource-bound turn; otherwise explain limitations or use available files/evidence.",
                 },
                 sql,
             )

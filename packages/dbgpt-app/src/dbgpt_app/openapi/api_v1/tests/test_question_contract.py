@@ -31,6 +31,30 @@ def _historical_questions(case):
 
 
 @pytest.mark.asyncio
+async def test_missing_datasource_uses_real_question_contract_once(monkeypatch):
+    import asyncio
+    from dbgpt_app.openapi.api_v1.tools.missing_resource import request_missing_resource
+    from dbgpt_app.openapi.api_v1.tools.sql_query import make_sql_query
+    manager = QuestionManager()
+    monkeypatch.setattr('dbgpt_app.openapi.api_v1.tools.question.question_manager', manager)
+    events = []
+    state = {'conv_id': 'missing-source', '_ui_locale': 'vi'}
+    async def capture(kind, payload):
+        events.append(kind)
+        if kind == 'question.asked':
+            assert 'nguồn dữ liệu' in payload['questions'][0]['question']
+            manager.reply(payload['request_id'], [['Phân tích không dùng DB']])
+    make_question(state, capture)
+    sql = make_sql_query(state, None)
+    result = json.loads(await sql('SELECT 1'))
+    await asyncio.gather(*(request_missing_resource(state, 'database') for _ in range(3)))
+    assert result['error_code'] == 'SQL_DATASOURCE_REQUIRED'
+    assert result['retryable'] is False
+    assert events == ['question.asked', 'question.replied']
+    assert manager.list_pending() == []
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("case", ["04", "07"])
 async def test_real_historical_question_payload_and_answer_binding(monkeypatch, case):
     manager = QuestionManager()

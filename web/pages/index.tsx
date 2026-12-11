@@ -1,4 +1,5 @@
 import { uiText } from '@/hooks/use-ui-text';
+import { hasRunningHistory, useRunningHistory } from '@/hooks/use-running-history';
 import { resourceSelectionKey, useQuestionResourceContinuation } from '@/hooks/use-question-resource-continuation';
 import { checkQuestionResponse } from '@/utils/question-session';
 import { useStreamState } from '@/hooks/use-stream-state';
@@ -1636,7 +1637,7 @@ const Playground: NextPage = () => {
    *  a running conversation can re-inject the live human/view pair — history
    *  only holds flushed rounds and New Task clears the messages state. */
   const liveRoundRef = useRef<Record<string, { human: any; view: any }>>({});
-  const loadConversationRef = useRef<(convUid: string) => Promise<void>>(async () => undefined);
+  const loadConversationRef = useRef<(convUid: string, preserveResources?: boolean) => Promise<void>>(async () => undefined);
 
   const abortInFlightChat = useCallback(() => {
     chatAbortControllerRef.current?.abort();
@@ -1649,6 +1650,19 @@ const Playground: NextPage = () => {
   }, [abortInFlightChat]);
 
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [restoredRunning, setRestoredRunning] = useState(false);
+  useRunningHistory(conversationId, restoredRunning && !loading && !runningConvIds.includes(conversationId || ''), async () => {
+    const expected = conversationIdRef.current;
+    if (!expected) return;
+    const res: any = await axios.get(`/api/v1/chat/dialogue/messages/history?con_uid=${expected}`);
+    if (conversationIdRef.current !== expected || chatAbortControllerRef.current) return;
+    const rows = Array.isArray(res?.data) ? res.data : res?.data?.data;
+    if (!Array.isArray(rows)) return;
+    const pending = hasRunningHistory(rows);
+    // Keep the current checkpoint while active; apply the complete terminal
+    // history atomically (steps, sub-agents, todos and final answer).
+    if (!pending) await loadConversationRef.current(expected, true);
+  });
   const [conversationReadOnly, setConversationReadOnly] = useState(false);
   useForegroundResultAcknowledgement(
     conversationId,
@@ -1689,6 +1703,7 @@ const Playground: NextPage = () => {
   cancelResourceContinuationRef.current = resourceContinuation.cancel;
 
   const resetTaskSession = useCallback(() => {
+    setRestoredRunning(false);
     resourceContinuation.cancel();
     // Invalidate first: anything already awaiting network/stream/file work is
     // no longer allowed to commit into the blank task that follows.
@@ -4383,6 +4398,7 @@ const Playground: NextPage = () => {
   const restoreFromHistory = (
     historyMessages: Array<{ role: string; context: string; order?: number; model_name?: string }>,
     liveTail: ChatMessage[] = [],
+    preserveResources = false,
   ) => {
     const liveHuman = liveTail.find(message => message.role === 'human');
     const selection = liveHuman ? {
@@ -4390,7 +4406,7 @@ const Playground: NextPage = () => {
       knowledge_space_name: liveHuman.attachedKnowledge?.name,
       skill_name: liveHuman.attachedSkill?.name,
     } : conversationResourcesFromHistory(historyMessages);
-    setPendingResourceRestore({ epoch: taskEpochRef.current, selection });
+    if (!preserveResources) setPendingResourceRestore({ epoch: taskEpochRef.current, selection });
     cancelSummaryPresentation();
     setExecutionMap({});
     setActiveMessageId(null);
@@ -4442,7 +4458,7 @@ const Playground: NextPage = () => {
 
           const outputs: Record<string, ExecutionOutput[]> = {};
           const stepThoughts: Record<string, string> = {};
-          const subAgents = restoreSubAgentStates(payload.sub_agents ?? payload.subAgents, i18n.language);
+          const subAgents = restoreSubAgentStates(payload.sub_agents ?? payload.subAgents, i18n.language, payload.execution_status);
 
           (payload.steps || []).forEach((s: any, idx: number) => {
             const stepId = s.id || `history-step-${idx}`;
@@ -4503,7 +4519,9 @@ const Playground: NextPage = () => {
           const historyAnswer = decodeHistoryAnswer(payload);
           const finalContent = cleanFinalContent(
             historyAnswer.content ||
-              (payload.execution_status
+              (payload.execution_status === 'running'
+                ? (i18n.language.startsWith('vi') ? 'Đang theo dõi tiến độ đã lưu; chờ cập nhật kết quả từ máy chủ.' : 'Following saved progress; waiting for the server result.')
+                : payload.execution_status
                 ? financialText('financial.task_restored_saved_progress_and_results_are_available')
                 : ''),
           );
@@ -4702,7 +4720,7 @@ const Playground: NextPage = () => {
     }
   };
 
-  const loadConversation = async (convUid: string) => {
+  const loadConversation = async (convUid: string, preserveResources = false) => {
     const requestVersion = ++historyRequestRef.current;
     const taskEpoch = taskEpochRef.current;
     historyAbortControllerRef.current?.abort();
@@ -4739,6 +4757,7 @@ const Playground: NextPage = () => {
       }
       if (historyRequestRef.current !== requestVersion || taskEpochRef.current !== taskEpoch) return;
       if (msgList) {
+        setRestoredRunning(hasRunningHistory(msgList));
         // A draft can be saved just before a stream disconnects, before the
         // final answer stores its reference. Reconcile with persisted assets.
         try {
@@ -4776,6 +4795,7 @@ const Playground: NextPage = () => {
             model_name: m.model_name,
           })),
           liveTail,
+          preserveResources,
         );
       }
     } catch (e) {

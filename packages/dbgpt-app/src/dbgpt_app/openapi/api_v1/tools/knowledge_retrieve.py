@@ -24,10 +24,14 @@ def make_knowledge_retrieve(react_state: Dict[str, Any], knowledge_resources: Li
     )
     async def knowledge_retrieve(query: str) -> str:
         if not knowledge_resources:
+            from .missing_resource import request_missing_resource
+            await request_missing_resource(react_state, 'knowledge')
             return json.dumps(
                 {
                     "success": False,
                     "error_code": "KNOWLEDGE_BASE_UNAVAILABLE",
+                    "retryable": False,
+                    "requires_user_action": "select_knowledge_base",
                     "chunks": [
                         {
                             "output_type": "text",

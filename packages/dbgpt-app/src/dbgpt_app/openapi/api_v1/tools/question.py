@@ -259,4 +259,17 @@ def make_question(react_state: Dict[str, Any], stream_callback: Callable):
             ensure_ascii=False,
         )
 
+    async def request_resource(resource):
+        vi = str(react_state.get('_ui_locale', '')).startswith('vi')
+        database = resource == 'database'
+        prompt = (
+            ('Lượt này chưa có nguồn dữ liệu. Hãy chọn DB hoặc đính kèm file nếu cần phân tích số liệu, rồi gửi xác nhận để tiếp tục với lựa chọn mới.'
+             if database else 'Lượt này chưa có kho tri thức. Hãy chọn KB rồi gửi xác nhận để tiếp tục, hoặc yêu cầu phân tích không dùng KB.')
+            if vi else
+            ('No datasource is attached to this run. Select a database or attach a file, then confirm to continue with the new resources.'
+             if database else 'No knowledge base is attached. Select one and confirm, or request analysis without a KB.')
+        )
+        await question(questions=[{'question': prompt, 'options': [], 'custom': True}])
+
+    react_state['_request_missing_resource'] = request_resource
     return question

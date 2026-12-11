@@ -151,10 +151,10 @@ def extract_subagent_result(
         and text_result
     )
     declared_partial = bool(
-        re.search(r"(?:状态|status)\s*[:：]\s*(?:部分完成|partial)", text_result, re.I)
+        re.search(r"(?:状态|status|trạng thái)\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(?:部分完成|partial|hoàn thành một phần|chưa hoàn tất|chưa hoàn thành)", text_result, re.I)
     )
     declared_failed = bool(
-        re.search(r"(?:状态|status)\s*[:：]\s*(?:失败|failed)", text_result, re.I)
+        re.search(r"(?:状态|status|trạng thái)\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(?:失败|failed|thất bại|bị chặn|không thể thực hiện)", text_result, re.I)
     )
     if declared_failed:
         status = "failed"

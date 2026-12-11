@@ -69,6 +69,8 @@ def make_chart_query(react_state: Dict[str, Any], database_connector: Optional[A
     ) -> str:
         display_type = _DISPLAY_TYPE_ALIASES.get(display_type, display_type)
         if database_connector is None:
+            from .missing_resource import request_missing_resource
+            await request_missing_resource(react_state, 'database')
             return json.dumps(
                 {
                     "success": False,

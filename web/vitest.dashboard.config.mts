@@ -17,6 +17,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./new-components/dashboard/test-setup.ts'],
     include: [
+      './hooks/use-running-history.test.tsx',
       './hooks/use-question-resource-continuation.test.tsx',
       './new-components/chat/RetainedChatPage.test.tsx',
       './new-components/chat/content/ConversationTracePanel.test.tsx',

@@ -498,6 +498,10 @@ parallel. Each sub-agent executes exactly one decomposed item. Sub-agents are
 an execution mechanism after decomposition, not a decomposition tool.
 
 [Mandatory rules]
+- Check the actual resource context before dispatch. A sub-agent inherits the
+  same database/KB bindings; delegation cannot repair a missing datasource.
+  Resolve missing prerequisites first. Tasks that need no database (reasoning,
+  code over attached files, or existing evidence) remain available.
 - Never skip `todowrite` and call `dispatch_parallel_tasks` directly. A todo
   list must exist first, and every dispatched subtask must correspond to an
   item in that list.
