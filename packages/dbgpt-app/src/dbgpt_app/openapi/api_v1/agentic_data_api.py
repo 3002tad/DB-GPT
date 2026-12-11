@@ -2184,6 +2184,9 @@ async def _react_agent_stream(
         attachment_ctx: Pre-resolved attachment context for this turn (or
             ``None`` for pure-text / legacy ``file_path`` requests).
     """
+    from . import browser_runs
+
+    presence_token = browser_runs.register(dialogue.conv_uid, dialogue.user_name)
     inner_stream = _react_agent_stream_inner(dialogue, tool_mode, attachment_ctx)
     try:
         async for event in inner_stream:
@@ -2192,6 +2195,7 @@ async def _react_agent_stream(
         try:
             await inner_stream.aclose()
         finally:
+            browser_runs.release(dialogue.conv_uid, presence_token)
             if attachment_ctx is not None:
                 try:
                     attachment_ctx.close()
@@ -6163,6 +6167,7 @@ def _redact_shared_content(value: Any) -> Any:
                 "database_path",
                 "dataset_id",
                 "dataset_replay_task_id",
+                "replay_ext_info",
             }
         }
     return value
@@ -6489,6 +6494,28 @@ async def chat_knowledge_agent(
 
 class _QuestionReplyBody(_BaseModel):
     answers: List[List[str]]
+
+
+@router.get("/v1/chat/run-presence/{conv_id}", response_model=Result)
+async def run_presence(
+    conv_id: str, user_token: UserRequest = Depends(get_user_from_headers)
+):
+    from . import browser_runs
+    from .tools.question_manager import question_manager
+    actor = user_token.user_id if user_token else None
+    if not actor:
+        raise HTTPException(status_code=401, detail="Authenticated user required")
+    entry = browser_runs.active.get(conv_id)
+    if not entry or entry[1] != actor:
+        _require_owned_conversation(conv_id, actor)
+    questions = [
+        q for q in question_manager.list_pending(conv_id)
+        if (pending := question_manager.get(q["request_id"])) is not None
+        and pending.owner_id == actor and not pending.event.is_set()
+    ]
+    return Result.succ({
+        "active": bool(entry), "scope": "current_process", "questions": questions
+    })
 
 
 @router.post("/v1/chat/question/{request_id}/reply", response_model=Result)

@@ -4,25 +4,124 @@ import { resourceSelectionKey as key, useQuestionResourceContinuation } from './
 
 const question = { request_id: 'Q', conv_id: 'chat', questions: [{ question: 'Continue?' }] };
 function setup(selection = key({ database: null })) {
-  const options = { loading: true, conversationId: 'chat' as string | null, selectionKey: selection,
-    abort: vi.fn(), clearQuestion: vi.fn(), onContinue: vi.fn().mockResolvedValue(undefined), onError: vi.fn() };
+  const options = {
+    loading: true,
+    conversationId: 'chat' as string | null,
+    selectionKey: selection,
+    abort: vi.fn(),
+    clearQuestion: vi.fn(),
+    onContinue: vi.fn().mockResolvedValue(undefined),
+    onError: vi.fn(),
+  };
   const hook = renderHook(props => useQuestionResourceContinuation(props), { initialProps: options });
   hook.result.current.capture(selection, 'Phân tích tháng 10');
   return { ...hook, options };
 }
 
 describe('resource changes at question continuation', () => {
+  it('does not resurrect a failed queued send after leaving the conversation', async () => {
+    const h = setup();
+    let finish!: (accepted: boolean) => void;
+    h.options.onContinue.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        }),
+    );
+    h.rerender({ ...h.options, selectionKey: 'new' });
+    await act(async () => {
+      await h.result.current.reply(question, [['yes']], vi.fn());
+    });
+    await act(async () => {
+      h.rerender({ ...h.options, selectionKey: 'new', loading: false });
+    });
+    await act(async () => {
+      h.result.current.cancel();
+      finish(false);
+    });
+    expect(h.result.current.blocked).toBe(false);
+    await act(async () => {
+      h.result.current.retry();
+    });
+    expect(h.options.onContinue).toHaveBeenCalledTimes(1);
+  });
+  it('keeps a blocked continuation for explicit retry, without an automatic loop', async () => {
+    const h = setup();
+    h.options.onContinue.mockResolvedValueOnce(false as any).mockResolvedValueOnce(true as any);
+    h.rerender({ ...h.options, selectionKey: 'new' });
+    await act(async () => {
+      await h.result.current.reply(question, [['yes']], vi.fn());
+    });
+    await act(async () => {
+      h.rerender({ ...h.options, selectionKey: 'new', loading: false });
+    });
+    expect(h.result.current.blocked).toBe(true);
+    h.rerender({ ...h.options, selectionKey: 'new', loading: true });
+    await act(async () => {
+      h.rerender({ ...h.options, selectionKey: 'new', loading: false });
+    });
+    expect(h.options.onContinue).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      h.result.current.retry();
+    });
+    expect(h.options.onContinue).toHaveBeenCalledTimes(2);
+    expect(h.result.current.blocked).toBe(false);
+  });
+  it('waits for the send mutex, not just the SSE loading flag, before consuming continuation', async () => {
+    let loading = true;
+    let sendSettled = false;
+    let unlock!: () => void;
+    const oldSend = new Promise<void>(resolve => {
+      unlock = resolve;
+    });
+    const continued = vi.fn();
+    const options = {
+      loading: true,
+      conversationId: 'chat',
+      selectionKey: 'before',
+      abort: vi.fn(() => {
+        loading = false;
+      }),
+      clearQuestion: vi.fn(),
+      onContinue: async () => {
+        if (!sendSettled) throw new Error('send lock held');
+        continued();
+      },
+      onError: vi.fn(),
+    };
+    const hook = renderHook(props => useQuestionResourceContinuation(props), { initialProps: options });
+    hook.result.current.capture('before', 'original question');
+    hook.rerender({ ...options, selectionKey: 'after' });
+    await act(async () => {
+      await hook.result.current.reply(question, [['selected']], vi.fn());
+    });
+    hook.rerender({ ...options, selectionKey: 'after', loading: loading || !sendSettled });
+    expect(continued).not.toHaveBeenCalled();
+    await act(async () => {
+      unlock();
+      await oldSend;
+      sendSettled = true;
+    });
+    hook.rerender({ ...options, selectionKey: 'after', loading: loading || !sendSettled });
+    expect(continued).toHaveBeenCalledTimes(1);
+    expect(options.onError).not.toHaveBeenCalled();
+  });
   it.each(['database', 'knowledge', 'skill', 'connectors', 'files', 'model', 'flow', 'suite', 'legacyFile'])(
-    'rebinds %s in a new turn only after the old reader finishes', async field => {
+    'rebinds %s in a new turn only after the old reader finishes',
+    async field => {
       const h = setup(key({ [field]: null }));
       const send = vi.fn();
       h.rerender({ ...h.options, selectionKey: key({ [field]: ['new'] }) });
-      await act(async () => { await h.result.current.reply(question, [['Đã chọn']], send); });
+      await act(async () => {
+        await h.result.current.reply(question, [['Đã chọn']], send);
+      });
       expect(send).not.toHaveBeenCalled();
       expect(h.options.abort).toHaveBeenCalledTimes(1);
       expect(h.options.onContinue).not.toHaveBeenCalled();
       // A duplicate click while cancellation is settling must not queue twice.
-      await act(async () => { await h.result.current.reply(question, [['Đã chọn']], send); });
+      await act(async () => {
+        await h.result.current.reply(question, [['Đã chọn']], send);
+      });
       h.rerender({ ...h.options, selectionKey: key({ [field]: ['new'] }), loading: false });
       expect(h.options.onContinue).toHaveBeenCalledTimes(1);
       expect(h.options.onContinue.mock.calls[0][0]).toContain('Phân tích tháng 10');
@@ -39,7 +138,9 @@ describe('resource changes at question continuation', () => {
   it.each(['navigate', 'cancel'])('does not start an old queued turn after %s', async action => {
     const h = setup();
     h.rerender({ ...h.options, selectionKey: key({ database: 'new' }) });
-    await act(async () => { await h.result.current.reply(question, [['yes']], vi.fn()); });
+    await act(async () => {
+      await h.result.current.reply(question, [['yes']], vi.fn());
+    });
     if (action === 'cancel') h.result.current.cancel();
     h.rerender({ ...h.options, loading: false, conversationId: action === 'navigate' ? 'other' : 'chat' });
     expect(h.options.onContinue).not.toHaveBeenCalled();
@@ -49,6 +150,8 @@ describe('resource changes at question continuation', () => {
   });
   it('rejects a question belonging to a different chat', async () => {
     const h = setup();
-    await expect(h.result.current.reply({ ...question, conv_id: 'other' }, [['yes']], vi.fn())).rejects.toThrow('another conversation');
+    await expect(h.result.current.reply({ ...question, conv_id: 'other' }, [['yes']], vi.fn())).rejects.toThrow(
+      'another conversation',
+    );
   });
 });

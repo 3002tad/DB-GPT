@@ -34,7 +34,8 @@ SHARED_MODULE_ROUTES = {
                  rf"/api/v1/chat/question/{_ID}/(?:reply|reject)",
                  r"/api/v1/chat/topic/terminate",
                  r"/api/v1/conv/feedback/(?:add|cancel)"],
-        "GET": [r"/api/v1/agent/skills/download", r"/api/v1/conv/feedback/reasons"],
+        "GET": [r"/api/v1/agent/skills/download", r"/api/v1/conv/feedback/reasons",
+                rf"/api/v1/chat/run-presence/{_ID}"],
     },
     "skills": {"POST": [r"/api/v1/skills/(?:upload|import_github)"]},
     # Shared analytical workspace, not datasource/provider credential management.

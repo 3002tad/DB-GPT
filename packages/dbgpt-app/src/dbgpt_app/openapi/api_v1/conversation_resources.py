@@ -1,5 +1,6 @@
-"""Display-safe resource selections persisted with each owned conversation turn."""
+"""Resource selections and private replay references for owned conversations."""
 
+import copy
 import re
 from typing import Any, Dict, Iterable, Optional
 
@@ -29,6 +30,17 @@ def resource_context_snapshot(ext_info: Any) -> Dict[str, Any]:
     if not source.get("knowledge_space_name") and isinstance(source.get("knowledge_space"), str):
         source["knowledge_space_name"] = source["knowledge_space"]
     result = {key: None for key in RESOURCE_KEYS}
+    # Exact references required for schedule replay; never store provider keys,
+    # arbitrary extension objects or connection strings in replay metadata.
+    allowed = (
+        "database_name", "database_type", "knowledge_space_name", "knowledge_space_id",
+        "skill_name", "skill_id", "connector_ids", "file_ids", "file_path", "file_paths",
+        "input_files", "dataset_id", "suite", "suite_command", "harness_engine",
+        "creation_mode", "dashboard_template", "locale",
+    )
+    result["replay_ext_info"] = {
+        key: copy.deepcopy(source[key]) for key in allowed if key in source
+    }
     for key in RESOURCE_KEYS:
         value = source.get(key)
         if isinstance(value, str) and 0 < len(value) <= 256:

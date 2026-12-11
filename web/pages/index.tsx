@@ -1,3 +1,5 @@
+import { ConversationRunRegistry } from '@/utils/conversation-run-registry';
+import { replayFromHistory } from '@/utils/conversation-replay';
 import { uiText } from '@/hooks/use-ui-text';
 import { resourceConfirmations } from '@/utils/question-resource-confirmation';
 import { hasRunningHistory, useRunningHistory } from '@/hooks/use-running-history';
@@ -972,6 +974,7 @@ const Playground: NextPage = () => {
   }, [activeSuite, suiteQOffset]);
   const [loading, setLoading] = useState(false);
   const sendInFlightRef = useRef(false);
+  const [sendSettled, setSendSettled] = useState(true);
 
   // Selection State
   const [isDatabaseRequiredOpen, setIsDatabaseRequiredOpen] = useState(false);
@@ -1625,11 +1628,14 @@ const Playground: NextPage = () => {
   // time so "保存定时任务" can replay the real execution (file / database /
   // knowledge / skill / connectors) instead of a drifting UI state.
   const lastSentPayloadRef = useRef<ChatReplayPayload | null>(null);
+  const replayFromHistoryRef = useRef<ChatReplayPayload | null>(null);
 
   // AbortController of the in-flight chat request, stored so the stop button
   // and the conversation-switch effect can both reach it. Ownership stays
   // with the streaming loop in handleStart, which clears it in `finally`.
   const chatAbortControllerRef = useRef<AbortController | null>(null);
+  const runRegistry = useRef(new ConversationRunRegistry());
+  useEffect(() => () => runRegistry.current.stopAll(), []);
   // Every task transition invalidates async work captured by an older epoch.
   const taskEpochRef = useRef(0);
   const historyRequestRef = useRef(0);
@@ -1641,6 +1647,7 @@ const Playground: NextPage = () => {
   const loadConversationRef = useRef<(convUid: string, preserveResources?: boolean) => Promise<void>>(async () => undefined);
 
   const abortInFlightChat = useCallback(() => {
+    runRegistry.current.stop(conversationIdRef.current);
     chatAbortControllerRef.current?.abort();
   }, []);
 
@@ -1652,9 +1659,15 @@ const Playground: NextPage = () => {
 
   const [historyLoading, setHistoryLoading] = useState(false);
   const [restoredRunning, setRestoredRunning] = useState(false);
-  useRunningHistory(conversationId, restoredRunning && !loading && !runningConvIds.includes(conversationId || ''), async () => {
+  const [presenceUnverified, setPresenceUnverified] = useState(false);
+  const [conversationReadOnly, setConversationReadOnly] = useState(false);
+  useRunningHistory(conversationId, restoredRunning && !loading && !conversationReadOnly && !runningConvIds.includes(conversationId || ''), async () => {
     const expected = conversationIdRef.current;
     if (!expected) return;
+    // Read presence before history: an inactive stream has already flushed its
+    // final checkpoint. Reading in the opposite order can report a finished run
+    // as unverified using a checkpoint captured just before cleanup.
+    const status: any = await axios.get(`/api/v1/chat/run-presence/${encodeURIComponent(expected)}`);
     const res: any = await axios.get(`/api/v1/chat/dialogue/messages/history?con_uid=${expected}`);
     if (conversationIdRef.current !== expected || chatAbortControllerRef.current) return;
     const rows = Array.isArray(res?.data) ? res.data : res?.data?.data;
@@ -1662,9 +1675,20 @@ const Playground: NextPage = () => {
     const pending = hasRunningHistory(rows);
     // Keep the current checkpoint while active; apply the complete terminal
     // history atomically (steps, sub-agents, todos and final answer).
-    if (!pending) await loadConversationRef.current(expected, true);
+    if (!pending) { setPresenceUnverified(false); await loadConversationRef.current(expected, true); }
+    else {
+      if (conversationIdRef.current !== expected || chatAbortControllerRef.current) return;
+      if (!status?.success) return;
+      if (status.data?.active === false) {
+        await loadConversationRef.current(expected, true);
+        if (conversationIdRef.current !== expected) return;
+        setRestoredRunning(false);
+        setPresenceUnverified(true);
+      }
+      const questions = status.data?.questions || [];
+      setPendingQuestion(questions[questions.length - 1] || null);
+    }
   });
-  const [conversationReadOnly, setConversationReadOnly] = useState(false);
   useForegroundResultAcknowledgement(
     conversationId,
     conversationId ? unviewedResults[conversationId] : undefined,
@@ -1688,7 +1712,7 @@ const Playground: NextPage = () => {
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
   const [taskPlan, setTaskPlan] = useState<TaskItem[]>([]);
   const [modelProgress, setModelProgress] = useState<{ calls: number; estimatedCalls: number | null } | null>(null);
-  const continueResourceTurnRef = useRef<(text: string) => Promise<void>>(async () => {});
+  const continueResourceTurnRef = useRef<(text: string) => Promise<boolean>>(async () => false);
   const selectionKey = (db: DataSource | null, kb: KnowledgeSpace | null, skill: Skill | null, selectedModel: string) => resourceSelectionKey({
     database: db?.db_name, knowledge: kb?.id, skill: skill?.id, model: selectedModel,
     connectors: selectedConnectors.map(item => item.id),
@@ -1697,15 +1721,25 @@ const Playground: NextPage = () => {
     flow: selectedFlow?.uid, suite: activeSuite?.name,
   });
   const resourceContinuation = useQuestionResourceContinuation({
-    loading, conversationId, selectionKey: selectionKey(selectedDb, selectedKnowledge, selectedSkill, model),
+    loading: loading || !sendSettled || historyLoading || !!pendingResourceRestore,
+    conversationId, selectionKey: selectionKey(selectedDb, selectedKnowledge, selectedSkill, model),
     abort: abortInFlightChat, clearQuestion: () => setPendingQuestion(null),
     onContinue: text => continueResourceTurnRef.current(text),
     onError: error => message.error(String(error instanceof Error ? error.message : error)),
   });
+  const restoreRunBindingRef = useRef(false);
+  useEffect(() => {
+    if (restoreRunBindingRef.current && !pendingResourceRestore) {
+      restoreRunBindingRef.current = false;
+      const run = runRegistry.current.get(conversationId);
+      if (run?.replay && run.resourceKey) resourceContinuation.capture(run.resourceKey, run.replay.user_input);
+    }
+  }, [pendingResourceRestore, conversationId]);
   cancelResourceContinuationRef.current = resourceContinuation.cancel;
 
   const resetTaskSession = useCallback(() => {
     setRestoredRunning(false);
+    setPresenceUnverified(false);
     resourceContinuation.cancel();
     // Invalidate first: anything already awaiting network/stream/file work is
     // no longer allowed to commit into the blank task that follows.
@@ -1713,6 +1747,7 @@ const Playground: NextPage = () => {
     historyRequestRef.current += 1;
     conversationIdRef.current = null;
     sendInFlightRef.current = false;
+    setSendSettled(true);
     setPendingApprovals([]);
     // Parallel tasks: do NOT abort the in-flight stream — drop the handle so
     // the stop button targets only the active session while the old SSE
@@ -1729,6 +1764,7 @@ const Playground: NextPage = () => {
     terminatedStepIdsRef.current.clear();
     financialDelivery.current = new FinancialReportDelivery();
     lastSentPayloadRef.current = null;
+    replayFromHistoryRef.current = null;
 
     setMessages([]);
     setConversationId(null);
@@ -2994,11 +3030,11 @@ const Playground: NextPage = () => {
   ) => {
     if (conversationReadOnly) {
       message.info(t('conversation_read_only'));
-      return;
+      return false;
     }
     if (historyLoading || pendingResourceRestore) {
       message.info(t('ui_loading_history'));
-      return;
+      return false;
     }
     const effectiveSkill = suiteCreationMode ? null : overrideSkill !== undefined ? overrideSkill : selectedSkill;
     const effectiveDb = overrideDb !== undefined ? overrideDb : selectedDb;
@@ -3010,7 +3046,7 @@ const Playground: NextPage = () => {
     );
     if (missingBindings.length) {
       message.warning(t('chat_context_selection_required'));
-      return;
+      return false;
     }
     const effectiveDashboardTemplate =
       overrideDashboardTemplate !== undefined ? overrideDashboardTemplate : selectedDashboardTemplate;
@@ -3024,19 +3060,19 @@ const Playground: NextPage = () => {
       !explicitLegacyFile
     ) {
       setIsDatabaseRequiredOpen(true);
-      return;
+      return false;
     }
     // A browser tab can retain a model name from an older backend config.
     // Only send a model currently advertised by the server. The first
     // advertised model is also the normal ChatContext default.
     if (modelListLoading) {
       message.info(dt('正在加载可用模型…'));
-      return;
+      return false;
     }
     const effectiveModel = modelList.includes(model) ? model : modelList[0];
     if (!effectiveModel) {
       message.error(t('ui_no_models'));
-      return;
+      return false;
     }
     const draftInputFiles = explicitLegacyFile
       ? [explicitLegacyFile]
@@ -3049,21 +3085,20 @@ const Playground: NextPage = () => {
     const materialProblem = validateSuiteCommandFiles(effectiveSuiteCommand, draftInputFiles);
     if (materialProblem && effectiveSuiteCommand) {
       message.warning(suiteCommandFileError(materialProblem, effectiveSuiteCommand, i18n.language));
-      return;
+      return false;
     }
     if (
       (!inputQuery.trim() && !hasSessionFileDrafts && !hasLegacyFile && !explicitLegacyFile) ||
       loading ||
       queuedSendAfterUpload
     )
-      return;
+      return false;
 
     // TaskFlow: a selected flow takes over the send — it runs the compiled
     // AWEL DAG via the chat_flow channel instead of the ReAct agent.
     const activeFlow = selectedFlowRef.current;
     if (!suiteCreationMode && activeFlow && inputQuery.trim()) {
-      await performFlowStart(activeFlow, inputQuery.trim());
-      return;
+      return await performFlowStart(activeFlow, inputQuery.trim());
     }
 
     if (
@@ -3075,7 +3110,7 @@ const Playground: NextPage = () => {
     ) {
       message.warning(t('suite_database_required'));
       setIsDbModalOpen(true);
-      return;
+      return false;
     }
 
     const taskEpoch = taskEpochRef.current;
@@ -3114,17 +3149,17 @@ const Playground: NextPage = () => {
       const staged = sessionFiles.stageLegacyForSend(explicitLegacyFile, currentConvId);
       if (!staged.ok) {
         message.error(t('ui_example_load_failed') + staged.error);
-        return;
+        return false;
       }
       sendSnapshot = staged.snapshot;
     } else if (hasSessionFileDrafts || hasLegacyFile) {
       if (sessionFiles.files.some(draft => draft.validation.status !== 'ok')) {
         message.error(t('ui_invalid_attachment'));
-        return;
+        return false;
       }
       if (sessionFiles.hasHardFailures) {
         message.error(t('ui_attachment_upload_failed'));
-        return;
+        return false;
       }
       try {
         setQueuedSendAfterUpload(sessionFiles.isUploading);
@@ -3132,7 +3167,7 @@ const Playground: NextPage = () => {
       } catch (prepareErr: any) {
         if (taskEpochRef.current !== taskEpoch) return;
         message.error(prepareErr?.message || t('ui_attachment_validation_failed'));
-        return;
+        return false;
       } finally {
         if (taskEpochRef.current === taskEpoch) setQueuedSendAfterUpload(false);
       }
@@ -3140,14 +3175,14 @@ const Playground: NextPage = () => {
         sendSnapshot = null;
       }
     }
-    if (taskEpochRef.current !== taskEpoch || conversationIdRef.current !== currentConvId) return;
+    if (taskEpochRef.current !== taskEpoch || conversationIdRef.current !== currentConvId) return false;
     const preparedFiles = sendSnapshot?.legacyFile
       ? [sendSnapshot.legacyFile]
       : (sendSnapshot?.fileIds ?? []).map(fileId => sendSnapshot!.snapshotById[fileId]);
     const preparedProblem = validateSuiteCommandFiles(effectiveSuiteCommand, preparedFiles);
     if (preparedProblem && effectiveSuiteCommand) {
       message.warning(suiteCommandFileError(preparedProblem, effectiveSuiteCommand, i18n.language));
-      return;
+      return false;
     }
     // Shallow-write the conversation id into the URL once the send is
     // committed: every same-page affordance (sidebar logo / explore links,
@@ -3309,6 +3344,8 @@ const Playground: NextPage = () => {
       setConvRunning(currentConvId, true);
       clearConvAttention(currentConvId);
       liveRoundRef.current[currentConvId] = { human: humanMsg, view: viewMsg };
+      runRegistry.current.start(currentConvId, controller, lastSentPayloadRef.current,
+        selectionKey(effectiveDb, effectiveKnowledge, effectiveSkill, effectiveModel));
       const response = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/chat/react-agent`, {
         method: 'POST',
         headers: {
@@ -3367,23 +3404,25 @@ const Playground: NextPage = () => {
         try {
           payload = JSON.parse(data);
         } catch (_err) {
-          return;
+          return false;
         }
+        runRegistry.current.event(currentConvId, payload, controller);
+        if (payload.type === 'model.progress' && (conversationIdRef.current !== currentConvId || runRegistry.current.get(currentConvId)?.controller !== controller)) return;
         if (payload.type === 'model.progress') {
           const calls = Number(payload.calls);
           const estimate = payload.estimated_calls;
           if (Number.isInteger(calls) && calls >= 0) {
             setModelProgress({ calls, estimatedCalls: Number.isInteger(estimate) && estimate > 0 ? estimate : null });
           }
-          return;
+          return false;
         }
         if (payload.type === 'final' && !controller.signal.aborted) {
           markConvCompleted(currentConvId, responseId);
         }
-        if (taskEpochRef.current !== taskEpoch || conversationIdRef.current !== currentConvId) return;
+        if (conversationIdRef.current !== currentConvId || runRegistry.current.get(currentConvId)?.controller !== controller) return;
         if (payload.type === 'conversation.ready') {
           if (payload.conversation_id === currentConvId) confirmUsageReady(currentConvId);
-          return;
+          return false;
         }
         if (typeof payload.type === 'string' && payload.type.startsWith('dashboard.')) {
           if (acceptDashboardEvent(payload)) {
@@ -3417,7 +3456,7 @@ const Playground: NextPage = () => {
               });
             }
           }
-          return;
+          return false;
         }
         if (payload.type === 'suite.bound') {
           if (payload.command) {
@@ -3431,7 +3470,7 @@ const Playground: NextPage = () => {
               },
             }));
           }
-          return;
+          return false;
         }
         if (payload.type === 'error') {
           const error = new Error(payload.message || payload.error || dt('生成失败，请重试'));
@@ -3442,7 +3481,7 @@ const Playground: NextPage = () => {
           const budget = Number(payload.budget ?? 0);
           if (!Number.isFinite(budget) || budget <= 0) {
             setContextStatus(null);
-            return;
+            return false;
           }
           const stateMap: Record<string, 'OK' | 'WARNING' | 'ERROR'> = {
             normal: 'OK',
@@ -3463,7 +3502,7 @@ const Playground: NextPage = () => {
             window_source: payload.window_source,
             measured_at: payload.measured_at,
           }, { conversationId: currentConvId, model });
-          return;
+          return false;
         }
         if (
           payload.type === 'agent.start' ||
@@ -3545,15 +3584,15 @@ const Playground: NextPage = () => {
             const subAgentArtifacts = Object.values(subAgents).reduce((sum, a) => sum + (a.artifactCount || 0), 0);
             return { ...prev, [responseId]: { ...current, subAgents, subAgentArtifacts } };
           });
-          return;
+          return false;
         }
         if (payload.type === 'question.asked') {
           setPendingQuestion(payload);
-          return;
+          return false;
         }
         if (payload.type === 'question.replied' || payload.type === 'question.rejected') {
           setPendingQuestion(null);
-          return;
+          return false;
         }
         if (payload.type === 'approval.requested') {
           setPendingApprovals(prev =>
@@ -3561,17 +3600,17 @@ const Playground: NextPage = () => {
               ? prev
               : [...prev, { ...payload, status: 'pending' } as PendingApproval],
           );
-          return;
+          return false;
         }
         if (payload.type === 'approval.resolved') {
           setPendingApprovals(prev => prev.filter(p => p.approval_id !== payload.approval_id));
-          return;
+          return false;
         }
         if (payload.type === 'approval.intent') {
           setPendingApprovals(prev =>
             prev.map(p => (p.approval_id === payload.approval_id ? { ...p, intent: payload.bullets } : p)),
           );
-          return;
+          return false;
         }
         if (payload.type === 'plan.update') {
           if (Array.isArray(payload.tasks)) {
@@ -3584,7 +3623,7 @@ const Playground: NextPage = () => {
               }),
             );
           }
-          return;
+          return false;
         }
         if (payload.type === 'progress.remove') {
           setExecutionMap(prev => {
@@ -3595,7 +3634,7 @@ const Playground: NextPage = () => {
               [responseId]: { ...current, steps: current.steps.filter(step => step.id !== payload.id) },
             };
           });
-          return;
+          return false;
         }
         if (payload.type === 'progress') {
           setExecutionMap(prev => {
@@ -3626,7 +3665,7 @@ const Playground: NextPage = () => {
               },
             };
           });
-          return;
+          return false;
         }
         if (payload.type === 'step.start') {
           const id = payload.id || `${payload.step}`;
@@ -3715,7 +3754,7 @@ const Playground: NextPage = () => {
                 },
               };
             });
-            return;
+            return false;
           }
           if (terminatedStepIdsRef.current.has(payload.id)) return;
           // Clear manual step selection so the right panel auto-tracks this step
@@ -3851,7 +3890,7 @@ const Playground: NextPage = () => {
           // Raw model reasoning is intentionally not rendered in the user-facing
           // timeline. Display copy must come from step.meta action_intention or
           // action_reason, which are constrained to concise, readable text.
-          return;
+          return false;
         } else if (payload.type === 'final.chunk') {
           const chunkText = typeof payload.content === 'string' ? payload.content : '';
           if (!chunkText) return;
@@ -3957,7 +3996,7 @@ const Playground: NextPage = () => {
         // round in place and mark it stopped. Updates are keyed by responseId
         // and guarded by conversation ownership, so an abort triggered by
         // switching away is a safe no-op on the newly shown conversation.
-        if (taskEpochRef.current === taskEpoch && conversationIdRef.current === currentConvId) {
+        if (conversationIdRef.current === currentConvId && runRegistry.current.get(currentConvId)?.controller === controller) {
           setExecutionMap(prev => {
             const current = prev[responseId];
             if (!current) return prev;
@@ -3983,7 +4022,7 @@ const Playground: NextPage = () => {
           setTaskPlan([]);
         }
       } else {
-        if (taskEpochRef.current !== taskEpoch || conversationIdRef.current !== currentConvId) return;
+        if (conversationIdRef.current !== currentConvId || runRegistry.current.get(currentConvId)?.controller !== controller) return;
         if (receivedFinal) return; // A lost trailing byte must not erase a delivered answer.
         console.warn('Agent stream ended', { name: err?.name, streamAccepted });
         const transportInterrupted = streamAccepted && err?.name !== 'AgentExecutionError';
@@ -4009,11 +4048,12 @@ const Playground: NextPage = () => {
       flushExecution();
       setConvRunning(currentConvId, false);
       delete liveRoundRef.current[currentConvId];
+      runRegistry.current.finish(currentConvId, controller);
       bumpDialogueList();
       if (chatAbortControllerRef.current === controller) {
         chatAbortControllerRef.current = null;
       }
-      if (taskEpochRef.current === taskEpoch) {
+      if (conversationIdRef.current === currentConvId) {
         setLoading(false);
         if (!receivedFinal && financialDelivery.current.hasReport(responseId)) {
           setExecutionMap(previous => {
@@ -4055,9 +4095,10 @@ const Playground: NextPage = () => {
         }
       }
     }
+    return streamAccepted;
   };
 
-  continueResourceTurnRef.current = async text => { await handleStart(text); };
+  continueResourceTurnRef.current = async text => (await handleStart(text)) === true;
 
   /**
    * TaskFlow send path: resolve the runnable flow uid (templates are
@@ -4065,12 +4106,13 @@ const Playground: NextPage = () => {
    * progress is parsed from `vis-flow-step` markers embedded in the answer
    * text and projected onto the existing Manus execution-step UI.
    */
-  const performFlowStart = async (flow: ITaskflowRef, flowQuery: string): Promise<void> => {
+  const performFlowStart = async (flow: ITaskflowRef, flowQuery: string): Promise<boolean> => {
     const taskEpoch = taskEpochRef.current;
     const flowUid = await resolveFlowUid(flow);
+    if (taskEpochRef.current !== taskEpoch) return false;
     if (!flowUid) {
       message.error(t('error_occurred') as string);
-      return;
+      return false;
     }
     const isNewConv = !conversationIdRef.current;
     const currentConvId = conversationIdRef.current || generateUUID();
@@ -4216,31 +4258,30 @@ const Playground: NextPage = () => {
     chatAbortControllerRef.current = controller;
     let accumulated = '';
     let serverError = '';
+    let streamAccepted = false;
+    const flowReplay: ChatReplayPayload = {
+      version: 1, user_input: flowQuery, chat_mode: 'chat_flow', select_param: flowUid,
+      model_name: model, temperature: 0.6, max_new_tokens: 4000,
+      ext_info: { locale: i18n.resolvedLanguage || i18n.language,
+        ...(selectedDb ? { database_name: selectedDb.db_name } : {}) },
+    };
+    lastSentPayloadRef.current = flowReplay;
     try {
       setConvRunning(currentConvId, true);
       clearConvAttention(currentConvId);
       liveRoundRef.current[currentConvId] = { human: humanMsg, view: viewMsg };
+      runRegistry.current.start(currentConvId, controller, flowReplay,
+        selectionKey(selectedDb, selectedKnowledge, selectedSkill, model));
       const response = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          conv_uid: currentConvId,
-          chat_mode: 'chat_flow',
-          select_param: flowUid,
-          user_input: flowQuery,
-          ext_info: {
-            locale: i18n.resolvedLanguage || i18n.language,
-            ...(selectedDb ? { database_name: selectedDb.db_name } : {}),
-          },
-          model_name: model,
-          temperature: 0.6,
-          max_new_tokens: 4000,
-        }),
+        body: JSON.stringify({ ...flowReplay, version: undefined, conv_uid: currentConvId }),
         signal: controller.signal,
       });
       if (!response.ok || !response.body) {
         throw new Error(`HTTP ${response.status}`);
       }
+      streamAccepted = true;
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8');
       let buffer = '';
@@ -4280,7 +4321,7 @@ const Playground: NextPage = () => {
           const parsedStream = parseTaskflowStream(accumulated);
           // Detached (background) flow streams keep pumping so the server
           // run continues; only the UI apply is skipped for stale sessions.
-          const staleStream = taskEpochRef.current !== taskEpoch || conversationIdRef.current !== currentConvId;
+          const staleStream = conversationIdRef.current !== currentConvId || runRegistry.current.get(currentConvId)?.controller !== controller;
           if (!staleStream) {
             syncSteps(parsedStream.markers, false);
             // Keep the RAW text (markers included) in the message: the flow
@@ -4294,7 +4335,7 @@ const Playground: NextPage = () => {
       }
       if (serverError) {
         message.error(serverError);
-        if (taskEpochRef.current === taskEpoch && conversationIdRef.current === currentConvId) {
+        if (conversationIdRef.current === currentConvId) {
           setExecutionMap(prev => {
             const exec = prev[responseId];
             if (!exec) return prev;
@@ -4310,14 +4351,14 @@ const Playground: NextPage = () => {
             prev.map(m => (m.id === responseId ? { ...m, context: serverError, thinking: false } : m)),
           );
         }
-        return;
+        return false;
       }
       const parsedStream = parseTaskflowStream(accumulated);
       if (accumulated.trim() && !controller.signal.aborted &&
           !parsedStream.markers.some(marker => marker.status === 'failed')) {
         markConvCompleted(currentConvId, responseId);
       }
-      if (taskEpochRef.current === taskEpoch && conversationIdRef.current === currentConvId) {
+      if (conversationIdRef.current === currentConvId) {
         syncSteps(parsedStream.markers, true);
         setMessages(prev => prev.map(m => (m.id === responseId ? { ...m, context: accumulated, thinking: false } : m)));
       }
@@ -4333,11 +4374,12 @@ const Playground: NextPage = () => {
       flushExecution();
       setConvRunning(currentConvId, false);
       delete liveRoundRef.current[currentConvId];
+      runRegistry.current.finish(currentConvId, controller);
       bumpDialogueList();
       if (chatAbortControllerRef.current === controller) {
         chatAbortControllerRef.current = null;
       }
-      if (taskEpochRef.current === taskEpoch) {
+      if (conversationIdRef.current === currentConvId) {
         setLoading(false);
         setMessages(previous =>
           previous.map(msg =>
@@ -4360,20 +4402,23 @@ const Playground: NextPage = () => {
         );
       }
     }
+    return streamAccepted;
   };
 
-  const handleStart = async (...args: Parameters<typeof performStart>): Promise<void> => {
+  const handleStart = async (...args: Parameters<typeof performStart>): Promise<boolean> => {
     // React state is only a UI projection and may be stale in callbacks that
     // crossed an await. These refs serialize every send entry point, including
     // the composer and delayed example-card execution.
-    if (sendInFlightRef.current) return;
+    if (sendInFlightRef.current || runRegistry.current.get(conversationIdRef.current)) return false;
     const taskEpoch = taskEpochRef.current;
     sendInFlightRef.current = true;
+    setSendSettled(false);
     try {
-      await performStart(...args);
+      return (await performStart(...args)) === true;
     } finally {
       if (taskEpochRef.current === taskEpoch) {
         sendInFlightRef.current = false;
+        setSendSettled(true);
       }
     }
   };
@@ -4402,6 +4447,7 @@ const Playground: NextPage = () => {
     liveTail: ChatMessage[] = [],
     preserveResources = false,
   ) => {
+    replayFromHistoryRef.current = replayFromHistory(historyMessages);
     const liveHuman = liveTail.find(message => message.role === 'human');
     const selection = liveHuman ? {
       database_name: liveHuman.attachedDb?.db_name,
@@ -4428,12 +4474,18 @@ const Playground: NextPage = () => {
     const restoredSkillNames: Record<string, string> = {};
     const restoredSuiteBindings: typeof suiteCommandBindings = {};
     let restoredSuiteSelection: SuiteMessageReference | null | undefined;
+    const ownedLiveRound = runRegistry.current.get(conversationIdRef.current)
+      ? liveRoundRef.current[conversationIdRef.current || ''] : undefined;
 
     historyMessages.forEach(msg => {
       if (msg.role === 'human') {
-        newMessages.push({ id: generateUUID(), role: 'human', context: msg.context, order: msg.order });
+        newMessages.push({ id: msg.order != null && msg.order === ownedLiveRound?.human.order
+          ? ownedLiveRound.human.id : generateUUID(), role: 'human', context: msg.context, order: msg.order });
       } else if (msg.role === 'view') {
-        const viewId = generateUUID();
+        // The in-flight callbacks address this ID. Replacing it when a flushed
+        // checkpoint exists makes every subsequent live update a silent no-op.
+        const liveView = msg.order != null && msg.order === ownedLiveRound?.view.order;
+        const viewId = liveView ? ownedLiveRound!.view.id : generateUUID();
         let payload: any = null;
         try {
           payload = JSON.parse(msg.context);
@@ -4450,7 +4502,8 @@ const Playground: NextPage = () => {
             title: s.title || s.action || `Step ${idx + 1}`,
             phase: s.phase,
             detail: s.detail || '',
-            status: (s.status === 'failed' || s.status === 'running' ? 'failed' : 'done') as 'done' | 'failed',
+            status: (liveView && s.status === 'running' ? 'running'
+              : s.status === 'failed' || s.status === 'running' ? 'failed' : 'done') as ExecutionStep['status'],
             action: s.action,
             progressContent: s.progress_content,
             actionInput: s.action_input || undefined,
@@ -4639,7 +4692,7 @@ const Playground: NextPage = () => {
               .map(dashboardGenerationFromHistoryRef)
               .filter((state: DashboardGenerationState | null): state is DashboardGenerationState => state !== null),
             order: msg.order,
-            thinking: false,
+            thinking: !!liveView && payload.execution_status === 'running',
             executionStatus: payload.execution_status,
             taskPlan: savedTasks?.map((task: TaskItem) =>
               ['interrupted', 'cancelled', 'failed', 'incomplete'].includes(payload.execution_status) && task.status === 'in_progress'
@@ -4661,7 +4714,7 @@ const Playground: NextPage = () => {
             reportId: historyAnswer.reportId,
             reportRunId: historyAnswer.reportRunId,
             order: msg.order,
-            thinking: false,
+            thinking: !!liveView,
           });
         }
       }
@@ -4777,6 +4830,14 @@ const Playground: NextPage = () => {
         if (historyRequestRef.current !== requestVersion || taskEpochRef.current !== taskEpoch) return;
         conversationIdRef.current = convUid;
         setConversationId(convUid);
+        const run = runRegistry.current.get(convUid);
+        restoreRunBindingRef.current = !!run;
+        chatAbortControllerRef.current = run?.controller || null;
+        setLoading(!!run);
+        setPendingQuestion(run?.question || null);
+        setPendingApprovals(run?.approvals || []);
+        setModelProgress(run?.progress || null);
+        if (run?.replay) lastSentPayloadRef.current = run.replay;
         restoreContextHistory(msgList, convUid);
         confirmUsageReady(convUid);
         setHistoryModel({ id: convUid, model: conversationModelFromHistory(msgList) });
@@ -4848,6 +4909,8 @@ const Playground: NextPage = () => {
     // Fallback (e.g. conversation restored from history, where no send
     // happened this session): freeze the latest request with visible context.
     const latestUserMsg = [...messages].reverse().find(m => m.role === 'human');
+    const savedReplay = replayFromHistoryRef.current;
+    if (savedReplay) return { ...savedReplay, user_input: scheduledChatInput(savedReplay.user_input, messages) };
     return {
       version: 1,
       user_input: scheduledChatInput(latestUserMsg?.context ?? '', messages),
@@ -5522,6 +5585,13 @@ const Playground: NextPage = () => {
                         )}
                       </div>
 
+                      {presenceUnverified && <p role='alert' className='mb-2 text-sm'>
+                        {i18n.language.startsWith('vi') ? 'Máy chủ không còn ghi nhận lượt chạy này. Tiến độ cũ được giữ để kiểm tra; chưa xác minh tác vụ đã hoàn thành.' : 'The server no longer reports this run. Saved progress is retained; completion is unverified.'}
+                      </p>}
+                      {resourceContinuation.blocked && <div role='alert' className='mb-2 text-sm'>
+                        {i18n.language.startsWith('vi') ? 'Lượt tiếp tục chưa được gửi. Kiểm tra nguồn, model và tệp rồi thử lại.' : 'Continuation was not sent. Check resources, model and files, then retry.'}
+                        <button onClick={resourceContinuation.retry} className='ml-2 underline'>{t('Retry')}</button>
+                      </div>}
                       {/* Human-in-the-loop Tool Approval Dock (floats above composer) */}
                       {pendingApprovals.length > 0 && (
                         <ApprovalDock approvals={pendingApprovals} onResolve={resolveApproval} />
@@ -6172,7 +6242,13 @@ const Playground: NextPage = () => {
                         onShare={!loading && !!conversationId ? handleShare : undefined}
                         onSchedule={
                           !loading && !!conversationId && !router.query.from_task
-                            ? () => setScheduleOpen(true)
+                            ? () => {
+                              if (!lastSentPayloadRef.current && !replayFromHistoryRef.current) {
+                                message.warning(i18n.language.startsWith('vi') ? 'Lịch sử này thiếu cấu hình chạy đầy đủ. Hãy gửi lại với tài nguyên cần thiết trước khi lưu tác vụ theo lịch.' : 'Exact execution bindings are missing. Send again with the required resources before scheduling.');
+                                return;
+                              }
+                              setScheduleOpen(true);
+                            }
                             : undefined
                         }
                         terminalTitle={t('db_gpt_computer')}
