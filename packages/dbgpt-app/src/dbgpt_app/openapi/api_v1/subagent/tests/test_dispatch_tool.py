@@ -197,7 +197,8 @@ async def test_dispatch_caps_to_max_parallel(monkeypatch):
     out = await tool(tasks=[{"goal": f"g{i}"} for i in range(5)])
     summary = json.loads(out)["chunks"][0]["content"]
     # Only 3 executed; the drop notice mentions the remaining 2.
-    assert "另有 2 个" in summary
+    assert "2 subtasks were not run" in summary
+    assert "concurrency limit" in summary
     assert len([e for e in events if e["type"] == "agent.start"]) == 3
 
 
@@ -257,7 +258,7 @@ async def test_dispatch_rejects_empty_tasks(monkeypatch):
         parent_conv_id="p", llm_client=_make_fake_llm_client(), emit_event=emit
     )
     out = await tool(tasks=[])
-    assert "非空列表" in json.loads(out)["chunks"][0]["content"]
+    assert "tasks must be a non-empty list" in json.loads(out)["chunks"][0]["content"]
     assert events == []
 
 
