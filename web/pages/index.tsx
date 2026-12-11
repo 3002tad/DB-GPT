@@ -1,4 +1,6 @@
 import { uiText } from '@/hooks/use-ui-text';
+import { resourceSelectionKey, useQuestionResourceContinuation } from '@/hooks/use-question-resource-continuation';
+import { checkQuestionResponse } from '@/utils/question-session';
 import { useStreamState } from '@/hooks/use-stream-state';
 import { useChatFollowScroll } from '@/hooks/use-chat-follow-scroll';
 import { ChatContext } from '@/app/chat-context';
@@ -1640,7 +1642,9 @@ const Playground: NextPage = () => {
     chatAbortControllerRef.current?.abort();
   }, []);
 
+  const cancelResourceContinuationRef = useRef<() => void>(() => {});
   const handleStopGeneration = useCallback(() => {
+    cancelResourceContinuationRef.current();
     abortInFlightChat();
   }, [abortInFlightChat]);
 
@@ -1668,8 +1672,24 @@ const Playground: NextPage = () => {
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
   const [taskPlan, setTaskPlan] = useState<TaskItem[]>([]);
   const [modelProgress, setModelProgress] = useState<{ calls: number; estimatedCalls: number | null } | null>(null);
+  const continueResourceTurnRef = useRef<(text: string) => Promise<void>>(async () => {});
+  const selectionKey = (db: DataSource | null, kb: KnowledgeSpace | null, skill: Skill | null, selectedModel: string) => resourceSelectionKey({
+    database: db?.db_name, knowledge: kb?.id, skill: skill?.id, model: selectedModel,
+    connectors: selectedConnectors.map(item => item.id),
+    files: sessionFiles.files.map(item => item.snapshot?.file_id || item.clientId),
+    legacyFile: sessionFiles.legacyFile?.file_path,
+    flow: selectedFlow?.uid, suite: activeSuite?.name,
+  });
+  const resourceContinuation = useQuestionResourceContinuation({
+    loading, conversationId, selectionKey: selectionKey(selectedDb, selectedKnowledge, selectedSkill, model),
+    abort: abortInFlightChat, clearQuestion: () => setPendingQuestion(null),
+    onContinue: text => continueResourceTurnRef.current(text),
+    onError: error => message.error(String(error instanceof Error ? error.message : error)),
+  });
+  cancelResourceContinuationRef.current = resourceContinuation.cancel;
 
   const resetTaskSession = useCallback(() => {
+    resourceContinuation.cancel();
     // Invalidate first: anything already awaiting network/stream/file work is
     // no longer allowed to commit into the blank task that follows.
     taskEpochRef.current += 1;
@@ -1785,26 +1805,27 @@ const Playground: NextPage = () => {
     [],
   );
 
-  const replyQuestion = useCallback(async (requestId: string, answers: string[][]) => {
-    const res = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/chat/question/${requestId}/reply`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answers }),
+  const replyQuestion = async (requestId: string, answers: string[][]) => {
+    if (!pendingQuestion || pendingQuestion.request_id !== requestId) throw new Error(t('qdock_retry_fail'));
+    await resourceContinuation.reply(pendingQuestion, answers, async () => {
+      const res = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/chat/question/${requestId}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+      });
+      await checkQuestionResponse(res, requestId, t('qdock_retry_fail'));
+      setPendingQuestion(current => current?.request_id === requestId ? null : current);
     });
-    if (res.ok) {
-      setPendingQuestion(null);
-    }
-  }, []);
+  };
 
   const rejectQuestion = useCallback(async (requestId: string) => {
     const res = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/chat/question/${requestId}/reject`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
     });
-    if (res.ok) {
-      setPendingQuestion(null);
-    }
-  }, []);
+    await checkQuestionResponse(res, requestId, t('qdock_retry_fail'));
+    setPendingQuestion(current => current?.request_id === requestId ? null : current);
+  }, [t]);
 
   // Fetch Data Sources
   const { data: dataSources, loading: _loadingSources } = useRequest(async () => {
@@ -3246,6 +3267,7 @@ const Playground: NextPage = () => {
     // Session-file sends travel via file_ids (+ display-safe task snapshot);
     // zero files keep the legacy payload byte-for-byte unchanged.
     const extInfo = extInfoForSend(baseExtInfo, filesAttachedThisSend);
+    resourceContinuation.capture(selectionKey(effectiveDb, effectiveKnowledge, effectiveSkill, effectiveModel), inputQuery);
     const selectParam = appCode === 'chat_react_agent' ? '' : appCode;
 
     // Snapshot the exact payload being sent (minus the per-run conv_uid, which
@@ -4017,6 +4039,8 @@ const Playground: NextPage = () => {
       }
     }
   };
+
+  continueResourceTurnRef.current = async text => { await handleStart(text); };
 
   /**
    * TaskFlow send path: resolve the runnable flow uid (templates are
@@ -5484,6 +5508,9 @@ const Playground: NextPage = () => {
                       {/* Human-in-the-loop Question Dock */}
                       {pendingQuestion && (
                         <div className='mb-3 w-full'>
+                          {resourceContinuation.resourcesChanged && <p role='status' className='mb-2 text-sm text-slate-500'>
+                            {t('chat_resources_changed_continuation')}
+                          </p>}
                           <QuestionDock
                             request={{
                               request_id: pendingQuestion.request_id,

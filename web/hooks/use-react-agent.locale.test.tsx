@@ -2,8 +2,19 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import i18n from '@/app/i18n';
 import useReActAgent from './use-react-agent';
+import useReActAgentChat from './use-react-agent-chat';
 
 afterEach(async () => { vi.unstubAllGlobals(); await i18n.changeLanguage('vi'); });
+
+it.each([
+  ['agent', useReActAgent], ['agent-chat', useReActAgentChat],
+] as const)('%s rejects an application failure even when question HTTP status is 200', async (_name, useAgent) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: false, data: null }) }));
+  const hook = renderHook(() => useAgent());
+  await expect(hook.result.current.replyQuestion('expired', [['yes']])).rejects.toThrow();
+  await expect(hook.result.current.rejectQuestion('expired')).rejects.toThrow();
+});
 
 it('sends the current locale for KB chat while retaining bindings and source text', async () => {
   const fetcher = vi.fn(async (_url: string, _options: RequestInit) => ({

@@ -495,6 +495,7 @@ export const CommonEn = {
   qdock_invalid:
     'Question {{n}} is malformed; its slot stays an empty answer. Answer other pages or skip to let the AI re-ask.',
   qdock_retry_fail: 'Failed to submit the question; retry or cancel.',
+  chat_resources_changed_continuation: 'Resources have changed. Submitting this answer will stop the previous run and continue in this conversation with the new selections.',
   // ── timeline question recap ──
   timeline_q_awaiting: 'Awaiting reply…',
   timeline_q_skipped: 'Skipped / unanswered',

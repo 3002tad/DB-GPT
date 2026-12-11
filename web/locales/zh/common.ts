@@ -497,6 +497,7 @@ export const CommonZh: Resources['translation'] = {
   qdock_submit: '提交',
   qdock_invalid: '第 {{n}} 项问题内容无效，该位置将保留为空答；你可以翻到其他题回答，或跳过让 AI 重新提问。',
   qdock_retry_fail: '问题未提交成功，请重试或取消。',
+  chat_resources_changed_continuation: 'Resources have changed. Submitting this answer will stop the previous run and continue in this conversation with the new selections.',
   // ── timeline question 回顾卡 ──
   timeline_q_awaiting: '等待回复…',
   timeline_q_skipped: '已跳过 / 未回答',

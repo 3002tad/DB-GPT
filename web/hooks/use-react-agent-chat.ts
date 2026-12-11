@@ -6,6 +6,7 @@
  */
 
 import { MessagePart, ToolPart } from '@/new-components/chat/content/OpenCodeSessionTurn';
+import { checkQuestionResponse } from '@/utils/question-session';
 import { ChatHistoryResponse } from '@/types/chat';
 import type { AgentCitation } from '@/utils/react-agent-final';
 import {
@@ -364,10 +365,11 @@ export function useReActAgentChat(options: UseReActAgentChatOptions = {}): UseRe
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answers }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setPendingQuestion(null);
+      await checkQuestionResponse(res, requestId);
+      setPendingQuestion(current => current?.request_id === requestId ? null : current);
     } catch (e) {
       console.error('replyQuestion failed:', e);
+      throw e;
     }
   }, []);
 
@@ -376,10 +378,11 @@ export function useReActAgentChat(options: UseReActAgentChatOptions = {}): UseRe
       const res = await fetch(`/api/v1/chat/question/${requestId}/reject`, {
         method: 'POST',
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setPendingQuestion(null);
+      await checkQuestionResponse(res, requestId);
+      setPendingQuestion(current => current?.request_id === requestId ? null : current);
     } catch (e) {
       console.error('rejectQuestion failed:', e);
+      throw e;
     }
   }, []);
 

@@ -10,6 +10,7 @@ import { AgentCitation, AgentFinalAnswer, decodeFinalEvent, decodeHistoryAnswer 
 import { ReActSSEState, SSEQuestionAskedEvent, createReActSSEState, parseSSELine } from '@/utils/react-sse-parser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import i18n from '@/app/i18n';
+import { checkQuestionResponse } from '@/utils/question-session';
 
 export interface ReActAgentRequest {
   user_input: string;
@@ -280,9 +281,8 @@ export function useReActAgent(options: UseReActAgentOptions = {}): UseReActAgent
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ answers }),
     });
-    if (res.ok) {
-      setPendingQuestion(null);
-    }
+    await checkQuestionResponse(res, requestId);
+    setPendingQuestion(current => current?.request_id === requestId ? null : current);
   }, []);
 
   const rejectQuestion = useCallback(async (requestId: string) => {
@@ -290,9 +290,8 @@ export function useReActAgent(options: UseReActAgentOptions = {}): UseReActAgent
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
     });
-    if (res.ok) {
-      setPendingQuestion(null);
-    }
+    await checkQuestionResponse(res, requestId);
+    setPendingQuestion(current => current?.request_id === requestId ? null : current);
   }, []);
 
   return {
