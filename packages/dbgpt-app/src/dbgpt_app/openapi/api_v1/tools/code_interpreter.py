@@ -270,7 +270,9 @@ def make_code_interpreter(
         work_dir = conversation_work_dir(react_state)
         capture_dir = os.path.join(work_dir, ".report-executions", uuid.uuid4().hex)
         os.makedirs(capture_dir, exist_ok=True)
-        files_before = await asyncio.to_thread(_workspace_files, work_dir)
+        files_before = await asyncio.to_thread(
+            _workspace_files, work_dir, track_writes=True
+        )
 
         preamble_lines = [
             "import json",
@@ -485,7 +487,9 @@ def make_code_interpreter(
                 }
             )
 
-        files_after = await asyncio.to_thread(_workspace_files, work_dir)
+        files_after = await asyncio.to_thread(
+            _workspace_files, work_dir, track_writes=True
+        )
         changed_files = {
             path
             for path, signature in files_after.items()

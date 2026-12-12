@@ -151,10 +151,10 @@ async def test_report_result_normalization_without_dbgpt(sandbox):
     response = await execute(
         {"conv_id": "standalone-result", "_report_artifact_sink": sink},
         "from decimal import Decimal\n"
-        "from datetime import date\n"
+        "from datetime import date, timedelta\n"
         "REPORT_RESULT = {'amount': Decimal('12.30'), 'day': date(2026, 10, 18),\n"
         "                 'scalar': np.int64(7), 'ok': np.bool_(True), 'missing': pd.NA,\n"
-        "                 'nonfinite': float('nan')}\nprint(result_json(REPORT_RESULT))\n"
+        "                 'nonfinite': float('nan'), 'duration': timedelta(seconds=1)}\nprint(result_json(REPORT_RESULT))\n"
         "from pathlib import Path\n"
         "Path(output_path('exports/result.json')).write_text(result_json(REPORT_RESULT), encoding='utf-8')",
     )
@@ -169,6 +169,7 @@ async def test_report_result_normalization_without_dbgpt(sandbox):
         "ok": True,
         "missing": None,
         "nonfinite": {"$number": "NaN"},
+        "duration": {"$duration_microseconds": 1000000},
     }
 
 

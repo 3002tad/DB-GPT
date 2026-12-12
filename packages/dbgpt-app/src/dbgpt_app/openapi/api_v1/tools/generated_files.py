@@ -3,11 +3,17 @@
 import hashlib
 import os
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict, Tuple, Union
 
 
-def snapshot_generated_files(directory: str) -> Dict[str, Tuple[int, str]]:
-    """Content signatures exclude execution controls and dependency/cache trees."""
+def snapshot_generated_files(
+    directory: str, *, track_writes: bool = False
+) -> Dict[str, Union[Tuple[int, str], Tuple[int, str, int, int]]]:
+    """Snapshot content, optionally tracking writes of identical output bytes.
+
+    Dependency/cache trees are excluded. Read-only consumers keep content-only
+    signatures; Python publication also observes file modification timestamps.
+    """
     files = {}
     ignored = {".report-executions", "__pycache__", ".git", ".venv", "node_modules"}
     for parent, directories, names in os.walk(directory, followlinks=False):
@@ -21,7 +27,19 @@ def snapshot_generated_files(directory: str) -> Dict[str, Tuple[int, str]]:
                 with path.open("rb") as stream:
                     for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                         digest.update(chunk)
-                files[str(path)] = (path.stat().st_size, digest.hexdigest())
+                stat = path.stat()
+                signature: Union[Tuple[int, str], Tuple[int, str, int, int]] = (
+                    stat.st_size, digest.hexdigest()
+                )
+                # A successful retry can rewrite exactly the bytes left by a
+                # failed producer. Content equality alone must not hide that
+                # output. Keep digest at index 1 for file evidence consumers.
+                if track_writes:
+                    signature = (
+                        stat.st_size, digest.hexdigest(),
+                        stat.st_mtime_ns, stat.st_ctime_ns,
+                    )
+                files[str(path)] = signature
             except OSError:
                 continue
     return files

@@ -99,6 +99,29 @@ async def test_failed_python_preserves_only_files_really_written(runtime):
 
 
 @pytest.mark.asyncio
+async def test_identical_chart_retry_publishes_only_after_success(runtime):
+    state = {"conv_id": "identical-chart-retry"}
+    run = inspect.unwrap(code_interpreter.make_code_interpreter(state))
+    code = (
+        "import base64\n"
+        "from pathlib import Path\n"
+        "Path(output_path('plots/retry.png')).write_bytes(base64.b64decode("
+        "'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='))\n"
+    )
+    failed = json.loads(await run(code=code + "raise RuntimeError('after save')"))
+    assert failed["success"] is False
+    assert not state.get("generated_images")
+    assert files(failed)[0]["producer_status"] == "failed"
+    succeeded = json.loads(await run(code=code + "print('saved')"))
+    images = [c["content"] for c in succeeded["chunks"] if c["output_type"] == "image"]
+    assert succeeded["success"] is True, succeeded
+    assert len(images) == 1
+    assert state["generated_images"] == images
+    read_only = json.loads(await run(code="print('retry.png')"))
+    assert not any(c["output_type"] == "image" for c in read_only["chunks"])
+
+
+@pytest.mark.asyncio
 async def test_shell_manifest_uses_disk_delta_not_redirection_or_traceback_text(runtime):
     run = inspect.unwrap(shell_interpreter.make_shell_interpreter({"conv_id": "shell-outputs"}))
     result = json.loads(await run(code=(
