@@ -2163,15 +2163,7 @@ const Playground: NextPage = () => {
     const lastRound = rounds[rounds.length - 1];
     return lastRound?.viewMsg?.id || null;
   }, [activeViewMsgId, rounds]);
-  const mobileFinancialPanel =
-    !isDesktopWidth &&
-    !rightPanelCollapsed &&
-    artifacts.some(
-      artifact =>
-        artifact.messageId === selectedViewMsgId &&
-        isFinancialReportReference(artifact.content) &&
-        artifact.content.published === true,
-    );
+  const mobileArtifactPanel = !isDesktopWidth && !rightPanelCollapsed;
 
   const parseCsvLine = (line: string) => {
     const result: string[] = [];
@@ -5164,9 +5156,9 @@ const Playground: NextPage = () => {
         },
       }}
     >
-      <div className='flex flex-1 min-h-0 h-full w-full bg-[#f7f7f9] dark:bg-[#0f1012] text-[#1a1b1e] dark:text-gray-200 font-sans overflow-hidden'>
+      <div className='dbgpt-chat flex flex-1 min-w-0 min-h-0 h-full w-full bg-[#f7f7f9] dark:bg-[#0f1012] text-[#1a1b1e] dark:text-gray-200 font-sans overflow-hidden'>
         {/* Main Content */}
-        <div className={`flex-1 min-h-0 flex flex-col relative overflow-hidden ${messages.length === 0 ? 'bg-gradient-light dark:bg-gradient-dark bg-cover bg-center' : 'bg-white dark:bg-[#111217]'}`}>
+        <div className={`flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden ${messages.length === 0 ? 'bg-gradient-light dark:bg-gradient-dark bg-cover bg-center' : 'bg-white dark:bg-[#111217]'}`}>
           {/* From Task Banner - shown when navigating from a scheduled task */}
           {router.query.from_task && <FromTaskBanner taskId={router.query.from_task as string} />}
           {conversationReadOnly && !historyLoading && (
@@ -5189,7 +5181,7 @@ const Playground: NextPage = () => {
           ) : messages.length > 0 ? (
             <div className={`flex-1 min-h-0 flex overflow-hidden ${rightPanelCollapsed ? 'justify-center' : ''}`}>
               <div
-                className={`${rightPanelCollapsed ? 'flex-1 max-w-[800px] xl:max-w-[1000px] 2xl:max-w-[1200px] min-[2200px]:max-w-[1600px] border-r-0' : 'flex-[2] min-w-0 border-r border-gray-200/80 dark:border-gray-800'} min-h-0 ${mobileFinancialPanel ? 'hidden' : 'flex'} flex-col overflow-hidden bg-white dark:bg-[#111217] transition-all duration-300 relative`}
+                className={`${rightPanelCollapsed ? 'flex-1 max-w-[800px] xl:max-w-[1000px] 2xl:max-w-[1200px] min-[2200px]:max-w-[1600px] border-r-0' : 'flex-[2] min-w-0 border-r border-gray-200/80 dark:border-gray-800'} min-h-0 ${mobileArtifactPanel ? 'hidden' : 'flex'} flex-col overflow-hidden bg-white dark:bg-[#111217] transition-all duration-300 relative`}
               >
                 <div ref={chatScrollRef} data-testid='conversation-content' className='flex-1 min-h-0 overflow-y-auto [overflow-anchor:none]'>
                   <div ref={chatContentRef} className='w-full max-w-[720px] xl:max-w-[880px] 2xl:max-w-[1040px] min-[2200px]:max-w-[1360px] mx-auto'>
@@ -6139,7 +6131,7 @@ const Playground: NextPage = () => {
                 data-testid='conversation-artifact-panel'
                 className={`${rightPanelCollapsed ? 'w-0 min-w-0 overflow-hidden opacity-0' : 'flex-[3] min-w-0 overflow-hidden'} min-h-0 bg-[#f8f8fb] dark:bg-[#0f1114] flex flex-col transition-all duration-300`}
               >
-                {mobileFinancialPanel && (
+                {mobileArtifactPanel && (
                   <button
                     type='button'
                     onClick={() => {

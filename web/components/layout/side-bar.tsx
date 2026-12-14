@@ -64,9 +64,9 @@ function smallMenuItemStyle(active?: boolean) {
   }`;
 }
 
-function SideBar() {
+function SideBar({ forceExpanded = false }: { forceExpanded?: boolean } = {}) {
   const {
-    isMenuExpand,
+    isMenuExpand: menuExpanded,
     setIsMenuExpand,
     mode,
     setMode,
@@ -78,6 +78,7 @@ function SideBar() {
     unviewedResults,
     clearConvAttention,
   } = useContext(ChatContext);
+  const isMenuExpand = forceExpanded || menuExpanded;
   const router = useRouter();
   const { pathname } = router;
   const { integrated, role, uiOrigin } = useFunnelmetryIdentity();
@@ -453,7 +454,7 @@ function SideBar() {
   // ============ COLLAPSED SIDEBAR ============
   if (!isMenuExpand) {
     return (
-      <div className='flex flex-col min-h-0 overflow-hidden pt-2 h-screen bg-[#f7f7f5] dark:bg-[#232734] animate-fade animate-duration-300'>
+      <div className='flex flex-col min-h-0 overflow-hidden pt-2 h-full bg-[#f7f7f5] dark:bg-[#232734] animate-fade animate-duration-300'>
         <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-default'>
           <div className='flex flex-col items-center pb-2'>
             <Tooltip title={t('Show_Sidebar')} placement='right'>
@@ -511,21 +512,21 @@ function SideBar() {
 
   // ============ EXPANDED SIDEBAR ============
   return (
-    <div className='flex flex-col h-screen min-h-0 overflow-hidden w-[240px] min-w-[240px] px-3 pt-2 bg-bar dark:bg-[#232734] animate-fade animate-duration-300'>
+    <div className='flex flex-col h-full min-h-0 overflow-hidden w-[240px] min-w-[240px] px-3 pt-2 bg-bar dark:bg-[#232734] animate-fade animate-duration-300'>
       {/* Collapse Toggle */}
       <div className='flex shrink-0 items-center justify-between h-9 mb-1 px-2'>
         {embedded ? <button type='button' onClick={returnToPipeline} aria-label='Về Funnelmetry'
           className='flex items-center gap-2 rounded-md py-1 text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400'>
           <HomeOutlined /> Về Funnelmetry
         </button> : <span />}
-        <Tooltip title={t('Close_Sidebar')}>
+        {!forceExpanded && <Tooltip title={t('Close_Sidebar')}>
           <div
             onClick={handleToggleMenu}
             className='flex items-center justify-center w-7 h-7 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-200 dark:hover:bg-gray-700 dark:hover:text-gray-300 cursor-pointer transition-colors'
           >
             <PanelLeft style={{ fontSize: 16 }} />
           </div>
-        </Tooltip>
+        </Tooltip>}
       </div>
 
       {/* New Task Button */}
@@ -695,14 +696,14 @@ function SideBar() {
               <GlobalOutlined />
             </button>
           </Popover>
-          <Popover content={t(isMenuExpand ? 'Close_Sidebar' : 'Show_Sidebar')}>
+          {!forceExpanded && <Popover content={t(isMenuExpand ? 'Close_Sidebar' : 'Show_Sidebar')}>
             <div
               className='flex-1 flex items-center justify-center cursor-pointer text-[17px] text-[#8b8b84] hover:text-[#1c1c1a] dark:hover:text-[#e6e4df] transition-colors'
               onClick={handleToggleMenu}
             >
               <PanelLeft />
             </div>
-          </Popover>
+          </Popover>}
         </div>
       </div>
     </div>

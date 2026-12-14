@@ -215,9 +215,9 @@ const DatasetsForEvaluation = () => {
         }
         className={`w-full h-full flex-1 flex flex-col ${styles['page-card']}`}
       >
-        <div className='flex h-full'>
+        <div className='flex flex-col md:flex-row h-full min-w-0 min-h-0'>
           {/* 左侧数据集列表 */}
-          <div className='w-1/4 pr-4 border-r flex flex-col'>
+          <div className='w-full md:w-1/4 h-48 md:h-full shrink-0 pb-4 md:pb-0 md:pr-4 border-b md:border-b-0 md:border-r flex flex-col min-h-0'>
             <Title level={5} className='mb-4'>
               {t('dataset_list')}
             </Title>
@@ -227,8 +227,8 @@ const DatasetsForEvaluation = () => {
           </div>
 
           {/* 右侧表数据 */}
-          <div className='w-3/4 pl-4 flex flex-col'>
-            <div className='flex justify-between items-center mb-4'>
+          <div className='w-full md:w-3/4 pt-4 md:pt-0 md:pl-4 flex flex-1 flex-col min-w-0 min-h-0'>
+            <div className='flex flex-wrap gap-2 justify-between items-center mb-4'>
               <Title level={5} className='mb-0'>
                 {t('table_data')}
                 <span className='font-normal text-sm'>{t('only_show_first_10_data')}</span>

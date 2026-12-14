@@ -1,7 +1,7 @@
-import { uiText } from '@/hooks/use-ui-text';
 import { ChatContext } from '@/app/chat-context';
 import { apiInterceptors, getFlowById, getFlowTemplates, getTaskflowNodeKinds, importFlow } from '@/client/api';
 import { getDbList } from '@/client/api/request';
+import ResponsiveWorkbench from '@/components/layout/responsive-workbench';
 import ConversationPanel from '@/components/taskflow/editor/ConversationPanel';
 import DebugDrawer from '@/components/taskflow/editor/DebugDrawer';
 import InsertEdge from '@/components/taskflow/editor/InsertEdge';
@@ -9,6 +9,7 @@ import NodePalette from '@/components/taskflow/editor/NodePalette';
 import PropertyPanel from '@/components/taskflow/editor/PropertyPanel';
 import TaskflowNodeCard, { TaskflowNodeCardData } from '@/components/taskflow/editor/TaskflowNodeCard';
 import { useTaskflowConversation } from '@/hooks/use-taskflow-conversation';
+import { uiText } from '@/hooks/use-ui-text';
 import type { IFlow, IFlowUpdateParam } from '@/types/flow';
 import type { ITaskflowDSL, ITaskflowNode, ITaskflowNodeKind } from '@/types/taskflow';
 import type { EditingSnapshot } from '@/types/taskflow-generation';
@@ -47,7 +48,7 @@ function summaryOf(node: ITaskflowNode, spec: ITaskflowNodeKind | undefined, lan
         ? `${config.datasource} · ≤${config.max_rows ?? 1000} ${tr('行', 'rows')}`
         : tr('未选择数据源', 'No datasource selected');
     case 'file_data':
-      return config.file_name || (tr('未配置文件', 'No file configured'));
+      return config.file_name || tr('未配置文件', 'No file configured');
     case 'agent': {
       const goal = (config.goal || '').trim();
       const short = goal.length > 20 ? `${goal.slice(0, 20)}…` : goal;
@@ -62,7 +63,7 @@ function summaryOf(node: ITaskflowNode, spec: ITaskflowNodeKind | undefined, lan
     case 'visualize':
       return tr('最多 {{count}} 张图表', 'Up to {{count}} charts').replace('{{count}}', String(config.max_charts ?? 4));
     case 'human_confirm':
-      return config.message || (tr('人工检查后继续', 'Continue after review'));
+      return config.message || tr('人工检查后继续', 'Continue after review');
     case 'report':
       return tr('生成结构化分析报告', 'Generate a structured report');
     case 'output':
@@ -388,16 +389,16 @@ function TaskflowEditor() {
   }, [flowMeta, t]);
 
   return (
-    <div className='flex flex-col h-screen overflow-hidden bg-gray-50 dark:bg-[#101114]'>
+    <div className='flex flex-col h-full min-h-0 overflow-hidden bg-gray-50 dark:bg-[#101114]'>
       {/* Top bar */}
-      <div className='h-[54px] flex-none flex items-center gap-2.5 px-4 border-b border-gray-100 dark:border-white/10 bg-white dark:bg-[#16171a]'>
+      <div className='dbgpt-workflow-toolbar min-h-[54px] flex-none flex flex-wrap items-center gap-2.5 px-3 py-2 border-b border-gray-100 dark:border-white/10 bg-white dark:bg-[#16171a]'>
         <Button type='text' icon={<ArrowLeftOutlined />} onClick={() => router.push('/construct/taskflow')} />
         <Input
           variant='borderless'
           value={flowMeta.label}
           placeholder={t('taskflow_untitled') as string}
           onChange={e => setFlowMeta(prev => ({ ...prev, label: e.target.value }))}
-          className='!w-56 !text-[15px] !font-bold'
+          className='!w-full sm:!w-56 !text-[15px] !font-bold'
         />
         {stateTag}
         {conversation.session?.dirty && <Tag>{tr('未保存修改', 'Unsaved changes')}</Tag>}
@@ -411,7 +412,7 @@ function TaskflowEditor() {
         {scopedDatabaseNodes.length > 0 && (
           <Select
             aria-label={tr('流程数据源', 'Workflow datasource')}
-            className='!w-52 flex-none'
+            className='!w-full sm:!w-52 flex-none'
             placeholder={tr('选择流程数据源', 'Select workflow database')}
             value={sharedDatabase}
             options={databaseOptions}
@@ -455,84 +456,114 @@ function TaskflowEditor() {
       </div>
 
       {/* Body: palette / canvas / property */}
-      <div className='flex-1 flex min-h-0'>
-        <ConversationPanel
-          session={conversation.session}
-          busy={conversation.busy}
-          error={conversation.error}
-          selectedId={selectedId}
-          models={modelList ?? []}
-          defaultModel={model}
-          onRefreshModels={refreshModelList}
-          onSend={(text, chosenModel, local, replace, answers) =>
-            conversation.send(text, chosenModel, local, replace, answers, selectedId)
-          }
-          onAction={action => void conversation.action(action)}
-          onSelect={setSelectedId}
-        />
-        {showPalette && <NodePalette manifest={manifest} onAdd={kind => addNode(kind)} />}
-        <div className='flex-1 min-w-0 relative'>
-          <div className='absolute top-0 left-0 right-0 z-10 px-4 py-2 text-[11.5px] text-gray-400 bg-gray-50/80 dark:bg-[#101114]/80 backdrop-blur'>
-            <b className='text-gray-500 font-semibold'>{t('taskflow_editor')}</b>
-            <span className='ml-2'>{t('taskflow_canvas_hint')}</span>
-            <Button size='small' type='text' className='!ml-2' onClick={() => setShowPalette(prev => !prev)}>
-              {showPalette ? tr('收起节点库', 'Hide nodes') : tr('添加节点', 'Add node')}
-            </Button>
-          </div>
-          <ReactFlow
-            nodes={rfNodes}
-            edges={rfEdges}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
-            onNodeClick={(_, node) => setSelectedId(node.id)}
-            onPaneClick={() => setSelectedId(null)}
-            fitView
-            minZoom={0.4}
-            maxZoom={1.5}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            proOptions={{ hideAttribution: true }}
-          >
-            <FitWorkflow nodeIds={orderedNodes.map(node => node.id).join(',')} />
-            <Background gap={22} size={1} className='!stroke-gray-200 dark:!stroke-gray-700' />
-            <Controls showInteractive={false} />
-          </ReactFlow>
-          {/* Insert-kind menu (anchored near top center for simplicity) */}
-          {insertRequest && (
-            <div className='absolute left-1/2 top-16 -translate-x-1/2 z-20 bg-white dark:bg-[#1f2126] border border-gray-100 dark:border-white/10 rounded-xl shadow-lg p-2 w-64'>
-              <div className='text-[11px] font-semibold text-gray-400 px-2 py-1'>{t('taskflow_insert_node')}</div>
-              {(manifest ?? [])
-                .filter(item => item.group !== 'boundary')
-                .map(item => (
-                  <button
-                    key={item.kind}
-                    className='w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 text-left'
-                    onClick={() => {
-                      addNode(item, insertRequest);
-                      setInsertRequest(null);
-                    }}
-                  >
-                    <span className='text-sm'>{item.icon}</span>
-                    <span className='text-[12.5px] text-gray-700 dark:text-gray-200'>
-                      {tr(item.label, item.label_en)}
-                    </span>
-                  </button>
-                ))}
-              <button
-                className='w-full text-center text-[11px] text-gray-400 py-1 hover:text-gray-600'
-                onClick={() => setInsertRequest(null)}
-              >
-                {t('cancel')}
-              </button>
-            </div>
-          )}
-        </div>
-        <PropertyPanel
-          node={selectedNode}
-          spec={kindSpecOf(manifest, selectedNode?.kind ?? '')}
-          onChange={updateNode}
-        />
-      </div>
+      <ResponsiveWorkbench
+        defaultPane='canvas'
+        label={t('taskflow_editor')}
+        panes={[
+          {
+            key: 'conversation',
+            label: t('workflow_panel_conversation'),
+            content: (
+              <ConversationPanel
+                session={conversation.session}
+                busy={conversation.busy}
+                error={conversation.error}
+                selectedId={selectedId}
+                models={modelList ?? []}
+                defaultModel={model}
+                onRefreshModels={refreshModelList}
+                onSend={(text, chosenModel, local, replace, answers) =>
+                  conversation.send(text, chosenModel, local, replace, answers, selectedId)
+                }
+                onAction={action => void conversation.action(action)}
+                onSelect={setSelectedId}
+              />
+            ),
+          },
+          ...(showPalette
+            ? [
+                {
+                  key: 'palette',
+                  label: t('taskflow_insert_node'),
+                  content: <NodePalette manifest={manifest} onAdd={kind => addNode(kind)} />,
+                },
+              ]
+            : []),
+          {
+            key: 'canvas',
+            label: t('workflow_panel_canvas'),
+            content: (
+              <div className='flex-1 min-w-0 relative'>
+                <div className='absolute top-0 left-0 right-0 z-10 px-4 py-2 text-[11.5px] text-gray-400 bg-gray-50/80 dark:bg-[#101114]/80 backdrop-blur'>
+                  <b className='text-gray-500 font-semibold'>{t('taskflow_editor')}</b>
+                  <span className='ml-2'>{t('taskflow_canvas_hint')}</span>
+                  <Button size='small' type='text' className='!ml-2' onClick={() => setShowPalette(prev => !prev)}>
+                    {showPalette ? tr('收起节点库', 'Hide nodes') : tr('添加节点', 'Add node')}
+                  </Button>
+                </div>
+                <ReactFlow
+                  nodes={rfNodes}
+                  edges={rfEdges}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  onNodeClick={(_, node) => setSelectedId(node.id)}
+                  onPaneClick={() => setSelectedId(null)}
+                  fitView
+                  minZoom={0.4}
+                  maxZoom={1.5}
+                  nodesDraggable={false}
+                  nodesConnectable={false}
+                  proOptions={{ hideAttribution: true }}
+                >
+                  <FitWorkflow nodeIds={orderedNodes.map(node => node.id).join(',')} />
+                  <Background gap={22} size={1} className='!stroke-gray-200 dark:!stroke-gray-700' />
+                  <Controls showInteractive={false} />
+                </ReactFlow>
+                {/* Insert-kind menu (anchored near top center for simplicity) */}
+                {insertRequest && (
+                  <div className='absolute left-1/2 top-16 -translate-x-1/2 z-20 bg-white dark:bg-[#1f2126] border border-gray-100 dark:border-white/10 rounded-xl shadow-lg p-2 w-64'>
+                    <div className='text-[11px] font-semibold text-gray-400 px-2 py-1'>{t('taskflow_insert_node')}</div>
+                    {(manifest ?? [])
+                      .filter(item => item.group !== 'boundary')
+                      .map(item => (
+                        <button
+                          key={item.kind}
+                          className='w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 text-left'
+                          onClick={() => {
+                            addNode(item, insertRequest);
+                            setInsertRequest(null);
+                          }}
+                        >
+                          <span className='text-sm'>{item.icon}</span>
+                          <span className='text-[12.5px] text-gray-700 dark:text-gray-200'>
+                            {tr(item.label, item.label_en)}
+                          </span>
+                        </button>
+                      ))}
+                    <button
+                      className='w-full text-center text-[11px] text-gray-400 py-1 hover:text-gray-600'
+                      onClick={() => setInsertRequest(null)}
+                    >
+                      {t('cancel')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: 'properties',
+            label: t('workflow_panel_properties'),
+            content: (
+              <PropertyPanel
+                node={selectedNode}
+                spec={kindSpecOf(manifest, selectedNode?.kind ?? '')}
+                onChange={updateNode}
+              />
+            ),
+          },
+        ]}
+      />
 
       <DebugDrawer
         open={debugOpen}

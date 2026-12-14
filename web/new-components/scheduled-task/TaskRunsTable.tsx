@@ -126,7 +126,8 @@ const TaskRunsTable: React.FC<TaskRunsTableProps> = ({ taskId, dashboardId }) =>
         </Button>
       </div>
 
-      <div className='overflow-hidden rounded-xl border border-gray-100 dark:border-gray-700/50'>
+      <div tabIndex={0} role='region' aria-label={t('scheduled.detail.historyTitle')} className='dbgpt-data-scroll overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-700/50'>
+        <div className='min-w-[640px]'>
         {/* 表头 */}
         <div className='grid grid-cols-[80px_160px_70px_1fr_70px] gap-2 px-4 py-2.5 text-[12px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider bg-gray-50/60 dark:bg-[#1a1f2e]/60 border-b border-gray-100 dark:border-gray-700/50'>
           <div>{t('scheduled.runs.colStatus')}</div>
@@ -204,6 +205,7 @@ const TaskRunsTable: React.FC<TaskRunsTableProps> = ({ taskId, dashboardId }) =>
             </div>
           );
         })}
+        </div>
       </div>
     </div>
   );

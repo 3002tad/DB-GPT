@@ -279,8 +279,8 @@ export default function AppContent() {
     <ConstructLayout>
       <Spin spinning={spinning}>
         <div className='min-h-full w-full p-4 md:p-6'>
-          <div className='flex justify-between items-center mb-6'>
-            <div className='flex items-center gap-4'>
+          <div className='flex flex-wrap justify-between items-center gap-3 mb-6'>
+            <div className='flex flex-wrap items-center gap-3'>
               <Segmented
                 className='backdrop-filter h-10 backdrop-blur-lg bg-white bg-opacity-30 border border-white rounded-lg shadow p-1 dark:border-[#6f7f95] dark:bg-[#6f7f95] dark:bg-opacity-60'
                 options={items as any}

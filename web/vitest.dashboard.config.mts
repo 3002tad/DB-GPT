@@ -17,6 +17,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./new-components/dashboard/test-setup.ts'],
     include: [
+      './components/layout/responsive-navigation.test.tsx',
+      './components/layout/responsive-workbench.test.tsx',
       './utils/conversation-run-registry.test.ts',
       './hooks/use-running-history.test.tsx',
       './hooks/use-question-resource-continuation.test.tsx',

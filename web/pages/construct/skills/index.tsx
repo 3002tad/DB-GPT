@@ -353,14 +353,14 @@ function Skills() {
           </div>
 
           {/* Controls bar */}
-          <div className='flex items-center gap-3 mb-6'>
+          <div className='flex flex-wrap items-center gap-3 mb-6'>
             <Input
               prefix={<SearchOutlined className='text-gray-400' />}
               placeholder={t('skills_search_placeholder')}
               value={searchValue}
               onChange={e => setSearchValue(e.target.value)}
               allowClear
-              className='w-[240px] h-[36px] backdrop-filter backdrop-blur-lg bg-white bg-opacity-30 border border-gray-200 rounded-lg dark:border-[#6f7f95] dark:bg-[#6f7f95] dark:bg-opacity-60'
+              className='w-full sm:w-[240px] h-[36px] backdrop-filter backdrop-blur-lg bg-white bg-opacity-30 border border-gray-200 rounded-lg dark:border-[#6f7f95] dark:bg-[#6f7f95] dark:bg-opacity-60'
             />
             <Tag
               className='cursor-pointer select-none px-3 py-1 rounded-lg text-sm'
@@ -449,16 +449,16 @@ function Skills() {
         open={detailOpen}
         onCancel={handleCloseDetail}
         footer={null}
-        width='80vw'
+        width='calc(100vw - 24px)'
         style={{ maxWidth: 1000, top: 40 }}
         closable={false}
         styles={{ body: { padding: 0 } }}
         destroyOnClose
       >
         {/* Modal Header */}
-        <div className='flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-700'>
-          <div className='flex items-center gap-2'>
-            <span className='font-semibold text-base text-gray-900 dark:text-white'>
+        <div className='flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-3 border-b border-gray-100 dark:border-gray-700'>
+          <div className='flex min-w-0 flex-wrap items-center gap-2'>
+            <span className='break-all font-semibold text-base text-gray-900 dark:text-white'>
               {selectedSkill?.name || ''}.skill
             </span>
             <Tag color='blue' className='text-xs'>
@@ -486,9 +486,9 @@ function Skills() {
 
         {/* Modal Body */}
         <Spin spinning={detailLoading}>
-          <div className='flex' style={{ minHeight: 480 }}>
+          <div className='flex flex-col md:flex-row' style={{ minHeight: 480 }}>
             {/* Left sidebar — file tree */}
-            <div className='w-[220px] border-r border-gray-100 dark:border-gray-700 p-3 overflow-y-auto bg-gray-50 dark:bg-[#2a2f38]'>
+            <div className='w-full md:w-[220px] shrink-0 max-h-48 md:max-h-none border-r border-gray-100 dark:border-gray-700 p-3 overflow-y-auto bg-gray-50 dark:bg-[#2a2f38]'>
               {treeData.length > 0 ? (
                 <Tree
                   showLine

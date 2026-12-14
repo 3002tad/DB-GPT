@@ -44,7 +44,7 @@ const BlurredCard: React.FC<{
   }
 
   return (
-    <div className={cls('hover-underline-gradient flex justify-center mt-6 relative group w-1/3 px-2 mb-6', className)}>
+    <div className={cls('hover-underline-gradient flex justify-center mt-6 relative group w-full sm:w-1/2 lg:w-1/3 px-2 mb-6', className)}>
       <div
         onClick={onClick}
         className='backdrop-filter backdrop-blur-lg cursor-pointer  bg-white bg-opacity-70 border-2 border-white rounded-lg shadow p-4 relative w-full h-full dark:border-[#6f7f95] dark:bg-[#6f7f95] dark:bg-opacity-60'

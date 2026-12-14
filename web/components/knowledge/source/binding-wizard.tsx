@@ -208,7 +208,7 @@ export function BindingWizard({
 
       {/* Step 0: pick entry — builtin ingest first, then external connectors */}
       {step === 0 && (
-        <div className='grid grid-cols-3 gap-3 py-2'>
+        <div className='grid grid-cols-1 sm:grid-cols-3 gap-3 py-2'>
           <div className='col-span-full text-xs text-gray-400'>{t('ks_builtin_section')}</div>
           <div
             data-testid='builtin-local'
@@ -442,7 +442,7 @@ export function BindingWizard({
       {step === 3 && createdId && (
         <div className='py-2'>
           <Form form={form} layout='vertical'>
-            <div className='grid grid-cols-3 gap-3'>
+            <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
               <Form.Item label={t('ks_schedule')} name='interval_minutes' initialValue={60}>
                 <Select
                   options={[

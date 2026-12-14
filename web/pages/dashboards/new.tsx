@@ -181,7 +181,7 @@ export default function DashboardCreatePage() {
         <title>{dt('新建看板 · DB-GPT')}</title>
       </Head>
       <div className='mx-auto max-w-4xl space-y-5'>
-        <div className='flex items-center justify-between gap-4'>
+        <div className='flex flex-wrap items-center justify-between gap-4'>
           <div>
             <h1 className='text-xl font-semibold'>{dt('新建看板')}</h1>
             <p className='mt-2 text-sm text-gray-500'>{dt('选择数据，描述要分析的问题，确认计划后生成图表。')}</p>

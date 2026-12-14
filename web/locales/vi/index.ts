@@ -2,6 +2,9 @@ import upstreamVi from './upstream-integration';
 
 // Missing translations deliberately fall back to English in app/i18n.ts.
 const vi: Record<string, string> = {
+  workflow_panel_conversation: 'Trao đổi với Agent',
+  workflow_panel_canvas: 'Sơ đồ luồng',
+  workflow_panel_properties: 'Thuộc tính bước',
   popup_invalid_headers: 'Headers phải là JSON hợp lệ.',
   popup_invalid_mapping: 'Ánh xạ phản hồi phải là JSON hợp lệ.',
   popup_evaluation_failed: 'Không thể tải danh sách đánh giá.',

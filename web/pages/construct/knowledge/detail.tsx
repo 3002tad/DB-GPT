@@ -344,9 +344,9 @@ export default function KnowledgeDetailPage() {
 
           {/* Side-by-side: Source | Chunks */}
           {selectedFilePath ? (
-            <div className='flex-1 flex overflow-hidden'>
+            <div className='flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden'>
               {/* Left: Source file */}
-              <div className='w-1/2 min-w-0 border-r dark:border-gray-700 flex flex-col overflow-hidden'>
+              <div className='w-full md:w-1/2 flex-1 min-h-0 min-w-0 border-r dark:border-gray-700 flex flex-col overflow-hidden'>
                 <div className='px-3 py-2 text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider border-b dark:border-gray-700 bg-gray-50 dark:bg-[#1e2130]'>
                   {t('Source_View')}
                 </div>
@@ -357,7 +357,7 @@ export default function KnowledgeDetailPage() {
                 </div>
               </div>
               {/* Right: Chunks */}
-              <div className='w-1/2 min-w-0 flex flex-col overflow-hidden'>
+              <div className='w-full md:w-1/2 flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden'>
                 <div className='px-3 py-2 text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider border-b dark:border-gray-700 bg-gray-50 dark:bg-[#1e2130]'>
                   {t('Chunks_View')}
                 </div>
@@ -561,8 +561,8 @@ export default function KnowledgeDetailPage() {
   return (
     <div className='h-full flex flex-col'>
       {/* Header */}
-      <div className='flex items-center justify-between px-4 py-3 border-b dark:border-gray-700 bg-white dark:bg-[#232734]'>
-        <div className='flex items-center gap-3'>
+      <div className='flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-3 border-b dark:border-gray-700 bg-white dark:bg-[#232734]'>
+        <div className='w-full md:w-auto min-w-0 flex items-center gap-3'>
           <Button
             type='text'
             icon={<ArrowLeftOutlined />}
@@ -570,6 +570,7 @@ export default function KnowledgeDetailPage() {
             className='text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
           />
           <Tabs
+            className='min-w-0 flex-1'
             activeKey={viewTab}
             onChange={handleTabChange}
             size='small'
@@ -632,7 +633,7 @@ export default function KnowledgeDetailPage() {
           />
         </div>
         <div>
-          <h2 className='text-base font-semibold text-gray-800 dark:text-gray-200 m-0'>
+          <h2 className='break-all text-base font-semibold text-gray-800 dark:text-gray-200 m-0'>
             {selectedDoc && viewTab === 'files' ? selectedDoc.doc_name : currentSpace?.name || spaceName}
           </h2>
           <p className='text-xs text-gray-400 dark:text-gray-500 m-0 mt-0.5 truncate max-w-[400px]'>

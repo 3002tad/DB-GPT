@@ -29,7 +29,7 @@ const AgentSelect: React.FC<AgentSelectProps> = ({
 }) => {
   return (
     <Checkbox.Group
-      className='grid grid-cols-4 gap-4'
+      className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'
       onChange={(checkedValues: string[]) => {
         if ('single_agent' === teamMode) {
           const lastSelected = checkedValues.find(v => !value?.includes(v));
@@ -43,7 +43,7 @@ const AgentSelect: React.FC<AgentSelectProps> = ({
       {agents.map(item => {
         return (
           <div
-            className={`flex grow h-8 items-center px-3 border ${
+            className={`flex grow min-h-8 items-center px-3 py-1 border ${
               item.name === selectedTab ? 'border-[#0c75fc]' : 'border-[#d6d8da]'
             } rounded-md hover:border-[#0c75fc] cursor-pointer`}
             key={item.name}

@@ -186,7 +186,7 @@ export default function ApprovalSettingsPage() {
   if (!view) return <div className='p-8 text-sm text-[#8b8b84]'>{t('setting_loading')}{error && `（${error}）`}</div>;
 
   return (
-    <div className='mx-auto max-w-[860px] space-y-4 p-6 pb-24'>
+    <div className='mx-auto h-full w-full min-h-0 overflow-y-auto max-w-[860px] space-y-4 p-3 sm:p-6 pb-24'>
       <div className='flex items-center gap-2'>
         <WarningOutlined className='text-[#dc2626]' />
         <h1 className='text-[17px] font-semibold text-[#1c1c1a] dark:text-[#e6e4df]'>{t('setting_title')}</h1>

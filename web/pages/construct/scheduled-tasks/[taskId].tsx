@@ -105,7 +105,7 @@ function ScheduledTaskDetail() {
 
   return (
     <ConstructLayout className='scrollable-tabs'>
-      <div className='relative w-full bg-gradient-to-b from-[#f7f8fc] via-white to-[#f7f8fc] dark:from-[#1c2333] dark:via-[#1c2333] dark:to-[#161b29]'>
+      <div className='relative w-full break-words [overflow-wrap:anywhere] bg-gradient-to-b from-[#f7f8fc] via-white to-[#f7f8fc] dark:from-[#1c2333] dark:via-[#1c2333] dark:to-[#161b29]'>
         <div className='max-w-[1400px] mx-auto p-4 md:p-6 lg:p-8'>
           {/* ── 返回 ── */}
           <Button

@@ -141,9 +141,9 @@ const ResourcesCardV2: React.FC<{
   }, [resourcesTabs]);
 
   return (
-    <div className='flex flex-1 px-3 py-4 border border-[#d6d8da] rounded-md' style={{ minHeight: '450px' }}>
+    <div className='flex flex-col md:flex-row flex-1 min-w-0 px-3 py-4 border border-[#d6d8da] rounded-md' style={{ minHeight: '450px' }}>
       {/* Resource list on the left */}
-      <div className='flex flex-col w-40 h-full'>
+      <div className='flex flex-col w-full md:w-40 h-48 md:h-full shrink-0'>
         {/* Resource type filter */}
         <Select
           options={resourceTypeOptions}
@@ -261,7 +261,7 @@ const ResourcesCardV2: React.FC<{
 
       {/* Resource configuration on the right */}
 
-      <div className='flex flex-1 ml-6' style={{ minHeight: '430px', overflowY: 'auto' }}>
+      <div className='flex flex-1 min-w-0 mt-4 md:mt-0 md:ml-6' style={{ minHeight: '430px', overflowY: 'auto' }}>
         {filterResourcesTabs && filterResourcesTabs?.length > 0 ? (
           <div className='flex flex-1'>
             {filterResourcesTabs?.map(item => (

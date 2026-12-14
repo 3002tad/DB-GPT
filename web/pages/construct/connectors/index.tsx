@@ -259,7 +259,7 @@ function Connectors() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               allowClear
-              className='w-[280px] h-[36px] backdrop-filter backdrop-blur-lg bg-white bg-opacity-60 border border-gray-200 rounded-lg dark:border-[#6f7f95] dark:bg-[#6f7f95] dark:bg-opacity-60'
+              className='w-full sm:w-[280px] h-[36px] backdrop-filter backdrop-blur-lg bg-white bg-opacity-60 border border-gray-200 rounded-lg dark:border-[#6f7f95] dark:bg-[#6f7f95] dark:bg-opacity-60'
             />
 
             <Segmented
@@ -283,7 +283,7 @@ function Connectors() {
                   value: 'attention',
                 },
               ]}
-              className='!bg-white/60 backdrop-blur-md rounded-lg dark:!bg-[#6f7f95]/40'
+              className='dbgpt-filter-scroll max-w-full overflow-x-auto !bg-white/60 backdrop-blur-md rounded-lg dark:!bg-[#6f7f95]/40'
             />
           </div>
 

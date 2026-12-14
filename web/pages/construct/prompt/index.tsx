@@ -151,7 +151,7 @@ const Prompt = () => {
   return (
     <ConstructLayout>
       <div className={`px-6 py-2 ${styles['prompt-container']} md:p-6 min-h-full`}>
-        <div className='flex justify-between items-center mb-6'>
+        <div className='flex flex-wrap gap-3 justify-between items-center mb-6'>
           <div className='flex items-center gap-4'>
             <Segmented
               className='backdrop-filter backdrop-blur-lg bg-white bg-opacity-30 border-2 border-white rounded-lg shadow p-1 dark:border-[#6f7f95] dark:bg-[#6f7f95] dark:bg-opacity-60'

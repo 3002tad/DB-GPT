@@ -139,7 +139,7 @@ export default function WikiSidebar(props: WikiSidebarProps) {
   }, [categories, expanded, childrenByPath, childLoading, contentTab, t]);
 
   return (
-    <div className='w-[290px] min-w-[290px] border-r dark:border-gray-700 bg-white dark:bg-[#1e2130] flex flex-col overflow-hidden'>
+    <div className='w-full md:w-[290px] md:min-w-[290px] h-56 md:h-auto shrink-0 border-r dark:border-gray-700 bg-white dark:bg-[#1e2130] flex flex-col overflow-hidden'>
       {/* Status + generate */}
       <div className='px-3 pt-3 flex items-center gap-2 flex-wrap'>
         {status && status.pending_tasks > 0 ? (

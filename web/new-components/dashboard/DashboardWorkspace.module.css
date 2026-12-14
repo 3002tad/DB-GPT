@@ -1336,11 +1336,8 @@
     display: none;
   }
 
-  .toolbarActions
-    :global(.ant-btn:nth-of-type(-n + 3)):not(.layoutTemplateButton):not([aria-label='显示导航']):not(
-      [aria-label='恢复任务分栏']
-    ) {
-    display: none;
+  .toolbarActions {
+    flex-wrap: wrap;
   }
 
   .filterBar {
@@ -1519,4 +1516,13 @@
     flex: 1 1 auto;
     min-height: 94px;
   }
+}
+
+@media (max-width: 767px) {
+  .editorRoot { min-height: 0; }
+  .topbar { flex-wrap: wrap; flex-shrink: 0; max-height: 40dvh; overflow-y: auto; }
+  .toolbarActions { justify-content: flex-start; }
+  .panel { max-width: calc(100% - 36px) !important; }
+  .filterItem { min-width: 0; flex-basis: 100%; }
+  .filterItem :global(.ant-select) { max-width: 100%; }
 }

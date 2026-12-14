@@ -326,9 +326,9 @@ const EmbeddedChat: React.FC<EmbeddedChatProps> = ({ spaceName }) => {
     );
 
   return (
-    <div className='h-full flex bg-white dark:bg-[#232734]'>
+    <div className='h-full min-h-0 flex flex-col md:flex-row bg-white dark:bg-[#232734]'>
       {/* Left: Chat area */}
-      <div className='flex-1 min-w-0 flex flex-col'>
+      <div className='flex-1 min-h-0 min-w-0 flex flex-col'>
         <div ref={scrollRef} className='flex-1 overflow-auto'>
           <div className='max-w-4xl mx-auto py-4 space-y-6 px-4'>
             {history.length === 0 && !streamingTurn ? (
@@ -459,7 +459,7 @@ const EmbeddedChat: React.FC<EmbeddedChatProps> = ({ spaceName }) => {
 
       {/* Right: References Panel */}
       {references.length > 0 && !rightPanelCollapsed && (
-        <div className='w-[360px] min-w-[360px] border-l dark:border-gray-700 flex flex-col bg-gray-50 dark:bg-[#1e2130] overflow-hidden'>
+        <div className='w-full md:w-[360px] md:min-w-[360px] h-56 md:h-auto shrink-0 border-l dark:border-gray-700 flex flex-col bg-gray-50 dark:bg-[#1e2130] overflow-hidden'>
           {/* Header */}
           <div className='flex items-center justify-between px-3 py-2.5 border-b dark:border-gray-700 bg-white dark:bg-[#232734]'>
             <div className='flex items-center gap-2 min-w-0'>

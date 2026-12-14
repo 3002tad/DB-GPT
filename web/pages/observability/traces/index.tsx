@@ -35,14 +35,14 @@ export default function ObservabilityTracesPage() {
 
   return (
     <div className='flex flex-col h-full w-full dark:bg-gradient-dark bg-gradient-light'>
-      <div className='flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800'>
+      <div className='flex flex-wrap gap-3 items-center justify-between px-3 sm:px-6 py-5 border-b border-gray-100 dark:border-gray-800'>
         <h1 className='text-xl font-semibold text-gray-800 dark:text-gray-100'>
           {t('observability_traces') || 'Observability · Traces'}
         </h1>
         <Input
           placeholder={t('observability_filter_status') || 'filter status: OK / ERROR'}
           allowClear
-          className='w-[220px]'
+          className='w-full sm:w-[220px]'
           onChange={e => {
             const v = e.target.value?.trim().toUpperCase();
             setStatus(v && (v === 'OK' || v === 'ERROR') ? v : undefined);

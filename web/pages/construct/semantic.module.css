@@ -483,6 +483,7 @@
   }
   .tools {
     width: 100%;
+    flex-wrap: wrap;
   }
   .search {
     width: 100%;

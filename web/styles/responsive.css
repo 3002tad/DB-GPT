@@ -1,0 +1,143 @@
+/* Workspace sizing also applies when DB-GPT is embedded in Pipeline. */
+.dbgpt-workspace {
+  height: 100dvh;
+}
+.dbgpt-mobile-header {
+  min-height: 48px;
+  padding-top: env(safe-area-inset-top);
+}
+.dbgpt-mobile-header button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 767px) {
+  .dbgpt-main .construct-tabs > .ant-tabs-nav {
+    height: 48px;
+    padding-inline: 12px;
+  }
+  .dbgpt-main .construct-tabs .ant-tabs-tab {
+    padding-block: 10px;
+  }
+  .dbgpt-main .construct-tabs .ant-tabs-tab + .ant-tabs-tab {
+    margin-left: 20px;
+  }
+  .dbgpt-main .construct-tabs > .ant-tabs-content-holder {
+    min-width: 0;
+    overflow: auto;
+  }
+  .dbgpt-main .construct-tabs .ant-tabs-tabpane > div {
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+  .dbgpt-main .construct-tabs .grid.grid-cols-2,
+  .dbgpt-main .construct-tabs .grid.grid-cols-3,
+  .dbgpt-main .construct-tabs .grid.grid-cols-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Wide data belongs to a scrollable table, not the viewport. */
+  .dbgpt-main .ant-table-wrapper {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .dbgpt-main .ant-table-content,
+  .dbgpt-main .ant-table-body {
+    overflow-x: auto !important;
+  }
+  .dbgpt-main .ant-table-content > table {
+    min-width: 560px;
+  }
+  .dbgpt-main .ant-form-item-row,
+  .ant-modal .ant-form-item-row,
+  .ant-drawer .ant-form-item-row {
+    flex-direction: column;
+  }
+  .dbgpt-main .ant-form-item-label,
+  .ant-modal .ant-form-item-label,
+  .ant-drawer .ant-form-item-label {
+    text-align: start;
+    padding-bottom: 4px;
+  }
+  .dbgpt-main .ant-form-item-label,
+  .dbgpt-main .ant-form-item-control,
+  .ant-modal .ant-form-item-label,
+  .ant-modal .ant-form-item-control,
+  .ant-drawer .ant-form-item-label,
+  .ant-drawer .ant-form-item-control {
+    max-width: 100%;
+    flex-basis: auto;
+  }
+  .dbgpt-main .ant-form-item-control,
+  .ant-modal .ant-form-item-control,
+  .ant-drawer .ant-form-item-control {
+    margin-inline-start: 0;
+  }
+  .ant-modal {
+    max-width: calc(100vw - 24px);
+    margin-inline: auto;
+  }
+  .ant-drawer-content-wrapper {
+    max-width: 100vw;
+  }
+  .ant-popover {
+    max-width: calc(100vw - 16px);
+  }
+  .ant-popover-inner {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .dbgpt-data-scroll {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+  }
+  .dbgpt-filter-scroll .ant-segmented-group {
+    min-width: max-content;
+  }
+  .ant-drawer-body {
+    overflow-wrap: anywhere;
+  }
+  .ant-drawer-footer .ant-space {
+    flex-wrap: wrap;
+  }
+  .dbgpt-workbench-pane > aside {
+    width: 100% !important;
+  }
+  .dbgpt-workflow-toolbar {
+    max-height: 40dvh;
+    overflow-y: auto;
+  }
+
+  .dbgpt-chat {
+    min-width: 0;
+  }
+  .dbgpt-chat [class~='px-6'],
+  .dbgpt-chat [class~='px-8'] {
+    padding-inline: 12px;
+  }
+  .dbgpt-chat .suite-composer {
+    border-radius: 20px;
+  }
+  .dbgpt-chat .suite-composer .ant-select {
+    max-width: 100%;
+  }
+  .dbgpt-chat .ant-tag {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dbgpt-chat pre {
+    white-space: pre;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .dbgpt-chat img {
+    max-width: 100%;
+  }
+  .dbgpt-chat textarea {
+    font-size: 16px;
+  }
+  .dbgpt-chat .w-\[320px\] {
+    width: min(320px, calc(100vw - 48px));
+  }
+}

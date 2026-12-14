@@ -169,9 +169,9 @@ const ExtraAppInfo: React.FC = () => {
       return 'px-6';
     }
     if (curApp?.team_mode === 'auto_plan') {
-      return 'w-3/4 mx-auto';
+      return 'w-full px-3 md:px-0 md:w-3/4 mx-auto';
     }
-    return 'w-3/5 mx-auto';
+    return 'w-full px-3 md:px-0 md:w-3/5 mx-auto';
   }, [curApp?.team_mode]);
 
   return (
@@ -179,12 +179,12 @@ const ExtraAppInfo: React.FC = () => {
       <Spin spinning={loading}>
         <div
           className={classNames(
-            'flex flex-col  h-screen w-screen dark:bg-gradient-dark bg-gradient-light bg-cover bg-center',
+            'flex flex-col h-[100dvh] w-full min-w-0 dark:bg-gradient-dark bg-gradient-light bg-cover bg-center',
             styles['extra-container'],
           )}
         >
-          <header className='flex items-center justify-between px-6 py-2 h-14 border-b border-[#edeeef]'>
-            <Space className='flex items-center'>
+          <header className='flex flex-wrap gap-2 items-center justify-between px-3 sm:px-6 py-2 min-h-14 border-b border-[#edeeef]'>
+            <Space className='flex items-center min-w-0' wrap>
               <LeftOutlined
                 className='text-base cursor-pointer hover:text-[#0c75fc]'
                 onClick={() => {
@@ -194,18 +194,18 @@ const ExtraAppInfo: React.FC = () => {
               <div className='flex items-center justify-center w-10 h-10 border border-[#d6d8da] rounded-lg'>
                 <AppDefaultIcon scene={curApp?.team_context?.chat_scene || 'chat_agent'} />
               </div>
-              <span>{curApp?.app_name}</span>
+              <span className='break-all'>{curApp?.app_name}</span>
               <EditOutlined className='cursor-pointer hover:text-[#0c75fc]' onClick={() => setOpen(true)} />
             </Space>
             <Button type='primary' onClick={submit} loading={createLoading} disabled={loading}>
               {curApp?.isEdit ? t('update') : t('save')}
             </Button>
           </header>
-          <div className='flex flex-1 flex-col py-12 max-h-full overflow-y-auto'>
+          <div className='flex flex-1 min-h-0 min-w-0 flex-col py-4 sm:py-12 max-h-full overflow-y-auto'>
             {/* auto_plan模式 */}
             {['single_agent', 'auto_plan'].includes(curApp?.team_mode) && (
               <AutoPlan
-                classNames='w-3/4 mx-auto'
+                classNames='w-full px-3 md:px-0 md:w-3/4 mx-auto'
                 updateData={data => {
                   setLoading(data?.[0]);
                   if (data?.[1]) {
@@ -236,7 +236,7 @@ const ExtraAppInfo: React.FC = () => {
                   team_context: curApp?.team_context,
                   param_need: curApp?.param_need,
                 }}
-                classNames='w-3/5 mx-auto'
+                classNames='w-full px-3 md:px-0 md:w-3/5 mx-auto'
                 updateData={(data: any) => {
                   setLoading(data?.[0]);
                   if (data?.[1]) {

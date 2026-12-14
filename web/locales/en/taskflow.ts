@@ -1,4 +1,7 @@
 export const TaskflowEn = {
+  workflow_panel_conversation: 'Conversation',
+  workflow_panel_canvas: 'Canvas',
+  workflow_panel_properties: 'Properties',
   taskflow: 'Task Flow',
   taskflow_manage: 'Manage Task Flows',
   taskflow_new: 'New Flow',

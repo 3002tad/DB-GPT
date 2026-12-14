@@ -197,7 +197,7 @@ export default function WikiBrowser({ spaceId, spaceName }: WikiBrowserProps) {
 
   return (
     <div className='h-full flex flex-col overflow-hidden' data-space={spaceName}>
-      <div className='flex-1 flex overflow-hidden'>
+      <div className='flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden'>
         <WikiSidebar
           spaceId={spaceId}
           status={status}

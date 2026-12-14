@@ -209,7 +209,8 @@ function ScheduledTasks() {
                 </Button>
               </div>
             ) : (
-              <div className='rounded-2xl border border-white/80 bg-white/80 backdrop-blur-lg shadow-[0_2px_12px_-4px_rgba(15,23,42,0.08)] dark:border-[#3a4456] dark:bg-[#2b303d]/70 overflow-hidden'>
+              <div tabIndex={0} role='region' aria-label={t('scheduled.page.title')} className='dbgpt-data-scroll rounded-2xl border border-white/80 bg-white/80 backdrop-blur-lg shadow-[0_2px_12px_-4px_rgba(15,23,42,0.08)] dark:border-[#3a4456] dark:bg-[#2b303d]/70 overflow-x-auto'>
+                <div className='min-w-[1080px]'>
                 {/* 表头 */}
                 <div className='grid grid-cols-[minmax(200px,1.4fr)_100px_150px_180px_120px_70px_130px] gap-3 px-5 py-3 text-[12px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/60 dark:bg-[#1a1f2e]/60'>
                   <div>{t('scheduled.col.name')}</div>
@@ -241,6 +242,7 @@ function ScheduledTasks() {
                       : t('scheduled.footer.count', { count: filteredTasks.length })}
                   </div>
                 )}
+                </div>
               </div>
             )}
           </Spin>

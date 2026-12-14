@@ -456,7 +456,7 @@ function ModelsConfig() {
   return (
     <ConstructLayout className='models-config-tabs'>
       <div className='p-6 flex flex-col gap-4 h-full min-h-0'>
-        <div className='flex items-center justify-between'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
           <Segmented
             value={workerType}
             options={WORKER_TYPES.map(w => ({ label: w, value: w }))}
@@ -484,9 +484,9 @@ function ModelsConfig() {
           </section>
         )}
 
-        <div className='flex gap-4 flex-1 min-h-0'>
+        <div className='flex flex-col md:flex-row gap-4 flex-1 min-h-0'>
           {/* Provider list */}
-          <div className='w-72 shrink-0 flex flex-col rounded-2xl border border-black/5 dark:border-white/10 p-2 min-h-0'>
+          <div className='w-full md:w-72 h-48 md:h-auto shrink-0 flex flex-col rounded-2xl border border-black/5 dark:border-white/10 p-2 min-h-0'>
             <div className='px-2 py-1 text-xs text-gray-400'>{t('model_providers')}</div>
             <div className='flex-1 overflow-y-auto min-h-0'>
               <Spin spinning={loading}>

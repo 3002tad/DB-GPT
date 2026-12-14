@@ -1,4 +1,7 @@
 export const TaskflowZh = {
+  workflow_panel_conversation: '对话',
+  workflow_panel_canvas: '画布',
+  workflow_panel_properties: '节点属性',
   taskflow: '任务流程',
   taskflow_manage: '管理任务流程',
   taskflow_new: '新建流程',

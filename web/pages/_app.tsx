@@ -1,7 +1,7 @@
 import { configureStaticOverlays } from '@/app/static-overlays';
 import { ChatContext, ChatContextProvider } from '@/app/chat-context';
 import { discoverFunnelmetryActor, FunnelmetryIdentityContext } from '@/app/funnelmetry-identity';
-import SideBar from '@/components/layout/side-bar';
+import ResponsiveNavigation from '@/components/layout/responsive-navigation';
 import { NewTaskProvider } from '@/modules/new-task';
 import FloatHelper from '@/new-components/layout/FloatHelper';
 import DashboardRouteFrame from '@/new-components/dashboard/DashboardRouteFrame';
@@ -11,7 +11,6 @@ import { App, ConfigProvider, MappingAlgorithm, theme } from 'antd';
 import enUS from 'antd/locale/en_US';
 import viVN from 'antd/locale/vi_VN';
 import zhCN from 'antd/locale/zh_CN';
-import classNames from 'classnames';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -20,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import '../app/i18n';
 import '../nprogress.css';
 import '../styles/globals.css';
+import '../styles/responsive.css';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 // import TopProgressBar from '@/components/layout/top-progress-bar';
@@ -184,16 +184,14 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
       return <>{children}</>;
     }
     return (
-      <div className='flex w-screen h-screen overflow-hidden'>
+      <div className='dbgpt-workspace flex flex-col md:flex-row w-full h-screen overflow-hidden'>
         <Head>
-          <meta name='viewport' content='initial-scale=1.0, width=device-width, maximum-scale=1' />
+          <meta name='viewport' content='initial-scale=1.0, width=device-width, viewport-fit=cover' />
         </Head>
         {router.pathname !== '/construct/app/extra' && !hideSidebar && (
-          <div className={classNames('transition-[width]', isMenuExpand ? 'w-60' : 'w-20', 'hidden', 'md:block')}>
-            <SideBar />
-          </div>
+          <ResponsiveNavigation expanded={!!isMenuExpand} />
         )}
-        <div className='flex flex-col flex-1 min-w-0 min-h-0 relative overflow-hidden'>
+        <div className='dbgpt-main flex flex-col flex-1 min-w-0 min-h-0 relative overflow-hidden'>
           {children}
         </div>
         {!hideSidebar && !embedded && <FloatHelper />}

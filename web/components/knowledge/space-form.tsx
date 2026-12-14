@@ -712,7 +712,7 @@ export default function SpaceForm(props: IProps) {
             >
               <Input className='h-11' placeholder='https://github.com/org/repo.git' />
             </Form.Item>
-            <div className='grid grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <Form.Item<FieldType> label={t('Branch')} name='branch'>
                 <Input className='h-11' placeholder='main' />
               </Form.Item>
@@ -720,7 +720,7 @@ export default function SpaceForm(props: IProps) {
                 <Switch />
               </Form.Item>
             </div>
-            <div className='grid grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <Form.Item<FieldType> label={t('Exclude_Dirs')} name='exclude_dirs'>
                 <Input className='h-11' placeholder='node_modules, .venv, dist' />
               </Form.Item>
@@ -799,7 +799,7 @@ export default function SpaceForm(props: IProps) {
         <div className='mb-3 text-base font-semibold text-gray-700 dark:text-gray-300'>{t('Index_Method')}</div>
         <Form.Item<FieldType> name='index_methods'>
           <Checkbox.Group
-            className='grid grid-cols-3 gap-3 w-full'
+            className='grid grid-cols-1 sm:grid-cols-3 gap-3 w-full'
             onChange={(values: string[]) => {
               // KnowledgeGraph is only available for GIT_REPO and DOCUMENT types.
               // For other types, remove it from the selection.
@@ -842,10 +842,10 @@ export default function SpaceForm(props: IProps) {
           <div className='rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-900/20 p-5 mb-2 mt-2'>
             <div className='text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1'>{t('wiki_cfg_title')}</div>
             <div className='text-xs text-gray-400 mb-4'>{t('wiki_cfg_desc')}</div>
-            <div className='grid grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <Form.Item<FieldType> label={t('wiki_cfg_granularity')} name='wiki_granularity' initialValue='standard'>
                 <Radio.Group className='w-full'>
-                  <div className='grid grid-cols-3 gap-2'>
+                  <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
                     {(['focused', 'standard', 'exhaustive'] as const).map(g => (
                       <Radio
                         key={g}
@@ -861,7 +861,7 @@ export default function SpaceForm(props: IProps) {
                   </div>
                 </Radio.Group>
               </Form.Item>
-              <div className='grid grid-cols-2 gap-4'>
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
                 <Form.Item<FieldType> label={t('wiki_cfg_model')} name='wiki_model'>
                   <Select
                     className='w-full'
@@ -901,7 +901,7 @@ export default function SpaceForm(props: IProps) {
               children: (
                 <div>
                   <div className='mb-2 text-sm text-gray-500 dark:text-gray-400'>{t('Segmentation')}</div>
-                  <div className='grid grid-cols-3 gap-4'>
+                  <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
                     <Form.Item<FieldType> label={t('chunk_strategy')} name='chunk_strategy'>
                       <Select className='h-12'>
                         <Select.Option value='Automatic'>{t('ui_automatic')}</Select.Option>

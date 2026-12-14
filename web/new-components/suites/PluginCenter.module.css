@@ -537,6 +537,15 @@
 }
 
 @media (max-width: 540px) {
+  .header,
+  .toolbar,
+  .detailHeader,
+  .footer {
+    flex-wrap: wrap;
+  }
+  .config {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
