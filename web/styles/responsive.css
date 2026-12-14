@@ -12,6 +12,11 @@
 }
 
 @media (max-width: 767px) {
+  .mobile-composer-details {
+    max-height: 40dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .dbgpt-main .construct-tabs > .ant-tabs-nav {
     height: 48px;
     padding-inline: 12px;

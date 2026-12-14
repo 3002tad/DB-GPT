@@ -21,7 +21,7 @@ export function useQuestionResourceContinuation(options: {
   loading: boolean;
   conversationId: string | null;
   selectionKey: string;
-  abort: () => void;
+  abort: () => void | Promise<void>;
   clearQuestion: () => void;
   onContinue: (text: string) => Promise<boolean | void>;
   onError: (error: unknown) => void;
@@ -94,16 +94,20 @@ export function useQuestionResourceContinuation(options: {
       submitting.current.add(question.request_id);
       try {
         const original = run.current;
+        const attempt = generation.current;
         if (!original || original.key === current.current.selectionKey) {
           await sendReply();
           return;
         }
+        // Await backend cancellation and checkpoint cleanup before submitting
+        // a new turn with refreshed tools into the same conversation.
+        await current.current.abort();
+        if (attempt !== generation.current || question.conv_id !== current.current.conversationId) return;
         queue.current = {
           conv: question.conv_id,
           text: `${original.input}\n\nContinue the original task using the currently attached resources. The previous run was stopped to refresh its resource bindings. User answers:\n${question.questions.map((q, i) => `${q.question}\n${answers[i].join('; ')}`).join('\n\n')}`,
         };
         current.current.clearQuestion();
-        current.current.abort();
         wake(n => n + 1);
       } finally {
         submitting.current.delete(question.request_id);

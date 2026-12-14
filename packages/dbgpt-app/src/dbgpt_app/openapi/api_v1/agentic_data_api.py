@@ -2167,49 +2167,40 @@ async def _finalize_turn_report_persistence(
     )
 
 
-async def _react_agent_stream(
+def _react_agent_stream(
     dialogue: ConversationVo,
     tool_mode: str = "full",
     attachment_ctx: Optional[SessionAttachmentContext] = None,
-) -> AsyncGenerator[str, None]:
-    """Stream the ReAct agent turn, owning the attachment lifecycle.
-
-    The resolved session-file attachment context (when ``file_ids`` were
-    supplied) stays open for the whole turn and is closed exactly once when
-    the stream completes, fails, or is closed early by the client.
-
-    Args:
-        dialogue: Conversation parameters (user input, model, ext_info, etc.).
-        tool_mode: "full" (default) — all tools; "knowledge" — kb tools only.
-        attachment_ctx: Pre-resolved attachment context for this turn (or
-            ``None`` for pure-text / legacy ``file_path`` requests).
-    """
+    *, detach_on_disconnect: bool = False,
+):
+    """Start one process-local turn independent of its HTTP delivery lifetime."""
     from . import browser_runs
 
-    presence_token = browser_runs.register(dialogue.conv_uid, dialogue.user_name)
-    inner_stream = _react_agent_stream_inner(dialogue, tool_mode, attachment_ctx)
-    try:
-        async for event in inner_stream:
-            yield event
-    finally:
+    async def owned():
+        # In-process callers (scheduled replay) retain cancellation ownership.
+        token = browser_runs.register(dialogue.conv_uid, dialogue.user_name)
+        inner = _react_agent_stream_inner(dialogue, tool_mode, attachment_ctx)
         try:
-            await inner_stream.aclose()
+            async for event in inner:
+                yield event
         finally:
-            browser_runs.release(dialogue.conv_uid, presence_token)
-            if attachment_ctx is not None:
-                try:
-                    attachment_ctx.close()
-                except Exception:
-                    logger.warning(
-                        "Failed to close session attachment context", exc_info=True
-                    )
+            try:
+                await inner.aclose()
+            finally:
+                browser_runs.release(dialogue.conv_uid, token)
+                _close_turn_attachments_quietly(attachment_ctx)
 
-
-def _legacy_upload_base_dir() -> str:
-    """Return the base dir of the legacy ``python_uploads`` tree."""
-    app = CFG.SYSTEM_APP
-    work_dir = getattr(app, "work_dir", None) if app else None
-    return work_dir or os.getcwd()
+    if not detach_on_disconnect:
+        return owned()
+    try:
+        return browser_runs.start(
+            dialogue.conv_uid,
+            dialogue.user_name,
+            lambda: _react_agent_stream_inner(dialogue, tool_mode, attachment_ctx),
+            lambda: _close_turn_attachments_quietly(attachment_ctx),
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail="conversation_run_active") from error
 
 
 async def _open_turn_attachments(
@@ -6429,11 +6420,14 @@ async def chat_react_agent(
     try:
         return _AgentStreamingResponse(
             _react_agent_stream(
-                dialogue, tool_mode="full", attachment_ctx=attachment_ctx
+                dialogue, tool_mode="full", attachment_ctx=attachment_ctx, detach_on_disconnect=True
             ),
             headers=headers,
             media_type="text/event-stream",
         )
+    except HTTPException:
+        _close_turn_attachments_quietly(attachment_ctx)
+        raise
     except Exception as e:
         # The streaming generator never started, so its own cleanup never
         # ran — drop the materialized turn files here before erroring out.
@@ -6478,11 +6472,14 @@ async def chat_knowledge_agent(
     try:
         return _AgentStreamingResponse(
             _react_agent_stream(
-                dialogue, tool_mode="knowledge", attachment_ctx=attachment_ctx
+                dialogue, tool_mode="knowledge", attachment_ctx=attachment_ctx, detach_on_disconnect=True
             ),
             headers=headers,
             media_type="text/event-stream",
         )
+    except HTTPException:
+        _close_turn_attachments_quietly(attachment_ctx)
+        raise
     except Exception as e:
         # The streaming generator never started, so its own cleanup never
         # ran — drop the materialized turn files here before erroring out.
@@ -6504,6 +6501,21 @@ async def chat_knowledge_agent(
 
 class _QuestionReplyBody(_BaseModel):
     answers: List[List[str]]
+
+
+@router.post("/v1/chat/runs/{conv_id}/stop", response_model=Result)
+async def stop_browser_run(
+    conv_id: str, user_token: UserRequest = Depends(get_user_from_headers)
+):
+    from . import browser_runs
+    actor = user_token.user_id if user_token else None
+    if not actor:
+        raise HTTPException(status_code=401, detail="Authenticated user required")
+    entry = browser_runs.active.get(conv_id)
+    if not entry or entry[1] != actor:
+        _require_owned_conversation(conv_id, actor)
+    stopped = await browser_runs.stop(conv_id)
+    return Result.succ({"stopped": stopped, "scope": "current_process"})
 
 
 @router.get("/v1/chat/run-presence/{conv_id}", response_model=Result)

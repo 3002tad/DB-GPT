@@ -66,6 +66,8 @@ import { MessagePart, ToolPart, ToolStatus } from '@/new-components/chat/content
 import QuestionDock from '@/new-components/chat/content/QuestionDock';
 import SubAgentSection from '@/new-components/chat/content/SubAgentSection';
 import TaskPlanCard, { TaskItem } from '@/new-components/chat/content/TaskPlanCard';
+import MobileRunningComposer from '@/new-components/chat/MobileRunningComposer';
+import { stopChatRun } from '@/utils/stop-chat-run';
 import ApprovalModeBadge from '@/new-components/chat/input/ApprovalModeBadge';
 import ComposerContextMenu from '@/new-components/chat/input/ComposerContextMenu';
 import SuiteCommandPopover, { type SuiteCommandPopoverHandle } from '@/new-components/chat/input/SuiteCommandPopover';
@@ -1644,18 +1646,27 @@ const Playground: NextPage = () => {
    *  a running conversation can re-inject the live human/view pair — history
    *  only holds flushed rounds and New Task clears the messages state. */
   const liveRoundRef = useRef<Record<string, { human: any; view: any }>>({});
-  const loadConversationRef = useRef<(convUid: string, preserveResources?: boolean) => Promise<void>>(async () => undefined);
-
-  const abortInFlightChat = useCallback(() => {
-    runRegistry.current.stop(conversationIdRef.current);
-    chatAbortControllerRef.current?.abort();
-  }, []);
+  const loadConversationRef = useRef<(convUid: string, preserveResources?: boolean, quiet?: boolean) => Promise<void>>(async () => undefined);
 
   const cancelResourceContinuationRef = useRef<() => void>(() => {});
+  const stopServerRun = useCallback(async () => {
+    const conv = conversationIdRef.current;
+    const epoch = taskEpochRef.current;
+    const controller = chatAbortControllerRef.current;
+    await stopChatRun({ conversationId: conv, controller,
+      stopBackend: async id => {
+        const response = await axios.post(`/api/v1/chat/runs/${encodeURIComponent(id)}/stop`);
+        const result = response.data?.data ?? response.data;
+        if (result?.stopped !== true) throw new Error('The run is still stopping. Please try again.');
+      },
+      isCurrent: () => taskEpochRef.current === epoch && conversationIdRef.current === conv,
+      restore: id => loadConversationRef.current(id, true, true),
+    });
+  }, []);
   const handleStopGeneration = useCallback(() => {
     cancelResourceContinuationRef.current();
-    abortInFlightChat();
-  }, [abortInFlightChat]);
+    void stopServerRun().catch(error => message.error(String(error?.message || error)));
+  }, [stopServerRun]);
 
   const [historyLoading, setHistoryLoading] = useState(false);
   const [restoredRunning, setRestoredRunning] = useState(false);
@@ -1673,20 +1684,39 @@ const Playground: NextPage = () => {
     const rows = Array.isArray(res?.data) ? res.data : res?.data?.data;
     if (!Array.isArray(rows)) return;
     const pending = hasRunningHistory(rows);
-    // Keep the current checkpoint while active; apply the complete terminal
-    // history atomically (steps, sub-agents, todos and final answer).
-    if (!pending) { setPresenceUnverified(false); await loadConversationRef.current(expected, true); }
+    // Refresh persisted progress without resending a prompt or flashing a spinner.
+    if (!pending) {
+      setPresenceUnverified(false);
+      await loadConversationRef.current(expected, true, true);
+      if (conversationIdRef.current !== expected) return;
+      // Preparation may still be running before a view checkpoint is written.
+      if (status?.success && status.data?.active) setRestoredRunning(true);
+    }
     else {
       if (conversationIdRef.current !== expected || chatAbortControllerRef.current) return;
       if (!status?.success) return;
+      await loadConversationRef.current(expected, true, true);
+      if (conversationIdRef.current !== expected) return;
       if (status.data?.active === false) {
-        await loadConversationRef.current(expected, true);
         if (conversationIdRef.current !== expected) return;
         setRestoredRunning(false);
         setPresenceUnverified(true);
       }
       const questions = status.data?.questions || [];
       setPendingQuestion(questions[questions.length - 1] || null);
+      if (status.data?.active) {
+        const approvals: any = await axios.get(`/api/v1/chat/approval/pending?con_uid=${encodeURIComponent(expected)}`);
+        if (conversationIdRef.current !== expected || chatAbortControllerRef.current) return;
+        if (approvals?.success && Array.isArray(approvals.data)) {
+          setPendingApprovals(approvals.data.map((item: any) => ({
+            type: 'approval.requested', approval_id: String(item.approval_id),
+            conv_id: item.conv_id, tool: String(item.tool ?? ''),
+            args_preview: String(item.args_preview ?? ''), rule_id: String(item.rule_id ?? ''),
+            risk: 'confirm', ttl_seconds: 300, ts: item.created_ts,
+            status: 'pending', scope: item.scope,
+          })));
+        }
+      }
     }
   });
   useForegroundResultAcknowledgement(
@@ -1723,7 +1753,7 @@ const Playground: NextPage = () => {
   const resourceContinuation = useQuestionResourceContinuation({
     loading: loading || !sendSettled || historyLoading || !!pendingResourceRestore,
     conversationId, selectionKey: selectionKey(selectedDb, selectedKnowledge, selectedSkill, model),
-    abort: abortInFlightChat, clearQuestion: () => setPendingQuestion(null),
+    abort: stopServerRun, clearQuestion: () => setPendingQuestion(null),
     onContinue: text => continueResourceTurnRef.current(text),
     onError: error => message.error(String(error instanceof Error ? error.message : error)),
   });
@@ -4401,7 +4431,7 @@ const Playground: NextPage = () => {
     // React state is only a UI projection and may be stale in callbacks that
     // crossed an await. These refs serialize every send entry point, including
     // the composer and delayed example-card execution.
-    if (sendInFlightRef.current || runRegistry.current.get(conversationIdRef.current)) return false;
+    if (restoredRunning || sendInFlightRef.current || runRegistry.current.get(conversationIdRef.current)) return false;
     const taskEpoch = taskEpochRef.current;
     sendInFlightRef.current = true;
     setSendSettled(false);
@@ -4438,6 +4468,7 @@ const Playground: NextPage = () => {
     historyMessages: Array<{ role: string; context: string; order?: number; model_name?: string }>,
     liveTail: ChatMessage[] = [],
     preserveResources = false,
+    preserveView = false,
   ) => {
     replayFromHistoryRef.current = replayFromHistory(historyMessages);
     const liveHuman = liveTail.find(message => message.role === 'human');
@@ -4447,18 +4478,20 @@ const Playground: NextPage = () => {
       skill_name: liveHuman.attachedSkill?.name,
     } : conversationResourcesFromHistory(historyMessages);
     if (!preserveResources) setPendingResourceRestore({ epoch: taskEpochRef.current, selection });
-    cancelSummaryPresentation();
-    setExecutionMap({});
-    setActiveMessageId(null);
-    setActiveViewMsgId(null);
-    setActiveSubAgent(null);
-    setArtifacts([]);
-    setStreamingSummary('');
-    setSummaryComplete(false);
-    setSelectedCitationIndex(null);
-    setFinancialCitationTarget(null);
-    setPendingFinalization(null);
-    setPendingSummaryPresentation(null);
+    if (!preserveView) {
+      cancelSummaryPresentation();
+      setExecutionMap({});
+      setActiveMessageId(null);
+      setActiveViewMsgId(null);
+      setActiveSubAgent(null);
+      setArtifacts([]);
+      setStreamingSummary('');
+      setSummaryComplete(false);
+      setSelectedCitationIndex(null);
+      setFinancialCitationTarget(null);
+      setPendingFinalization(null);
+      setPendingSummaryPresentation(null);
+    }
 
     const newMessages: ChatMessage[] = [];
     const newExecutionMap: typeof executionMap = {};
@@ -4470,14 +4503,16 @@ const Playground: NextPage = () => {
       ? liveRoundRef.current[conversationIdRef.current || ''] : undefined;
 
     historyMessages.forEach(msg => {
+      const priorId = preserveView && msg.order != null
+        ? messages.find(item => item.role === msg.role && item.order === msg.order)?.id : undefined;
       if (msg.role === 'human') {
         newMessages.push({ id: msg.order != null && msg.order === ownedLiveRound?.human.order
-          ? ownedLiveRound.human.id : generateUUID(), role: 'human', context: msg.context, order: msg.order });
+          ? ownedLiveRound.human.id : priorId || generateUUID(), role: 'human', context: msg.context, order: msg.order });
       } else if (msg.role === 'view') {
         // The in-flight callbacks address this ID. Replacing it when a flushed
         // checkpoint exists makes every subsequent live update a silent no-op.
         const liveView = msg.order != null && msg.order === ownedLiveRound?.view.order;
-        const viewId = liveView ? ownedLiveRound!.view.id : generateUUID();
+        const viewId = liveView ? ownedLiveRound!.view.id : priorId || generateUUID();
         let payload: any = null;
         try {
           payload = JSON.parse(msg.context);
@@ -4494,7 +4529,7 @@ const Playground: NextPage = () => {
             title: s.title || s.action || `Step ${idx + 1}`,
             phase: s.phase,
             detail: s.detail || '',
-            status: (liveView && s.status === 'running' ? 'running'
+            status: ((liveView || payload.execution_status === 'running') && s.status === 'running' ? 'running'
               : s.status === 'failed' || s.status === 'running' ? 'failed' : 'done') as ExecutionStep['status'],
             action: s.action,
             progressContent: s.progress_content,
@@ -4684,7 +4719,7 @@ const Playground: NextPage = () => {
               .map(dashboardGenerationFromHistoryRef)
               .filter((state: DashboardGenerationState | null): state is DashboardGenerationState => state !== null),
             order: msg.order,
-            thinking: !!liveView && payload.execution_status === 'running',
+            thinking: payload.execution_status === 'running',
             executionStatus: payload.execution_status,
             taskPlan: savedTasks?.map((task: TaskItem) =>
               ['interrupted', 'cancelled', 'failed', 'incomplete'].includes(payload.execution_status) && task.status === 'in_progress'
@@ -4728,6 +4763,7 @@ const Playground: NextPage = () => {
       : restoredSuiteSelection !== undefined
         ? restoredSuiteSelection
         : [...newMessages].reverse().find(m => m.attachedSuite)?.attachedSuite;
+    if (!preserveView) {
     setSuiteResetRequested(false);
     if (latestSuite) {
       setActiveSuiteTab(latestSuite.name);
@@ -4744,6 +4780,7 @@ const Playground: NextPage = () => {
       setSuiteTabTouched(false);
       setSelectedSuiteCommand(null);
     }
+    }
     setSuiteCommandBindings(prev => ({ ...prev, ...restoredSuiteBindings }));
     setExecutionMap(newExecutionMap);
     setArtifacts(mergeArtifacts(allArtifacts));
@@ -4752,8 +4789,8 @@ const Playground: NextPage = () => {
     }
 
     const lastView = [...newMessages].reverse().find(m => m.role === 'view');
-    if (lastView?.id) {
-      setActiveMessageId(lastView.id);
+    if (lastView?.id && (!preserveView || !activeViewMsgId || activeViewMsgId === lastView.id)) {
+      if (!preserveView) setActiveMessageId(lastView.id);
       if (liveTail.length > 0) {
         // Live round: keep the streaming summary / presentation state that
         // the in-flight SSE handlers own; only re-anchor the active ids.
@@ -4762,18 +4799,18 @@ const Playground: NextPage = () => {
         setActiveViewMsgId(lastView.id);
         setStreamingSummary(lastView.context || '');
         setSummaryComplete(true);
-        setSelectedCitationIndex(lastView.citations?.[0]?.index ?? null);
+        if (!preserveView) setSelectedCitationIndex(lastView.citations?.[0]?.index ?? null);
       }
     }
   };
 
-  const loadConversation = async (convUid: string, preserveResources = false) => {
+  const loadConversation = async (convUid: string, preserveResources = false, quiet = false) => {
     const requestVersion = ++historyRequestRef.current;
     const taskEpoch = taskEpochRef.current;
     historyAbortControllerRef.current?.abort();
     const controller = new AbortController();
     historyAbortControllerRef.current = controller;
-    setHistoryLoading(true);
+    if (!quiet) setHistoryLoading(true);
     try {
       const res: any = await axios.get(`/api/v1/chat/dialogue/messages/history?con_uid=${convUid}`, {
         signal: controller.signal,
@@ -4832,7 +4869,7 @@ const Playground: NextPage = () => {
         if (run?.replay) lastSentPayloadRef.current = run.replay;
         restoreContextHistory(msgList, convUid);
         confirmUsageReady(convUid);
-        setHistoryModel({ id: convUid, model: conversationModelFromHistory(msgList) });
+        if (!quiet) setHistoryModel({ id: convUid, model: conversationModelFromHistory(msgList) });
         // Re-entering a RUNNING conversation: the server history only holds
         // flushed rounds, so the in-flight round (human + view pair and its
         // live execution state) is carried over from memory — without it the
@@ -4851,7 +4888,19 @@ const Playground: NextPage = () => {
           })),
           liveTail,
           preserveResources,
+          quiet,
         );
+        if (!quiet && !run) {
+          // A tab may close during preparation, before the first checkpoint.
+          // Presence still owns the run; do not allow a duplicate prompt.
+          try {
+            const presence: any = await axios.get(`/api/v1/chat/run-presence/${encodeURIComponent(convUid)}`);
+            if (historyRequestRef.current !== requestVersion || taskEpochRef.current !== taskEpoch) return;
+            if (presence?.success && presence.data?.active === true) setRestoredRunning(true);
+          } catch {
+            // Retain the saved checkpoint status if presence is unavailable.
+          }
+        }
       }
     } catch (e) {
       if (historyRequestRef.current !== requestVersion || taskEpochRef.current !== taskEpoch) return;
@@ -5524,7 +5573,8 @@ const Playground: NextPage = () => {
 
                 {/* Input Area at Bottom for Chat Mode - Hidden in read-only task replay mode */}
                 {!router.query.from_task && (
-                  <div className='bg-gradient-to-t from-white via-white/95 to-white/80 dark:from-[#1a1b1e] dark:via-[#1a1b1e]/95 dark:to-[#1a1b1e]/80 p-4 md:p-6'>
+                  <div className='shrink-0 min-h-0 bg-gradient-to-t from-white via-white/95 to-white/80 dark:from-[#1a1b1e] dark:via-[#1a1b1e]/95 dark:to-[#1a1b1e]/80 p-2 md:p-6'>
+                    <MobileRunningComposer running={!conversationReadOnly && (loading || restoredRunning) && !queuedSendAfterUpload && !pendingQuestion && pendingApprovals.length === 0} onStop={handleStopGeneration}>
                     <div className='w-full max-w-[720px] xl:max-w-[880px] 2xl:max-w-[1040px] min-[2200px]:max-w-[1360px] mx-auto'>
                       {/* Context Tags Area */}
                       <div className='flex flex-wrap gap-2 mb-2'>
@@ -5580,6 +5630,10 @@ const Playground: NextPage = () => {
                       {presenceUnverified && <p role='alert' className='mb-2 text-sm'>
                         {i18n.language.startsWith('vi') ? 'Máy chủ không còn ghi nhận lượt chạy này. Tiến độ cũ được giữ để kiểm tra; chưa xác minh tác vụ đã hoàn thành.' : 'The server no longer reports this run. Saved progress is retained; completion is unverified.'}
                       </p>}
+                      {restoredRunning && !loading && !conversationReadOnly && <div role='status' className='mb-2 flex items-center justify-between gap-2 text-sm'>
+                        <span>{i18n.language.startsWith('vi') ? 'Agent đang chạy trên máy chủ · tiến độ cập nhật mỗi 5 giây' : 'Agent is running on the server · progress refreshes every 5 seconds'}</span>
+                        <button type='button' onClick={handleStopGeneration} className='shrink-0 min-h-11 px-2 underline'>{t('stop_generating')}</button>
+                      </div>}
                       {resourceContinuation.blocked && <div role='alert' className='mb-2 text-sm'>
                         {i18n.language.startsWith('vi') ? 'Lượt tiếp tục chưa được gửi. Kiểm tra nguồn, model và tệp rồi thử lại.' : 'Continuation was not sent. Check resources, model and files, then retry.'}
                         <button onClick={resourceContinuation.retry} className='ml-2 underline'>{t('Retry')}</button>
@@ -6043,7 +6097,7 @@ const Playground: NextPage = () => {
 
                               {/* Send Button with blue gradient + gloss animation.
                                   While a reply is streaming it becomes a stop button. */}
-                              {loading && !queuedSendAfterUpload ? (
+                              {(loading || restoredRunning) && !queuedSendAfterUpload ? (
                                 // Stop button — same shape/color family as the send button
                                 // (ChatGPT/Claude pattern): blue gradient circle carrying a
                                 // white rounded-square stop glyph. Native <button> keeps
@@ -6106,6 +6160,7 @@ const Playground: NextPage = () => {
                         </div>
                       </div>
                     </div>
+                    </MobileRunningComposer>
                   </div>
                 )}
               </div>

@@ -141,7 +141,7 @@ def test_history_failure_does_not_drop_final_or_done(caplog) -> None:
 
 
 @pytest.mark.asyncio
-async def test_closing_stream_cancels_and_awaits_agent_task(monkeypatch) -> None:
+async def test_closing_delivery_keeps_agent_until_explicit_stop(monkeypatch) -> None:
     task_started = asyncio.Event()
     task_finished = asyncio.Event()
     created_tasks = []
@@ -175,13 +175,20 @@ async def test_closing_stream_cancels_and_awaits_agent_task(monkeypatch) -> None
     )
 
     stream = agentic_data_api._react_agent_stream(
-        SimpleNamespace(conv_uid="closing-test", ext_info={"harness_engine": "dbgpt"})
+        SimpleNamespace(conv_uid="closing-test", user_name="owner", ext_info={"harness_engine": "dbgpt"}), detach_on_disconnect=True
     )
     assert await anext(stream) == "data: first\n\n"
 
     await stream.aclose()
+    from dbgpt_app.openapi.api_v1 import browser_runs
+    assert not created_tasks[0].done()
+    assert await browser_runs.stop("closing-test")
 
     assert len(created_tasks) == 1
+    from dbgpt_app.openapi.api_v1 import browser_runs
+    if "lifecycle-test" in browser_runs.active:
+        assert not created_tasks[0].done()
+        assert await browser_runs.stop("lifecycle-test")
     assert created_tasks[0].cancelled()
     assert created_tasks[0].done()
     assert task_finished.is_set()
@@ -212,7 +219,7 @@ async def test_runtime_failure_emits_structured_final_and_done(
     events = [
         _decode_sse_event(event)
         async for event in agentic_data_api._react_agent_stream(
-            SimpleNamespace(ext_info={"harness_engine": "dbgpt"})
+            SimpleNamespace(conv_uid="lifecycle-test", user_name="owner", ext_info={"harness_engine": "dbgpt"}), detach_on_disconnect=True
         )
     ]
 
@@ -253,7 +260,7 @@ async def test_runtime_failure_does_not_duplicate_a_final_event(monkeypatch) -> 
     events = [
         _decode_sse_event(event)
         async for event in agentic_data_api._react_agent_stream(
-            SimpleNamespace(ext_info={"harness_engine": "dbgpt"})
+            SimpleNamespace(conv_uid="lifecycle-test", user_name="owner", ext_info={"harness_engine": "dbgpt"}), detach_on_disconnect=True
         )
     ]
 
@@ -262,7 +269,7 @@ async def test_runtime_failure_does_not_duplicate_a_final_event(monkeypatch) -> 
 
 
 @pytest.mark.asyncio
-async def test_response_disconnect_closes_stream_and_agent_task(monkeypatch) -> None:
+async def test_response_disconnect_detaches_then_explicit_stop_saves_checkpoint(monkeypatch) -> None:
     from dbgpt.core import StorageConversation
     from dbgpt.core.interface.storage import InMemoryStorage
 
@@ -331,7 +338,7 @@ async def test_response_disconnect_closes_stream_and_agent_task(monkeypatch) -> 
     )
     response = agentic_data_api._AgentStreamingResponse(
         agentic_data_api._react_agent_stream(
-            SimpleNamespace(ext_info={"harness_engine": "dbgpt"})
+            SimpleNamespace(conv_uid="lifecycle-test", user_name="owner", ext_info={"harness_engine": "dbgpt"}), detach_on_disconnect=True
         ),
         media_type="text/event-stream",
     )
@@ -346,6 +353,10 @@ async def test_response_disconnect_closes_stream_and_agent_task(monkeypatch) -> 
     await asyncio.wait_for(response(scope, _receive, _send), timeout=1)
 
     assert len(created_tasks) == 1
+    from dbgpt_app.openapi.api_v1 import browser_runs
+    if "lifecycle-test" in browser_runs.active:
+        assert not created_tasks[0].done()
+        assert await browser_runs.stop("lifecycle-test")
     assert created_tasks[0].cancelled()
     assert created_tasks[0].done()
     assert task_finished.is_set()

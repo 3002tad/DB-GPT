@@ -236,7 +236,7 @@ class AgentEvaluationLimitsTest(unittest.TestCase):
 
 
 class AgentDisconnectTest(unittest.IsolatedAsyncioTestCase):
-    async def test_http_disconnect_cancels_agent_work(self):
+    async def test_http_disconnect_detaches_and_explicit_stop_cancels_agent_work(self):
         from dbgpt_app.openapi.api_v1 import agentic_data_api as api
 
         started, stopped, sent = asyncio.Event(), asyncio.Event(), asyncio.Event()
@@ -269,12 +269,15 @@ class AgentDisconnectTest(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(api, "_react_agent_stream_impl", stream_impl):
             response = api._AgentStreamingResponse(
-                api._react_agent_stream(SimpleNamespace()), media_type="text/event-stream"
+                api._react_agent_stream(SimpleNamespace(conv_uid="evaluation-disconnect", user_name="owner", ext_info={"harness_engine": "dbgpt"}), detach_on_disconnect=True), media_type="text/event-stream"
             )
             scope = {"type": "http", "method": "POST", "path": "/v1/chat/react-agent",
                      "headers": [], "asgi": {"version": "3.0", "spec_version": "2.0"}}
             await asyncio.wait_for(response(scope, receive, send), timeout=2)
         self.assertEqual(len(tasks), 1)
+        self.assertFalse(tasks[0].done())
+        from dbgpt_app.openapi.api_v1 import browser_runs
+        self.assertTrue(await browser_runs.stop("evaluation-disconnect"))
         self.assertTrue(tasks[0].cancelled())
         self.assertTrue(stopped.is_set())
 

@@ -19,6 +19,30 @@ function setup(selection = key({ database: null })) {
 }
 
 describe('resource changes at question continuation', () => {
+  it('does not revive a continuation cancelled while awaiting backend stop', async () => {
+    const h = setup();
+    let acknowledge!: () => void;
+    const abort = vi.fn(() => new Promise<void>(resolve => { acknowledge = resolve; }));
+    h.rerender({ ...h.options, selectionKey: 'new', abort });
+    let reply!: Promise<void>;
+    await act(async () => { reply = h.result.current.reply(question, [['yes']], vi.fn()); });
+    act(() => h.result.current.cancel());
+    await act(async () => { acknowledge(); await reply; });
+    h.rerender({ ...h.options, selectionKey: 'new', abort, loading: false });
+    expect(h.options.onContinue).not.toHaveBeenCalled();
+  });
+  it('waits for server stop acknowledgement before queuing a replacement', async () => {
+    const h = setup();
+    let acknowledge!: () => void;
+    const abort = vi.fn(() => new Promise<void>(resolve => { acknowledge = resolve; }));
+    h.rerender({ ...h.options, selectionKey: 'new', abort });
+    let reply!: Promise<void>;
+    await act(async () => { reply = h.result.current.reply(question, [['yes']], vi.fn()); });
+    h.rerender({ ...h.options, selectionKey: 'new', abort, loading: false });
+    expect(h.options.onContinue).not.toHaveBeenCalled();
+    await act(async () => { acknowledge(); await reply; });
+    expect(h.options.onContinue).toHaveBeenCalledOnce();
+  });
   it('does not resurrect a failed queued send after leaving the conversation', async () => {
     const h = setup();
     let finish!: (accepted: boolean) => void;

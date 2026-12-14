@@ -70,3 +70,14 @@ sửa; đây không phải ảnh chụp toàn bộ ứng dụng thật. Chưa ch
 E2E mobile trên VPS cho bản sửa này, chưa xác nhận thao tác cảm ứng canvas và mọi
 modal với dữ liệu thật. Cần kiểm tra lại bản build sau triển khai trước khi coi là
 nghiệm thu toàn bộ mobile. Không gọi model LLM trong lượt rà soát này.
+
+## Khung nhập trong khi Agent chạy
+
+Trên điện thoại, khi đang sinh câu trả lời, dock nhập thu gọn thành thanh mở ô nhập
+và nút dừng. Các control vẫn được mount để giữ draft/tài nguyên; desktop giữ khung
+nhập đầy đủ. Khi có câu hỏi xác nhận hoặc yêu cầu duyệt thao tác, dock không tự ẩn.
+Khi lượt chạy kết thúc, dock mở lại. Vùng control trên mobile giới hạn 40dvh và
+cuộn riêng để không chiếm hết màn hình.
+
+Hai test component xác nhận giữ draft, mở/thu control, gọi stop và khôi phục sau
+lượt chạy. Bản sửa dock này cần build/deploy mới để có hiệu lực trên VPS.

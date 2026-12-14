@@ -34,6 +34,17 @@ def _require_conversation_owner(service: Service, conv_uid: str, actor_id: str):
         raise HTTPException(status_code=404, detail="Conversation not found")
 
 
+async def _stop_background_chat_before_mutation(conv_uid: str):
+    # Optional app integration. Standalone dbgpt-serve must not import/load the
+    # application layer. An active app run implies this module is already loaded.
+    import sys
+
+    runs = sys.modules.get("dbgpt_app.openapi.api_v1.browser_runs")
+    if runs is not None and conv_uid in runs.tasks:
+        if not await runs.stop(conv_uid):
+            raise HTTPException(status_code=409, detail="conversation_run_stopping")
+
+
 def _read_owner(actor, requested_owner=None):
     """Admins may inspect all owners; analysts cannot override their identity."""
     if actor and actor.role != "super_admin":
@@ -195,6 +206,7 @@ async def delete(con_uid: str, service: Service = Depends(get_service), http_req
     actor = _pipeline_actor(http_request)
     if actor:
         _require_conversation_owner(service, con_uid, actor.id)
+    await _stop_background_chat_before_mutation(con_uid)
     service.delete(ServeRequest(conv_uid=con_uid, user_name=actor.id if actor else None))
     return Result.succ(None)
 
@@ -217,6 +229,7 @@ async def clear(
     actor = _pipeline_actor(http_request)
     if actor:
         _require_conversation_owner(service, con_uid, actor.id)
+    await _stop_background_chat_before_mutation(con_uid)
     service.clear(ServeRequest(conv_uid=con_uid, user_name=actor.id if actor else None))
     return Result.succ(None)
 

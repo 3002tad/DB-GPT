@@ -29,6 +29,7 @@ SHARED_MODULE_ROUTES = {
     "awel_chat": {"GET": [r"/api/v2/serve/awel/chat/flows"]},
     "agent": {
         "POST": [r"/api/v1/chat/(?:completions|prepare)",
+                 rf"/api/v1/chat/runs/{_ID}/stop",
                  r"/api/v1/chat/(?:dialogue/scenes|mode/params/list)",
                  r"/api/v1/resource/params/list",
                  rf"/api/v1/chat/question/{_ID}/(?:reply|reject)",
