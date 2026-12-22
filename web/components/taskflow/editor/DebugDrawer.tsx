@@ -193,6 +193,7 @@ const DebugDrawer: React.FC<{
     <Drawer
       title={t('taskflow_debug')}
       width={560}
+      styles={{ body: { minHeight: 0, overflow: 'hidden' } }}
       open={open}
       onClose={() => {
         controllerRef.current?.abort();
@@ -201,8 +202,8 @@ const DebugDrawer: React.FC<{
         onClose();
       }}
     >
-      <div className='flex flex-col gap-4 h-full'>
-        <div className='flex gap-2'>
+      <div className='flex flex-col gap-4 h-full min-h-0 overflow-hidden'>
+        <div className='flex flex-wrap gap-2 shrink-0'>
           <Select
             className='!w-44 flex-none'
             value={effectiveModel}
@@ -212,18 +213,19 @@ const DebugDrawer: React.FC<{
             showSearch
           />
           <Input
+            className='min-w-0 flex-1 basis-40'
             value={question}
             placeholder={t('taskflow_debug_placeholder') as string}
             onChange={e => setQuestion(e.target.value)}
             onPressEnter={() => !running && handleRun()}
           />
-          <Button type='primary' loading={running} onClick={handleRun} disabled={!question.trim() || !effectiveModel}>
+          <Button className='shrink-0' type='primary' loading={running} onClick={handleRun} disabled={!question.trim() || !effectiveModel}>
             {t('taskflow_run')}
           </Button>
         </div>
 
         {(running || markers.length > 0 || answer) && (
-          <div className='border border-gray-100 dark:border-white/10 rounded-xl p-3'>
+          <div className='shrink-0 max-h-48 overflow-y-auto border border-gray-100 dark:border-white/10 rounded-xl p-3'>
             <div className='text-[11px] font-semibold text-gray-400 mb-2'>
               {running
                 ? t('taskflow_flow_running')
@@ -260,13 +262,13 @@ const DebugDrawer: React.FC<{
         )}
 
         {error && (
-          <div className='text-[12px] text-red-600 bg-red-50 dark:bg-red-500/10 rounded-lg px-3 py-2 whitespace-pre-wrap'>
+          <div className='shrink-0 max-h-32 overflow-y-auto text-[12px] text-red-600 bg-red-50 dark:bg-red-500/10 rounded-lg px-3 py-2 whitespace-pre-wrap'>
             {error}
           </div>
         )}
 
         {answer && (
-          <div className='flex-1 overflow-y-auto flex flex-col gap-2'>
+          <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2'>
             {sections.length > 0 ? (
               // Per-node attribution: each node/agent gets its own labeled
               // block so multi-agent runs stay readable.
@@ -284,7 +286,7 @@ const DebugDrawer: React.FC<{
                 return (
                   <div
                     key={sec.marker.step_id}
-                    className='border border-gray-100 dark:border-white/10 rounded-xl overflow-hidden'
+                    className='shrink-0 min-w-0 border border-gray-100 dark:border-white/10 rounded-xl overflow-hidden'
                   >
                     <div className='flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-white/5 border-b border-gray-100 dark:border-white/10'>
                       <span className='text-[13px]'>{kindIcon}</span>
@@ -324,7 +326,7 @@ const DebugDrawer: React.FC<{
                 );
               })
             ) : (
-              <div className='border border-gray-100 dark:border-white/10 rounded-xl p-3'>
+              <div className='shrink-0 min-w-0 border border-gray-100 dark:border-white/10 rounded-xl p-3'>
                 <MarkdownContext>{answer}</MarkdownContext>
               </div>
             )}
