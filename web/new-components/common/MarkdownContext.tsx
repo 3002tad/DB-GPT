@@ -5,6 +5,7 @@ import { GPTVis } from '@antv/gpt-vis';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { chatSystemNotice } from '@/utils/chat-system-notice';
+import { analyticalProse } from '@/utils/analytical-prose';
 
 const MarkDownContext: React.FC<{
   children: string;
@@ -13,7 +14,8 @@ const MarkDownContext: React.FC<{
 }> = ({ children, components, onFinancialCitationClick }) => {
   const { i18n } = useTranslation();
   const DefaultLink = (components?.a || markdownComponents?.a) as React.ElementType | undefined;
-  const localized = chatSystemNotice(children, i18n?.resolvedLanguage || i18n?.language);
+  const language = i18n?.resolvedLanguage || i18n?.language;
+  const localized = analyticalProse(chatSystemNotice(children, language), language);
   const content = localized.includes('#financial-report/') ? cleanFinancialAnswerText(localized) : localized;
   return (
     <GPTVis

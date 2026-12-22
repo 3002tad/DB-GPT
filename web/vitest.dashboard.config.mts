@@ -17,6 +17,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./new-components/dashboard/test-setup.ts'],
     include: [
+      './utils/analytical-prose.test.ts',
+      './new-components/chat/content/PublishedImageGallery.test.tsx',
       './utils/stop-chat-run.test.ts',
       './new-components/chat/MobileRunningComposer.test.tsx',
       './components/layout/responsive-navigation.test.tsx',

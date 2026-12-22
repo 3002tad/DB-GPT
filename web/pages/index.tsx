@@ -5379,6 +5379,7 @@ const Playground: NextPage = () => {
                               <ArtifactCards
                                 artifacts={roundArtifactsAll}
                                 consolidate
+                                embeddedMarkdown={round.viewMsg?.context || ''}
                                 onPreview={handlePreviewStreamArtifact}
                                 onSkillAdd={handleSkillAdd}
                                 onSkillDownload={handleSkillZipDownload}

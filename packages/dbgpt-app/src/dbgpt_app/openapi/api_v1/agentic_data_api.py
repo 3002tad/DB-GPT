@@ -3999,7 +3999,11 @@ When all requested deliverables are complete, call terminate with output.
             "The user's interface is Vietnamese. Write user-visible text in "
             "Vietnamese, including intentions, todo items, step titles, status "
             "messages and the final answer, unless the user requests another "
-            "language. Keep SQL identifiers, field names and quoted source text "
+            "language. Check each public paragraph before emitting it: translate "
+            "any stray Chinese analytical words into Vietnamese, including mixed "
+            "Vietnamese-Chinese sentences. Apply this to progress narration and "
+            "chart labels as well as the final answer. Keep SQL identifiers, "
+            "field names and quoted source text "
             "unchanged."
         )
     elif react_state["_report_language"] == "en":

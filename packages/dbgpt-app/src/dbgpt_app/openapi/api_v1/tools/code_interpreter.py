@@ -228,6 +228,10 @@ def make_code_interpreter(
             "successful execution; no separate image-publishing tool is needed. "
             "SQL date columns retain datetime.date values; use pd.to_datetime "
             "before Timestamp/.dt operations; do not call .date() on a date. "
+            "SQL DECIMAL columns retain Decimal precision. For ratios or charts, "
+            "load sql_result_frame(artifact_id, numeric_columns=['count', 'total']) "
+            "to explicitly convert only the selected numeric columns. Preserve "
+            "the default Decimal values for exact monetary calculations. "
             'Parameters: {{"code": "python code string"}}'
         )
     )
@@ -298,9 +302,15 @@ def make_code_interpreter(
             "SQL_RESULTS = _report_capture.TrackedSQLResults(",
             '    _sql_datasets, os.environ["SQL_INPUT_TRACE_PATH"])',
             "SQL_RESULT_CATALOG = SQL_RESULTS.catalog()",
-            "def sql_result_frame(index=-1, *, artifact_id=None):",
+            "def sql_result_frame(index=-1, *, artifact_id=None, numeric_columns=None):",
             "    dataset = SQL_RESULTS.select(artifact_id if artifact_id is not None else index)",
-            '    return pd.DataFrame(dataset["rows"], columns=dataset["columns"])',
+            '    frame = pd.DataFrame(dataset["rows"], columns=dataset["columns"])',
+            "    if numeric_columns is not None:",
+            "        if not isinstance(numeric_columns, (list, tuple)) or any(not isinstance(c, str) for c in numeric_columns):",
+            "            raise TypeError('numeric_columns must be a list of column names')",
+            "        for column in numeric_columns:",
+            "            frame[column] = pd.to_numeric(frame[column], errors='raise')",
+            "    return frame",
             'with open(os.environ["WORKSPACE_CSV_MANIFEST"], encoding="utf-8") as _csv_manifest_file:',
             '    _csv_manifest = json.load(_csv_manifest_file)',
             'pd.read_csv = _report_capture.tracked_csv_reader(',
@@ -652,9 +662,16 @@ def make_code_interpreter(
             "PYTHON_SQL_INPUT_SELECTOR_INVALID" if "SQL_RESULT_SELECTOR_INVALID" in (error_text or artifact_error or "") else
             "PYTHON_IMPORT_ERROR" if "ModuleNotFoundError" in (error_text or artifact_error or "") else
             "PYTHON_DATE_TYPE_ERROR" if "'datetime.date' object has no attribute 'date'" in (error_text or artifact_error or "") else
+            "PYTHON_NUMERIC_TYPE_ERROR" if "unsupported operand type(s)" in (error_text or artifact_error or "") and "decimal.Decimal" in (error_text or artifact_error or "") else
             "PYTHON_EXECUTION_FAILED"
         )
         recovery_hint = (
+            "SQL DECIMAL values preserve precision. For chart/ratio arithmetic, "
+            "reload the captured artifact with sql_result_frame(artifact_id, "
+            "numeric_columns=['numerator', 'denominator']) using the real column "
+            "names, including the denominator. Keep Decimal for exact money. "
+            "Do not re-query SQL just to change numeric types."
+            if error_code == "PYTHON_NUMERIC_TYPE_ERROR" else
             "Use output_path('exports/summary.csv') or output_path('plots/chart.png'); "
             "OUTPUT_DIR/PLOT_DIR already exists for this conversation and the helper "
             "creates child directories. Do not guess a global /app/workspace or "

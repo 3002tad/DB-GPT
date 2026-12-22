@@ -207,3 +207,43 @@ async def test_complete_sql_snapshot_and_actual_input_lineage(sandbox):
     assert read_artifact_result(artifact) == {"rows": 1200, "sum": sum(range(1200))}
     assert used_id in artifact.input_artifact_ids
     assert unused_id not in artifact.input_artifact_ids
+
+
+@pytest.mark.asyncio
+async def test_explicit_numeric_columns_preserve_default_decimal_and_input_lineage(sandbox):
+    from decimal import Decimal
+
+    sink = InMemoryArtifactSink(ArtifactCaptureContext(conv_uid="numeric-frame"))
+    source = capture_sql_execution(
+        sql="SELECT count, total, amount FROM test",
+        database="test", columns=["count", "total", "amount"],
+        rows=[{"count": Decimal("25"), "total": Decimal("100"),
+               "amount": Decimal("9007199254740993.01")}],
+        duration_ms=1, artifact_sink=sink,
+    )
+    response = await execute(
+        {"conv_id": "numeric-frame", "_report_artifact_sink": sink},
+        f"original = sql_result_frame({source!r})\n"
+        f"chart = sql_result_frame({source!r}, numeric_columns=['count', 'total'])\n"
+        "REPORT_RESULT = {'ratio': float(chart['count'].iloc[0] / chart['total'].iloc[0]), "
+        "'money': chart.amount.iloc[0], 'original_count': original['count'].iloc[0]}\n",
+    )
+    assert response["success"], response
+    artifact = next(a for a in sink.snapshot() if a.artifact_id == response["artifact_id"])
+    result = read_artifact_result(artifact)
+    assert result["ratio"] == .25
+    assert result["money"] == {"$decimal": "9007199254740993.01"}
+    assert result["original_count"] == {"$decimal": "25"}
+    assert source in artifact.input_artifact_ids
+
+
+@pytest.mark.asyncio
+async def test_decimal_chart_error_has_targeted_recovery_without_requery(sandbox):
+    sink = InMemoryArtifactSink(ArtifactCaptureContext(conv_uid="numeric-error"))
+    response = await execute(
+        {"conv_id": "numeric-error", "_report_artifact_sink": sink},
+        "from decimal import Decimal\nprint(1.0 / Decimal('2'))",
+    )
+    assert not response["success"]
+    assert response["error_code"] == "PYTHON_NUMERIC_TYPE_ERROR"
+    assert "numeric_columns" in response["recovery_hint"]

@@ -15,6 +15,7 @@ import { extractFlowArtifacts, parseTaskflowStream, stripFlowNarration, stripVis
 import { envelopeReadableText } from '@/utils/tool-envelope';
 import { userMessageCopyText } from '@/utils/user-message-copy';
 import { chatSystemNotice } from '@/utils/chat-system-notice';
+import { analyticalProse } from '@/utils/analytical-prose';
 import {
   ApartmentOutlined,
   ApiOutlined,
@@ -1242,7 +1243,10 @@ const ManusLeftPanel: React.FC<ManusLeftPanelProps> = ({
   // step card). Visual-only sections (charts) are skipped when picking the
   // final text.
   const displayAssistantText = useMemo(() => {
-    if (!isFlowRun) return chatSystemNotice(assistantText || '', i18n?.resolvedLanguage || i18n?.language);
+    if (!isFlowRun) {
+      const language = i18n?.resolvedLanguage || i18n?.language;
+      return analyticalProse(chatSystemNotice(assistantText || '', language), language);
+    }
     // While the DAG runs, the live frames carry the agent's emoji trace
     // narration as section content — the node cards already show that trace
     // structurally, so the answer area stays empty until the run settles.

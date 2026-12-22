@@ -34,6 +34,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { resolveImageUrl } from './image-url';
+import PublishedImageGallery from './PublishedImageGallery';
 import { artifactFileUrl, artifactImageUrl, fetchArtifactFile } from './artifact-file';
 import QueryArtifactBlock from './QueryArtifactBlock';
 import NativeChartArtifact from './NativeChartArtifact';
@@ -109,6 +110,7 @@ interface ArtifactCardsProps {
   /** Conversation summaries keep a compact card for graphs already in a round. */
   showInlineEr?: boolean;
   consolidate?: boolean;
+  embeddedMarkdown?: string;
 }
 
 const PREVIEW_EXTS = new Set(['md', 'markdown', 'txt', 'py', 'js', 'ts', 'tsx', 'jsx', 'json', 'csv', 'sql']);
@@ -233,6 +235,7 @@ export default function ArtifactCards({
   foldAllQueries,
   showInlineEr = true,
   consolidate = false,
+  embeddedMarkdown,
 }: ArtifactCardsProps) {
   const { t } = useTranslation();
   const [imagesExpanded, setImagesExpanded] = useState(false);
@@ -270,6 +273,7 @@ export default function ArtifactCards({
     return (
       <div className='mt-3 mb-1 w-full'>
         {nativeCharts.map(a => <NativeChartArtifact key={a.id} content={a.content} />)}
+        <PublishedImageGallery artifacts={artifacts} embeddedMarkdown={embeddedMarkdown} onPreview={onPreview} />
         <button
           type='button'
           onClick={() => onPreview?.(bundle)}
